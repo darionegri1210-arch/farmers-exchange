@@ -1,6 +1,6 @@
 # Piano di FarmSim Core
 
-Stato: **proposta, in attesa di approvazione**. Data: 10 novembre 2026.
+Stato: **approvato il 10 novembre 2026**, con tutte le scelte raccomandate del capitolo 11.
 Chi decide: G4l1le07. Le prove di ogni affermazione tecnica sono in `RICERCA.md`.
 
 ## 1. Cosa fa la mod
@@ -241,8 +241,10 @@ it.g4l1le07.farmsim
 ├─ compat.sellingbin
 │  ├─ SellingBinPriceSource       legge Currency.calculateValueFromSingleStack
 │  └─ SellingBinHooks             chiamata dal mixin: prezzo del pezzo + registrazione
-├─ mixin
+├─ bootstrap
 │  ├─ FarmSimMixinPlugin          IMixinConfigPlugin con LoadingModList
+│  └─ OptionalModMixins           Java puro: pacchetto del mixin → mod richiesta
+├─ mixin                          solo classi mixin (Mixin vieta di caricarne altre da qui)
 │  └─ sellingbin.SellingBinBlockEntityMixin
 ├─ network                        MarketSnapshotPayload, MarketUpdatePayload
 ├─ command.FarmSimCommands

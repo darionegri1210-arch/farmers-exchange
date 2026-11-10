@@ -1,0 +1,152 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = "${mod_id}-neoforge-${minecraft_version}"
+}
+
+// Mojang ships Java 21 with Minecraft 1.21.1.
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// Switches for the development runtime, see gradle.properties.
+def withOptionalMods = providers.gradleProperty('with_optional_mods').getOrElse('true').toBoolean()
+def withSereneSeasons = providers.gradleProperty('with_serene_seasons').getOrElse('true').toBoolean()
+
+sourceSets {
+    // In-game tests. Part of the mod in development, never packed into the released jar.
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    addModdingDependenciesTo sourceSets.gametest
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        // Starts a dedicated server, runs every game test, then exits.
+        gameTestServer {
+            type = "gameTestServer"
+            sourceSet = sourceSets.gametest
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.gametest)
+        }
+    }
+}
+
+configurations {
+    // Mods present while testing in development, never exposed to dependents of this mod.
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+    gametestRuntimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    // Compile against the other mods without bundling or redistributing them.
+    compileOnly "maven.modrinth:serene-seasons:${serene_seasons_modrinth}"
+    compileOnly "maven.modrinth:wds-selling-bin:${selling_bin_modrinth}"
+
+    if (withSereneSeasons) {
+        localRuntime "maven.modrinth:serene-seasons:${serene_seasons_modrinth}"
+        localRuntime "maven.modrinth:glitchcore:${glitchcore_modrinth}"
+    }
+    if (withOptionalMods) {
+        localRuntime "maven.modrinth:wds-selling-bin:${selling_bin_modrinth}"
+    }
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// "gradlew build" also proves the in-game tests compile. Running them is "gradlew runGameTestServer".
+tasks.named('check') {
+    dependsOn tasks.named('gametestClasses')
+}
+
+// Expands ${...} properties in src/main/templates (neoforge.mods.toml).
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version                 : minecraft_version,
+            minecraft_version_range           : minecraft_version_range,
+            neo_version                       : neo_version,
+            loader_version_range              : loader_version_range,
+            mod_id                            : mod_id,
+            mod_name                          : mod_name,
+            mod_license                       : mod_license,
+            mod_version                       : mod_version,
+            mod_authors                       : mod_authors,
+            mod_description                   : mod_description,
+            serene_seasons_version_range      : serene_seasons_version_range,
+            selling_bin_version_range         : selling_bin_version_range,
+            farmingforblockheads_version_range: farmingforblockheads_version_range,
+            kubejs_version_range              : kubejs_version_range,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-Xlint:all,-processing,-serial')
+}
