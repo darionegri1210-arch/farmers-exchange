@@ -1,0 +1,8 @@
+{
+  "values": {
+    "minecraft:wheat": {
+      "base_value": 25,
+      "processors": []
+    }
+  }
+}
