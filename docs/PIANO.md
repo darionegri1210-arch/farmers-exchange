@@ -1,0 +1,444 @@
+# Piano di FarmSim Core
+
+Stato: **proposta, in attesa di approvazione**. Data: 10 novembre 2026.
+Chi decide: G4l1le07. Le prove di ogni affermazione tecnica sono in `RICERCA.md`.
+
+## 1. Cosa fa la mod
+
+| Fase | Contenuto |
+|---|---|
+| 1 | Progetto, `SeasonTracker`, evento `FarmSeasonChangedEvent`, `/farmsim season`, `FarmSimAPI` |
+| 2 | Saturazione del mercato sul Selling Bin, dati, stato salvato, sincronizzazione, `/farmsim market`, test |
+| 3 | Tooltip con prezzo attuale, stagione e stato del mercato |
+| 4 | (solo se confermi) licenze sul mercato di Farming for Blockheads |
+| 5 | Traduzioni, documentazione, licenza, icona, pagina, versione 1.0.0 |
+
+Vincoli: Minecraft 1.21.1, NeoForge 21.1.265, Java 21. Serene Seasons obbligatoria;
+Selling Bin, Farming for Blockheads e KubeJS facoltative. Nessun prezzo dentro la mod:
+i prezzi restano in `fs_tabella.js`.
+
+---
+
+## 2. Decisioni di architettura
+
+### D1 - Dove agganciare la vendita
+
+**Contesto.** Selling Bin calcola il valore una volta per chiamata di `sell()` e lo
+somma per ogni pezzo nel ciclo. Tu vuoi il prezzo che cala pezzo per pezzo e la
+vendita registrata una volta sola, quando avviene davvero.
+
+| | A. Mixin nel ciclo di `sell` | B. Processor registrato | C. Mixin su `calculateValueFromSingleStack` |
+|---|---|---|---|
+| Prezzo per pezzo dentro lo stack | sì | no | no |
+| Distingue vendita da anteprima | sì | no | no |
+| Copre clic, "vendi tutto", auto-vendita | sì, un punto solo | sì | sì |
+| Richiede di cambiare i dati del pack | no | sì (ogni item) | no |
+| Resiste agli aggiornamenti di Selling Bin | dipende da `sell` | usa l'API ufficiale | dipende da un metodo stabile |
+
+**Proposta: A.** `@WrapOperation` (MixinExtras, già dentro NeoForge) sulla scrittura
+del campo `storedValue` in `SellingBinBlockEntity.sell`. Per ogni pezzo:
+
+1. prezzo base del pezzo = nuovo valore − valore ancora nel campo;
+2. se il mondo è lato server e la saturazione è attiva: chiedo al mercato il prezzo
+   del pezzo e registro la vendita (un'operazione sola, così non possono divergere);
+3. scrivo nel campo il vecchio valore + il prezzo saturato.
+
+B resta scartata per i quattro motivi di `RICERCA.md` cap. 2. C farebbe vedere il
+prezzo giusto ovunque ma non per pezzo, e mi toglierebbe il prezzo base.
+
+**Conseguenze.**
+- Il mixin dipende dalla forma di `sell()`. Se un aggiornamento di Selling Bin la
+  cambia, l'iniezione non deve far crashare il gioco: la dichiaro non obbligatoria
+  (`require = 0`) e all'avvio del server controllo se è stata applicata. Se no:
+  un errore chiaro nel log ("versione di Selling Bin non supportata, saturazione
+  disattivata") e il gioco continua con i prezzi normali.
+- Il valore pagato e quello mostrato da `/farmsim market` vengono dalla stessa funzione.
+
+### D2 - Formato dei parametri
+
+**Contesto.** Servono `threshold`, `min`, `recovery_per_day` per item o per tag, con
+un valore di riserva globale, leggibili a ogni vendita senza costo.
+
+| | A. Data map NeoForge | B. Cartella di JSON propri |
+|---|---|---|
+| Item e tag | già gestiti | da scrivere (e i tag si risolvono dopo il caricamento) |
+| Sovrapposizione di più pack, `replace`, `remove` | già gestiti | da scrivere |
+| Invio al client | automatico | pacchetto mio |
+| Lettura | `holder.getData(...)`, O(1) | cache mia |
+| Generabile da KubeJS | sì, come `selling_bin_value` | sì |
+| Valore di riserva globale | no: va nella config | sì, nello stesso posto |
+
+**Proposta: A**, data map `farmsim_core:saturation`, con il valore di riserva nella
+config server. È il meccanismo che il pack usa già per i prezzi, quindi `fs_mercato.js`
+può generarla con le stesse tre righe. Unico compromesso: la riserva globale sta nella
+config e non nel datapack.
+
+File: `data/farmsim_core/data_maps/item/saturation.json`
+
+```json
+{
+  "values": {
+    "#c:crops":             { "threshold": 256, "min": 0.5, "recovery_per_day": 0.25 },
+    "minecraft:wheat":      { "threshold": 384 },
+    "bountifulfares:lemon": { "threshold": 128, "group": "agrumi" }
+  }
+}
+```
+
+| Campo | Tipo | Significato | Se manca |
+|---|---|---|---|
+| `threshold` | numero > 0 | pezzi venduti a cui il prezzo ha perso metà di quello che può perdere | riserva globale |
+| `min` | 0..1 | moltiplicatore minimo | riserva globale |
+| `recovery_per_day` | 0..1 | quota di volume che sparisce ogni giorno di gioco | riserva globale |
+| `group` | testo | (facoltativo) prodotti con lo stesso gruppo condividono il volume | l'item fa mercato a sé |
+
+Precedenza: quella di NeoForge (l'ultima voce vince; tra pack vince l'ultimo). Aggiungo
+un "merger" perché una voce per item batta una voce per tag anche se scritta prima.
+Lo verifico con un test nella fase 2.
+
+`group` è una mia aggiunta, vedi il capitolo 9.
+
+### D3 - Come il SeasonTracker legge la stagione
+
+| | A. Lettura periodica di `SeasonHelper` | B. Evento di GlitchCore |
+|---|---|---|
+| Dipendenze di compilazione | solo l'API di Serene Seasons | anche GlitchCore |
+| Stagione all'apertura del mondo | sì | no |
+| Cambio di mondo in singleplayer | corretto (stato azzerato a ogni avvio del server) | possibile evento falso |
+| Ritardo | fino a 1 secondo | circa 1 secondo (parte ogni 20 tick) |
+| Costo | una ricerca in mappa ogni 20 tick | nessuno |
+
+**Proposta: A.** Ogni 20 tick del server leggo `SeasonHelper.getSeasonState(overworld)`
+e confronto la sottostagione con l'ultima vista. Se è cambiata lancio
+`FarmSeasonChangedEvent` sul bus NeoForge. Lo stato si azzera a ogni avvio del server.
+Una sola classe (`SereneSeasonsBridge`) importa `sereneseasons.*`.
+
+Sul client la stagione si legge allo stesso modo (Serene Seasons la sincronizza già).
+
+### D4 - La curva del prezzo
+
+Formula comune: `moltiplicatore = min + (1 − min) × f(volume / threshold)`, con
+`f(0) = 1`. In entrambe le curve `threshold` è il volume a cui si è perso metà del margine.
+
+- Iperbolica: `f(x) = 1 / (1 + x)`
+- Esponenziale: `f(x) = 0,5^x`
+
+Esempio con `threshold = 256`, `min = 0,5`, recupero 25% al giorno:
+
+| Pezzi già venduti | Iperbolica | Esponenziale |
+|---|---|---|
+| 0 | 100% | 100% |
+| 64 | 90% | 92% |
+| 256 | 75% | 75% |
+| 512 | 67% | 63% |
+| 1024 | 60% | 53% |
+
+Prezzo medio di uno stack da 64 venduto in un colpo (il prezzo cala durante lo stack):
+
+| Volume di partenza | Iperbolica | Esponenziale |
+|---|---|---|
+| 0 | 94,7% | 96,0% |
+| 256 | 73,6% | 73,0% |
+| 1024 | 59,8% | 52,9% |
+
+Vendere 1024 pezzi: tutti insieme rendono in media il 70% (iperbolica); 64 al giorno
+per 16 giorni rendono l'80%. Aspettare conviene, senza essere obbligatorio.
+
+Recupero (il volume perde il 25% al giorno):
+
+| Dopo | Da 256 pezzi: volume → prezzo (iperb.) | Da 1024 pezzi: volume → prezzo (iperb.) |
+|---|---|---|
+| 0 giorni | 256 → 75% | 1024 → 60% |
+| 1 giorno | 192 → 79% | 768 → 63% |
+| 3 giorni | 108 → 85% | 432 → 69% |
+| 7 giorni | 34 → 94% | 137 → 83% |
+
+**Proposta: iperbolica.** Scende subito in modo visibile ma non precipita mai: anche
+dopo vendite enormi ogni pezzo in più toglie poco, quindi non c'è un "muro". È anche
+la più facile da spiegare: "a `threshold` pezzi hai perso metà del calo massimo".
+L'esponenziale arriva al minimo più in fretta ed è più dura con chi vende molto.
+
+### D5 - Il recupero
+
+**Proposta.**
+- Il volume cala di `recovery_per_day` del volume residuo per ogni giorno di gioco.
+- Orologio: la differenza di `dayTime` dell'overworld tra un tick e l'altro, come fa
+  Serene Seasons. Dormire fa passare la notte anche per il mercato; con
+  `doDaylightCycle false` il mercato è fermo come le stagioni; `/time add 24000` vale
+  un giorno (comodo per i test). Un salto all'indietro del tempo conta zero.
+- Il recupero si applica a passi, ogni `recovery_interval_ticks` (default 1000, cioè
+  24 volte al giorno). A ogni passo: `volume × (1 − recovery_per_day)^(tick trascorsi / 24000)`.
+  Il risultato dopo un giorno è identico qualunque sia l'intervallo.
+- Quando il moltiplicatore torna a 99,5% o più la voce viene cancellata: da lì è 100% esatto.
+- "Giorni per tornare al 100%" in `/farmsim market` = giorni perché il moltiplicatore
+  arrivi a 99,5%. Con la tabella sopra: 16 giorni da 256 pezzi, 21 da 1024. Il 95% arriva
+  molto prima (8 e 12 giorni), quindi il comando mostra entrambi.
+
+Costo per tick: una sottrazione e un confronto. Il ciclo sulle voci gira una volta
+ogni 1000 tick e le voci sono al massimo quanti sono i prodotti venduti di recente.
+
+Alternativa scartata: recupero a quota fissa (tot pezzi al giorno). Dà un numero di
+giorni esatto ma punisce per mesi di gioco chi fa una vendita enorme una volta.
+
+### D6 - Arrotondamento
+
+Selling Bin lavora a interi. Con prezzi piccoli un arrotondamento per pezzo cancella
+l'effetto (base 1 × 0,7 = 1).
+
+**Proposta: riporto dei decimali.** Per ogni prodotto il mercato tiene la frazione non
+pagata e la aggiunge al pezzo successivo. La somma pagata è sempre la parte intera
+della somma esatta: l'errore totale resta sotto 1 unità (0,01 ¤) qualunque sia la quantità.
+Con i prezzi del pack (25-600 unità a pezzo) la differenza per pezzo non si vede.
+
+### D7 - Cosa mandare al client
+
+Il client serve solo per i tooltip.
+
+**Proposta.** Il server manda il **moltiplicatore già calcolato** per i soli prodotti
+sotto il 100%. Il client non rifà nessun conto e non può sbagliare.
+- All'ingresso: elenco completo (di solito poche voci).
+- Poi: solo le voci la cui percentuale intera è cambiata, al massimo un pacchetto ogni
+  `sync_interval_ticks` (default 100 = 5 secondi). Una vendita da 1 pezzo che non
+  cambia la percentuale non manda niente.
+- Dopo `reset` e dopo `/reload`: elenco completo.
+
+Il prezzo base il client lo ha già (data map di Selling Bin), la stagione anche.
+
+### D8 - KubeJS
+
+- `FarmSimAPI` è una classe statica, raggiungibile con `Java.loadClass`.
+- In più un file `kubejs.bindings.txt` nel jar crea il nome globale `FarmSim` negli script.
+- Nessuna dipendenza da KubeJS, né a runtime né in compilazione.
+- Stage (fase 4): `player.getTags().contains(stage)`.
+
+---
+
+## 3. Struttura del codice
+
+Mod id `farmsim_core`, pacchetto `it.g4l1le07.farmsim`.
+
+```
+it.g4l1le07.farmsim
+├─ FarmSimCore                    @Mod: registra config, data map, pacchetti, comandi
+├─ api
+│  ├─ FarmSimAPI                  facciata statica, documentata, usabile da KubeJS
+│  ├─ FarmSeason, FarmSubSeason   enum miei (l'API non espone tipi di Serene Seasons)
+│  └─ event.FarmSeasonChangedEvent
+├─ season
+│  ├─ SeasonTracker               unico punto che conosce la stagione; lancia l'evento
+│  └─ SereneSeasonsBridge         unica classe che importa sereneseasons.*
+├─ market
+│  ├─ SaturationParams            record (threshold, min, recoveryPerDay)
+│  ├─ SaturationModel             Java puro: curva, recupero, giorni al 100%
+│  ├─ MarketState                 Java puro: volumi e riporti, vendita di n pezzi, reset
+│  ├─ MarketSavedData             salvataggio NBT del MarketState
+│  └─ MarketManager               servizio lato server: orologio, vendite, voci cambiate
+├─ price
+│  ├─ PriceSource                 interfaccia "prezzo base di uno stack"
+│  └─ PriceSources                elenco delle fonti presenti
+├─ data
+│  └─ FarmSimDataMaps             data map `saturation` (e `seasons` nella fase 3)
+├─ compat.sellingbin
+│  ├─ SellingBinPriceSource       legge Currency.calculateValueFromSingleStack
+│  └─ SellingBinHooks             chiamata dal mixin: prezzo del pezzo + registrazione
+├─ mixin
+│  ├─ FarmSimMixinPlugin          IMixinConfigPlugin con LoadingModList
+│  └─ sellingbin.SellingBinBlockEntityMixin
+├─ network                        MarketSnapshotPayload, MarketUpdatePayload
+├─ command.FarmSimCommands
+├─ config.FarmSimConfig           server e client
+└─ client                         (caricato solo sul client)
+   ├─ FarmSimClient               @Mod(dist = CLIENT)
+   ├─ ClientMarketCache           moltiplicatori ricevuti
+   └─ TooltipHandler              fase 3
+```
+
+Regole:
+- `SaturationModel` e `MarketState` non importano niente di Minecraft: si provano con JUnit.
+- Le classi in `compat.*` e `mixin.*` di una mod facoltativa si caricano solo se quella
+  mod c'è. Il plugin dei mixin ricava la mod dal nome del pacchetto del mixin
+  (`mixin.sellingbin` → `selling_bin`) e chiede a `LoadingModList`.
+- Niente classi client fuori da `client`. Il server dedicato non le carica mai.
+
+`neoforge.mods.toml`: `sereneseasons` obbligatoria, `AFTER`, `BOTH`. `selling_bin`,
+`farmingforblockheads`, `kubejs` facoltative, `AFTER`, `BOTH`. Senza Serene Seasons
+NeoForge ferma l'avvio e mostra la sua schermata "manca la mod Serene Seasons".
+
+---
+
+## 4. Dati salvati e pacchetti
+
+**Stato del mercato**: `SavedData` nell'overworld, file `data/farmsim_core_market.dat`.
+Un mercato unico per mondo, condiviso da tutti i giocatori e da tutte le dimensioni.
+
+```
+version: 1
+last_day_time: long        ultimo dayTime visto
+pending_ticks: int         tick non ancora trasformati in recupero
+entries: [ { key: "minecraft:wheat", volume: double, carry: double } ]
+```
+
+Il file si segna "da salvare" solo a una vendita o a un passo di recupero che cambia
+qualcosa; lo scrive il salvataggio automatico del mondo. Chiavi di item spariti
+vengono ignorate con una riga nel log.
+
+**Pacchetti** (server → client): `farmsim_core:market_snapshot` (elenco completo
+item → moltiplicatore) e `farmsim_core:market_update` (solo le voci cambiate).
+
+---
+
+## 5. Comandi
+
+| Comando | Chi | Cosa mostra |
+|---|---|---|
+| `/farmsim season` | operatori | stagione, sottostagione, giorno, giorni al prossimo cambio |
+| `/farmsim market` | tutti | prodotti sotto il 100%, dal più saturo, massimo 10 righe |
+| `/farmsim market <item>` | tutti | prezzo base, stagione, saturazione, prezzo finale, giorni al 95% e al 100% |
+| `/farmsim market reset <item>` | operatori | azzera un prodotto |
+| `/farmsim market reset all` | operatori | azzera tutto |
+
+La radice `/farmsim` non ha requisiti; i permessi stanno sui singoli rami.
+
+---
+
+## 6. Config
+
+Server (`config/farmsim_core-server.toml`, NeoForge la manda da sola ai client):
+
+| Chiave | Default | Significato |
+|---|---|---|
+| `saturation.enabled` | `true` | saturazione attiva |
+| `saturation.global_min_multiplier` | `0.25` | pavimento assoluto: nessun dato può scendere sotto |
+| `saturation.recovery_interval_ticks` | `1000` | ogni quanto si applica il recupero |
+| `saturation.sync_interval_ticks` | `100` | intervallo minimo tra due invii ai client |
+| `saturation.default_threshold` | `256` | riserva globale |
+| `saturation.default_min` | `0.5` | riserva globale |
+| `saturation.default_recovery_per_day` | `0.25` | riserva globale |
+| `season.check_interval_ticks` | `20` | ogni quanto il tracker legge la stagione |
+
+Client (`config/farmsim_core-client.toml`): modo del tooltip (fase 3).
+
+---
+
+## 7. API pubblica
+
+```java
+public final class FarmSimAPI {
+    static FarmSeason getSeason();                       // stagione attuale (overworld)
+    static FarmSubSeason getSubSeason();
+    static boolean isSaturationEnabled();
+    static double getSaturationMultiplier(ItemStack s);  // 1.0 = nessuna saturazione
+    static int getBasePrice(ItemStack s);                // un pezzo, senza saturazione, in unità di Selling Bin
+    static double getUnitSellPrice(ItemStack s);         // prossimo pezzo, con saturazione
+    static long getSellPrice(ItemStack s);               // tutto lo stack venduto ora, pezzo per pezzo
+    static long recordSale(MinecraftServer srv, ItemStack s);   // vendita fatta da un altro canale
+}
+```
+
+Sul server i valori sono quelli veri; sul client quelli ricevuti dal server.
+`recordSale` non è nelle tue richieste: serve se in futuro uno script KubeJS vende per
+un'altra via (per esempio un Vendor) e vuole lo stesso mercato. Costa poche righe; se
+non la vuoi la tolgo.
+
+Da KubeJS: `FarmSim.getSaturationMultiplier('minecraft:wheat')`.
+
+---
+
+## 8. Test
+
+Prima di scrivere i test della fase 2 uso la skill `testing-strategy`. Idea di partenza:
+
+- **JUnit, Java puro** (`gradlew test`): curva monotòna e dentro i limiti; volume 0 → 1,0;
+  volume enorme → `min`; pavimento globale; vendita di n pezzi = somma dei singoli;
+  riporto dei decimali (somma pagata = parte intera della somma esatta); prezzo 0;
+  prezzo vicino a `Integer.MAX_VALUE` senza overflow; recupero a passi = recupero in un
+  colpo; cancellazione a 99,5%; giorni al 100%.
+- **GameTest di NeoForge** nell'ambiente di sviluppo, con Selling Bin e Serene Seasons
+  veri: cassa piazzata, vendita con `sell(false)`, `sell(true)`, auto-vendita con
+  tramoggia; il valore in `storedValue` è uguale a quello dell'API; le anteprime
+  (tooltip, slot, tramoggia che inserisce) non muovono il volume.
+- **Avvio** client e server dedicato, con e senza le tre mod facoltative: log senza
+  errori né avvisi nuovi.
+- **Prova in concept-dev** a fine fase, più i passi precisi per te.
+
+Costruzione con un comando: `gradlew build` (compila, esegue i test JUnit, produce il jar).
+
+---
+
+## 9. Dove non sono d'accordo con la richiesta
+
+**a) "I prodotti di base saturano prima, quelli premium dopo".** Se la soglia è in
+pezzi e il premium ha la soglia più alta, succede il contrario di quello che serve:
+un limone vale 16 volte il grano, e con una soglia di 1024 pezzi il mercato dei limoni
+non si satura mai (servirebbe vendere 1 sun). La saturazione colpirebbe solo chi
+coltiva grano all'inizio e lascerebbe libero chi ha già le colture ricche.
+
+Propongo di ragionare in **valore**: il mercato del premium è più "profondo" in
+monete, ma la soglia in pezzi è più bassa.
+
+| Fascia | Prezzo | `threshold` | Valore alla soglia | Vendendo 64 pezzi al giorno, ogni giorno |
+|---|---|---|---|---|
+| Base | 0,25 ¤ | 384 | 96 ¤ | prezzo medio 82% |
+| Ortaggi | 0,5 ¤ | 256 | 128 ¤ | 77% |
+| Frutta | 1 ¤ | 192 | 192 ¤ | 73% |
+| Premium | 4 ¤ | 128 | 512 ¤ | 68% |
+
+Così "il base satura prima" è vero in monete (96 ¤ contro 512 ¤) e nessuna coltura
+sfugge. `min = 0,5` e recupero 25% per tutte. Sono numeri di partenza da tarare giocando.
+
+**b) Dove stanno questi default.** La fascia di ogni prodotto è in `fs_tabella.js`.
+Per non duplicarla, la data map `saturation` la genera KubeJS dalla tabella, come fa
+già per i prezzi: circa 10 righe in `fs_mercato.js` e un campo in più in `FS_FASCE`.
+La cartella del pack per me è in sola lettura: ti preparo le righe e le aggiungi tu,
+oppure mi autorizzi a toccare quel file. La mod da sola (per chi la usa fuori dal tuo
+pack) usa la riserva globale della config.
+
+**c) Prodotti doppi.** Nella tabella ci sono due pomodori (Farmer's Delight e Farm & Charm),
+due cipolle, due mais. Con un mercato per item basta alternarli per dimezzare la
+saturazione. Per questo ho aggiunto il campo facoltativo `group`: i prodotti con lo
+stesso gruppo condividono il volume. Anche questo lo genererebbe KubeJS.
+
+**d) Tooltip "di stagione / fuori stagione".** La mod non può saperlo dai tag di Serene
+Seasons (stanno sui semi) né dal prezzo. Propongo una seconda data map,
+`farmsim_core:seasons` (item → stagioni), generata da KubeJS dalla tabella. Se per un
+item manca, il tooltip salta quella parte. Si decide nella fase 3.
+
+**e) Fase 4 e licenza di FFB.** Tecnicamente fattibile solo con mixin. La licenza di
+FFB non li vieta e non li permette: vedi `RICERCA.md` cap. 6.
+
+---
+
+## 10. Rischi
+
+| Rischio | Contromisura |
+|---|---|
+| Un aggiornamento di Selling Bin cambia `sell()` | iniezione non obbligatoria + controllo all'avvio + messaggio chiaro; intervallo di versioni dichiarato |
+| Per compilare il mixin servono le librerie annidate di Selling Bin | sono MIT: le prendo da Modrinth; se non ci sono, scrivo il mixin senza usare i tipi di Selling Bin (`@Coerce` o bersaglio per nome) |
+| L'ordine delle voci nella data map non è quello che mi aspetto | test dedicato nella fase 2; il merger "item batte tag" copre il caso |
+| `/reload` di KubeJS a ogni cambio stagione | lo stato del mercato è nel `SavedData`, non nei dati: non viene toccato |
+| Auto-vendita a ogni tick | il gancio costa una ricerca in mappa per pezzo venduto, niente quando la cassa è vuota |
+| Valori molto alti | conti in `double`/`long`, scrittura nel campo intero con saturazione a `Integer.MAX_VALUE` |
+
+---
+
+## 11. Decisioni che aspetto da te
+
+Per ognuna c'è la mia raccomandazione. Se ti vanno tutte bene basta "ok al piano".
+
+| # | Decisione | Raccomandato | Alternativa |
+|---|---|---|---|
+| 1 | Curva (D4) | iperbolica `1/(1+x)` | esponenziale `0,5^x` |
+| 2 | Soglie per fascia (9a) | in valore: 384 / 256 / 192 / 128 pezzi | alla lettera: premium con soglia in pezzi più alta |
+| 3 | Recupero (D5) | 25% del volume residuo al giorno | quota fissa di pezzi al giorno |
+| 4 | Orologio del recupero (D5) | ora del giorno: dormire conta, come per le stagioni | tempo di gioco reale: dormire non conta |
+| 5 | Formato dati (D2) | data map + riserva globale nella config | cartella di JSON propri con la riserva dentro |
+| 6 | Arrotondamento (D6) | riporto dei decimali | arrotondamento pezzo per pezzo |
+| 7 | Gruppi di prodotti (9c) | sì, campo `group` facoltativo | no, un mercato per item |
+| 8 | Default per fascia (9b) | generati da KubeJS; ti do io le righe per `fs_mercato.js` | mi autorizzi a modificare quel file |
+| 9 | `recordSale` nell'API (cap. 7) | sì | no |
+
+Rimandate alla loro fase, ma ti anticipo la proposta:
+- **Tooltip (fase 3)**: sostituire la riga di Selling Bin con la mia; una riga corta
+  sempre visibile (prezzo attuale e percentuale se saturo), dettagli con Shift.
+- **Licenza della mod (fase 5)**: MIT. È la più semplice per i modpack ed è la stessa
+  di Selling Bin.

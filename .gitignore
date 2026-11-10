@@ -1,0 +1,23 @@
+# Gradle
+.gradle/
+build/
+
+# NeoForge / ModDevGradle
+run/
+runs/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.eclipse/
+.classpath
+.project
+.settings/
+bin/
+out/
+
+# Sistema
+Thumbs.db
+.DS_Store
