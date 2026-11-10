@@ -1,0 +1,27 @@
+{
+  "farmsim_core.season.spring": "Spring",
+  "farmsim_core.season.summer": "Summer",
+  "farmsim_core.season.autumn": "Autumn",
+  "farmsim_core.season.winter": "Winter",
+
+  "farmsim_core.sub_season.early_spring": "Early Spring",
+  "farmsim_core.sub_season.mid_spring": "Mid Spring",
+  "farmsim_core.sub_season.late_spring": "Late Spring",
+  "farmsim_core.sub_season.early_summer": "Early Summer",
+  "farmsim_core.sub_season.mid_summer": "Mid Summer",
+  "farmsim_core.sub_season.late_summer": "Late Summer",
+  "farmsim_core.sub_season.early_autumn": "Early Autumn",
+  "farmsim_core.sub_season.mid_autumn": "Mid Autumn",
+  "farmsim_core.sub_season.late_autumn": "Late Autumn",
+  "farmsim_core.sub_season.early_winter": "Early Winter",
+  "farmsim_core.sub_season.mid_winter": "Mid Winter",
+  "farmsim_core.sub_season.late_winter": "Late Winter",
+
+  "farmsim_core.days.one": "%s day",
+  "farmsim_core.days.other": "%s days",
+
+  "commands.farmsim_core.season.info": "Season: %1$s (%2$s), day %3$s of %4$s. The season changes in %5$s.",
+
+  "farmsim_core.configuration.season": "Season",
+  "farmsim_core.configuration.season.check_interval_ticks": "Season check interval (ticks)"
+}

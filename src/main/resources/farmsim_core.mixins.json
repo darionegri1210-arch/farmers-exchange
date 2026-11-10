@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "it.g4l1le07.farmsim.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "it.g4l1le07.farmsim.bootstrap.FarmSimMixinPlugin",
+  "mixins": [],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

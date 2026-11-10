@@ -1,0 +1,3 @@
+# Read by KubeJS (ModResourceBindings): <script type> <binding name> <class>
+# Makes the public API available in every script as "FarmSim".
+* FarmSim it.g4l1le07.farmsim.api.FarmSimAPI
