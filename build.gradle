@@ -97,6 +97,7 @@ dependencies {
     // Compile against the other mods without bundling or redistributing them.
     compileOnly "maven.modrinth:serene-seasons:${serene_seasons_modrinth}"
     compileOnly "maven.modrinth:wds-selling-bin:${selling_bin_modrinth}"
+    compileOnly "maven.modrinth:tiny-multiblock-lib:${tiny_multiblock_lib_modrinth}"
 
     if (withSereneSeasons) {
         localRuntime "maven.modrinth:serene-seasons:${serene_seasons_modrinth}"
