@@ -3,6 +3,18 @@
     "minecraft:wheat": {
       "base_value": 25,
       "processors": []
+    },
+    "minecraft:sugar_cane": {
+      "base_value": 100,
+      "processors": []
+    },
+    "minecraft:cocoa_beans": {
+      "base_value": 40,
+      "processors": []
+    },
+    "minecraft:pumpkin": {
+      "base_value": 1,
+      "processors": []
     }
   }
 }

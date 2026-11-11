@@ -1,0 +1,35 @@
+package it.g4l1le07.farmsim.compat.sellingbin;
+
+import com.wdiscute.sellingbin.bin.SellingBinBlockEntity;
+import it.g4l1le07.farmsim.market.MarketManager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+/** Called from the mixin in the Selling Bin. Kept out of the mixin package on purpose. */
+public final class SellingBinHooks {
+    private SellingBinHooks() {
+    }
+
+    /**
+     * The bin is about to add the value of one piece to its stored value. Returns the stored
+     * value it should end up with: the old one plus what the market pays for that piece. The
+     * sale is recorded here, exactly once per piece.
+     *
+     * @param requested the stored value the bin wanted to write: old value + base value of a piece
+     */
+    public static int storedValueAfterSale(SellingBinBlockEntity bin, int requested) {
+        int before = bin.storedValue;
+        int basePrice = requested - before;
+        Level level = bin.getLevel();
+        if (basePrice <= 0 || level == null || level.isClientSide()) {
+            return requested;
+        }
+        // The piece is still in the slot: the bin shrinks the stack right after this write.
+        ItemStack selling = bin.getItem(0);
+        if (selling.isEmpty()) {
+            return requested;
+        }
+        int paid = MarketManager.get().sellPiece(selling, basePrice);
+        return (int) Math.min((long) before + paid, Integer.MAX_VALUE);
+    }
+}

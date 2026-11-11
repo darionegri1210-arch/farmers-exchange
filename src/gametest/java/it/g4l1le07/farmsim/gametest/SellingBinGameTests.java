@@ -1,0 +1,173 @@
+package it.g4l1le07.farmsim.gametest;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.wdiscute.sellingbin.bin.Currency;
+import com.wdiscute.sellingbin.bin.SellingBinBlockEntity;
+import com.wdiscute.sellingbin.registry.SBBlocks;
+import it.g4l1le07.farmsim.FarmSimCore;
+import it.g4l1le07.farmsim.api.FarmSimAPI;
+import it.g4l1le07.farmsim.bootstrap.HookStatus;
+import it.g4l1le07.farmsim.market.MarketManager;
+import java.util.Arrays;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * A real Selling Bin from wd's Selling Bin, driven the way the game drives it: the two buttons
+ * call {@code sell(false)} and {@code sell(true)}, auto-sell calls {@code sell(true)} from the
+ * block ticker. Wheat is worth 25 in the test data pack, with a threshold of 64 and a minimum
+ * of 0.5.
+ *
+ * <p>Registered from {@link GameTestRegistration} only when the Selling Bin is installed: this
+ * class cannot even be loaded without it.
+ */
+@PrefixGameTestTemplate(false)
+public final class SellingBinGameTests {
+    private static final String NAMESPACE = FarmSimCore.MOD_ID;
+    /** The bin faces north; its second half is placed one block east. */
+    private static final BlockPos BIN = new BlockPos(0, 1, 1);
+    private static final int WHEAT_VALUE = 25;
+
+    private SellingBinGameTests() {
+    }
+
+    @GameTest(templateNamespace = NAMESPACE, template = "market", batch = "bin_hook")
+    public static void theSellHookIsInPlace(GameTestHelper helper) {
+        placeBin(helper);
+        HookStatus.State state = HookStatus.get(HookStatus.SELLING_BIN_SELL);
+        helper.assertTrue(state == HookStatus.State.APPLIED, "sell hook: " + state);
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = NAMESPACE, template = "market", batch = "bin_one")
+    public static void sellOnePaysTheQuotedPriceOfEachPiece(GameTestHelper helper) {
+        MarketManager market = MarketManager.get();
+        market.resetAll();
+        SellingBinBlockEntity bin = placeBin(helper);
+        bin.setItem(0, new ItemStack(Items.WHEAT, 10));
+
+        int[] paid = new int[5];
+        for (int i = 0; i < paid.length; i++) {
+            long quote = FarmSimAPI.getSellPrice(new ItemStack(Items.WHEAT));
+            int before = bin.getProgressAvailable();
+            bin.sell(false);
+            paid[i] = bin.getProgressAvailable() - before;
+            helper.assertTrue(paid[i] == quote, "piece " + i + ": paid " + paid[i] + ", quoted " + quote);
+        }
+        // exact prices 25, 24.81, 24.62, 24.44, 24.26: the unpaid fraction moves to the next piece
+        helper.assertTrue(Arrays.equals(paid, new int[] {25, 24, 25, 24, 25}), "paid " + Arrays.toString(paid));
+        helper.assertTrue(bin.getItem(0).getCount() == 5, "wheat left in the bin: " + bin.getItem(0).getCount());
+        helper.assertTrue(market.view(Items.WHEAT).volume() == 5, "volume " + market.view(Items.WHEAT).volume());
+        market.resetAll();
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = NAMESPACE, template = "market", batch = "bin_all")
+    public static void sellAllLowersThePriceInsideTheStack(GameTestHelper helper) {
+        MarketManager market = MarketManager.get();
+        market.resetAll();
+        SellingBinBlockEntity bin = placeBin(helper);
+        ItemStack stack = new ItemStack(Items.WHEAT, 64);
+        bin.setItem(0, stack.copy());
+
+        long quote = FarmSimAPI.getSellPrice(stack);
+        int before = bin.getProgressAvailable();
+        bin.sell(true);
+        int paid = bin.getProgressAvailable() - before;
+
+        helper.assertTrue(paid == quote, "paid " + paid + ", quoted " + quote);
+        // 64 pieces on a threshold of 64: about 85% of 64 x 25
+        helper.assertTrue(paid < 64 * WHEAT_VALUE && paid > 1300 && paid < 1400, "paid " + paid);
+        helper.assertTrue(bin.getItem(0).isEmpty(), "the bin must be empty");
+        helper.assertTrue(market.view(Items.WHEAT).volume() == 64, "volume " + market.view(Items.WHEAT).volume());
+        helper.assertTrue(Math.abs(market.multiplier(Items.WHEAT) - 0.75) < 1e-9, "multiplier " + market.multiplier(Items.WHEAT));
+
+        // a second stack right after is worth less
+        bin.setItem(0, stack.copy());
+        int beforeSecond = bin.getProgressAvailable();
+        bin.sell(true);
+        int second = bin.getProgressAvailable() - beforeSecond;
+        helper.assertTrue(second < paid, "second stack " + second + " must pay less than the first " + paid);
+        market.resetAll();
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = NAMESPACE, template = "market", batch = "bin_auto", timeoutTicks = 600)
+    public static void hopperAndAutoSellPayTheSameAsTheQuote(GameTestHelper helper) {
+        MarketManager market = MarketManager.get();
+        market.resetAll();
+        SellingBinBlockEntity bin = placeBin(helper);
+        bin.instaSell = true;
+        ItemStack load = new ItemStack(Items.WHEAT, 20);
+        long quote = FarmSimAPI.getSellPrice(load);
+        int before = bin.getProgressAvailable();
+
+        helper.setBlock(BIN.above(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
+        HopperBlockEntity hopper = helper.getBlockEntity(BIN.above());
+        hopper.setItem(0, load.copy());
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(hopper.isEmpty() && bin.getItem(0).isEmpty(), "still selling"))
+                .thenExecute(() -> {
+                    int paid = bin.getProgressAvailable() - before;
+                    helper.assertTrue(paid == quote, "paid " + paid + ", quoted " + quote);
+                    helper.assertTrue(paid < 20 * WHEAT_VALUE, "auto-sell must be saturated too: " + paid);
+                    helper.assertTrue(market.view(Items.WHEAT).volume() == 20, "volume " + market.view(Items.WHEAT).volume());
+                    market.resetAll();
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = NAMESPACE, template = "market", batch = "bin_preview")
+    public static void lookingAtPricesSellsNothing(GameTestHelper helper) {
+        MarketManager market = MarketManager.get();
+        market.resetAll();
+        MinecraftServer server = helper.getLevel().getServer();
+        SellingBinBlockEntity bin = placeBin(helper);
+        ItemStack wheat = new ItemStack(Items.WHEAT, 10);
+        bin.setItem(0, wheat.copy());
+
+        // everything the Selling Bin and this mod do with a price without selling
+        helper.assertTrue(Currency.calculateValueFromSingleStack(wheat) == WHEAT_VALUE, "tooltip value");
+        helper.assertTrue(Currency.calculateValueFromSingleStack(wheat, bin) == WHEAT_VALUE, "bin value");
+        helper.assertTrue(bin.canPlaceItemThroughFace(0, wheat, Direction.UP), "a hopper may insert wheat");
+        bin.update();
+        bin.tick(); // auto-sell is off: must do nothing
+        FarmSimAPI.getBasePrice(wheat);
+        FarmSimAPI.getUnitSellPrice(wheat);
+        FarmSimAPI.getSellPrice(wheat);
+        FarmSimAPI.getSaturationMultiplier(wheat);
+        market.quote(wheat, WHEAT_VALUE);
+        market.view(Items.WHEAT);
+        try {
+            server.getCommands().getDispatcher().execute("farmsim market", new CommandRecorder().source(server, Commands.LEVEL_ALL));
+            server.getCommands().getDispatcher().execute("farmsim market minecraft:wheat", new CommandRecorder().source(server, Commands.LEVEL_ALL));
+        } catch (CommandSyntaxException e) {
+            helper.fail("command failed: " + e.getMessage());
+        }
+
+        helper.assertTrue(market.view(Items.WHEAT).volume() == 0, "volume " + market.view(Items.WHEAT).volume());
+        helper.assertTrue(market.saturated().isEmpty(), "no market may be saturated");
+        helper.assertTrue(bin.getItem(0).getCount() == 10 && bin.getProgressAvailable() == 0, "the bin must be untouched");
+        helper.succeed();
+    }
+
+    private static SellingBinBlockEntity placeBin(GameTestHelper helper) {
+        helper.setBlock(BIN.below(), Blocks.STONE);
+        helper.setBlock(BIN.below().east(), Blocks.STONE);
+        helper.setBlock(BIN, SBBlocks.SELLING_BIN.get());
+        SellingBinBlockEntity bin = helper.getBlockEntity(BIN);
+        helper.assertTrue(bin.isCenter(), "the bin block entity must be the centre of the two-block bin");
+        return bin;
+    }
+}

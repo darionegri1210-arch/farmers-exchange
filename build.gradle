@@ -99,6 +99,10 @@ dependencies {
     compileOnly "maven.modrinth:wds-selling-bin:${selling_bin_modrinth}"
     compileOnly "maven.modrinth:tiny-multiblock-lib:${tiny_multiblock_lib_modrinth}"
 
+    // The in-game tests drive a real Selling Bin.
+    gametestCompileOnly "maven.modrinth:wds-selling-bin:${selling_bin_modrinth}"
+    gametestCompileOnly "maven.modrinth:tiny-multiblock-lib:${tiny_multiblock_lib_modrinth}"
+
     if (withSereneSeasons) {
         localRuntime "maven.modrinth:serene-seasons:${serene_seasons_modrinth}"
         localRuntime "maven.modrinth:glitchcore:${glitchcore_modrinth}"
@@ -110,6 +114,8 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // The unit tests of the mixin plugin build small classes with ASM (same version as NeoForge).
+    testImplementation 'org.ow2.asm:asm-tree:9.10.1'
 }
 
 test {

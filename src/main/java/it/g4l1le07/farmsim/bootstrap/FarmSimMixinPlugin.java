@@ -1,22 +1,41 @@
 package it.g4l1le07.farmsim.bootstrap;
 
+import it.g4l1le07.farmsim.bootstrap.HookInspector.FieldWriteHook;
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.neoforged.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+import org.spongepowered.asm.service.MixinService;
 
 /**
- * Applies the mixins of an optional mod only when that mod is installed, so the game starts
- * cleanly without it. Runs before any game class is loaded: keep it free of Minecraft types.
+ * Decides which mixins go in. Runs before any game class is loaded: keep it free of Minecraft
+ * types.
+ *
+ * <ul>
+ *   <li>The mixins of an optional mod apply only when that mod is installed.</li>
+ *   <li>A mixin that hooks one precise spot of another mod applies only when that spot looks as
+ *       expected. If the other mod changed, the mixin is left out and {@link HookStatus} says so:
+ *       the game starts and the feature is reported as inactive, instead of crashing.</li>
+ * </ul>
  */
 public final class FarmSimMixinPlugin implements IMixinConfigPlugin {
+    /** Mixin class, relative to the mixin package, to the spot it needs. */
+    private static final Map<String, FieldWriteHook> HOOKS = Map.of(
+            "sellingbin.SellingBinBlockEntityMixin", new FieldWriteHook(
+                    HookStatus.SELLING_BIN_SELL,
+                    "sell", "(Z)V",
+                    "com/wdiscute/sellingbin/bin/SellingBinBlockEntity", "storedValue", "I",
+                    "farmsim$applySaturation"));
+
     private String mixinPackage = "";
 
     @Override
     public void onLoad(String mixinPackage) {
-        this.mixinPackage = mixinPackage;
+        this.mixinPackage = mixinPackage.endsWith(".") ? mixinPackage : mixinPackage + ".";
     }
 
     @Override
@@ -27,7 +46,22 @@ public final class FarmSimMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         String modId = OptionalModMixins.requiredMod(mixinPackage, mixinClassName);
-        return modId == null || LoadingModList.get().getModFileById(modId) != null;
+        if (modId != null && LoadingModList.get().getModFileById(modId) == null) {
+            return false;
+        }
+        FieldWriteHook hook = hookOf(mixinClassName);
+        if (hook == null) {
+            return true;
+        }
+        boolean matches;
+        try {
+            ClassNode target = MixinService.getService().getBytecodeProvider().getClassNode(targetClassName);
+            matches = HookInspector.matches(target, hook);
+        } catch (ClassNotFoundException | IOException e) {
+            matches = false;
+        }
+        HookStatus.set(hook.id(), matches ? HookStatus.State.READY : HookStatus.State.UNSUPPORTED);
+        return matches;
     }
 
     @Override
@@ -45,5 +79,14 @@ public final class FarmSimMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        FieldWriteHook hook = hookOf(mixinClassName);
+        if (hook != null) {
+            boolean applied = HookInspector.isApplied(targetClass, hook);
+            HookStatus.set(hook.id(), applied ? HookStatus.State.APPLIED : HookStatus.State.NOT_APPLIED);
+        }
+    }
+
+    private FieldWriteHook hookOf(String mixinClassName) {
+        return mixinClassName.startsWith(mixinPackage) ? HOOKS.get(mixinClassName.substring(mixinPackage.length())) : null;
     }
 }

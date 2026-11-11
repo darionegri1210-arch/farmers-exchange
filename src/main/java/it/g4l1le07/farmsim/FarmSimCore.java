@@ -4,13 +4,19 @@ import com.mojang.logging.LogUtils;
 import it.g4l1le07.farmsim.command.FarmSimCommands;
 import it.g4l1le07.farmsim.compat.sellingbin.SellingBinCompat;
 import it.g4l1le07.farmsim.config.FarmSimConfig;
+import it.g4l1le07.farmsim.data.FarmSimDataMaps;
+import it.g4l1le07.farmsim.market.MarketManager;
+import it.g4l1le07.farmsim.network.MarketSyncPayload;
+import it.g4l1le07.farmsim.network.SyncedMarket;
 import it.g4l1le07.farmsim.season.SeasonTracker;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.slf4j.Logger;
 
 @Mod(FarmSimCore.MOD_ID)
@@ -18,15 +24,37 @@ public final class FarmSimCore {
     public static final String MOD_ID = "farmsim_core";
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    private static final String NETWORK_VERSION = "1";
+
     public FarmSimCore(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, FarmSimConfig.SERVER_SPEC);
 
+        modBus.addListener(FarmSimDataMaps::register);
+        modBus.addListener(FarmSimCore::registerPayloads);
+        modBus.addListener(ModConfigEvent.Loading.class, FarmSimCore::onConfigChanged);
+        modBus.addListener(ModConfigEvent.Reloading.class, FarmSimCore::onConfigChanged);
+
         NeoForge.EVENT_BUS.register(SeasonTracker.get());
+        NeoForge.EVENT_BUS.register(MarketManager.get());
         NeoForge.EVENT_BUS.addListener(FarmSimCommands::register);
 
         // Classes under compat.* touch optional mods: only reach them when the mod is there.
         if (ModList.get().isLoaded(SellingBinCompat.MOD_ID)) {
             SellingBinCompat.init();
+        }
+    }
+
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        // Optional: a client without the mod can still join, it just gets no price updates.
+        event.registrar(NETWORK_VERSION).optional().playToClient(
+                MarketSyncPayload.TYPE,
+                MarketSyncPayload.STREAM_CODEC,
+                (payload, context) -> SyncedMarket.accept(payload.full(), payload.multipliers()));
+    }
+
+    private static void onConfigChanged(ModConfigEvent event) {
+        if (event.getConfig().getSpec() == FarmSimConfig.SERVER_SPEC) {
+            MarketManager.get().onRulesChanged();
         }
     }
 }

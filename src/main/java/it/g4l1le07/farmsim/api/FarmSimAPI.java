@@ -1,5 +1,8 @@
 package it.g4l1le07.farmsim.api;
 
+import it.g4l1le07.farmsim.config.FarmSimConfig;
+import it.g4l1le07.farmsim.market.MarketManager;
+import it.g4l1le07.farmsim.network.SyncedMarket;
 import it.g4l1le07.farmsim.price.PriceSources;
 import it.g4l1le07.farmsim.season.SeasonSnapshot;
 import it.g4l1le07.farmsim.season.SeasonTracker;
@@ -14,15 +17,19 @@ import net.minecraft.world.level.Level;
  * {@code Java.loadClass('it.g4l1le07.farmsim.api.FarmSimAPI')}:
  *
  * <pre>{@code
- * FarmSim.getSeasonName()                  // 'SPRING', 'SUMMER', 'AUTUMN' or 'WINTER'
+ * FarmSim.getSeasonName()                         // 'SPRING', 'SUMMER', 'AUTUMN' or 'WINTER'
+ * FarmSim.getSaturationMultiplier('minecraft:wheat')
  * FarmSim.getSellPrice('16x minecraft:wheat')
  * }</pre>
  *
  * <p>Prices are in the units of the price source. With wd's Selling Bin they are its value units
  * (the same numbers as in the {@code selling_bin:selling_bin_value} data map).
  *
- * <p>Every method works on both sides. The methods without a {@link Level} argument can be called
- * from any thread; the ones that take a level must run on the thread that owns it.
+ * <p><b>Sides and threads.</b> Every method works on both sides. On the server thread the market
+ * methods answer with the real state of the market. Anywhere else (the client, also in single
+ * player) they answer with what the server last told the client: the same numbers, a few seconds
+ * late at most. The methods that take a {@link Level} must run on the thread that owns it;
+ * {@link #recordSale} only works on the server thread.
  */
 public final class FarmSimAPI {
     private FarmSimAPI() {
@@ -77,12 +84,21 @@ public final class FarmSimAPI {
 
     // ----------------------------------------------------------------- market
 
+    /** True when selling a lot of the same product lowers its price (server config). */
+    public static boolean isSaturationEnabled() {
+        return FarmSimConfig.saturationEnabled();
+    }
+
     /**
-     * How much of its base price the item sells for right now: 1.0 is the full price, lower
-     * values mean the market is saturated. Always 1.0 until market saturation is active.
+     * How much of its base price the next piece of the item sells for: 1.0 is the full price,
+     * lower values mean the market is saturated. Reading it never changes the market.
      */
     public static double getSaturationMultiplier(ItemStack stack) {
-        return 1.0;
+        if (stack.isEmpty()) {
+            return 1;
+        }
+        MarketManager market = MarketManager.get();
+        return market.isOnServerThread() ? market.multiplier(stack.getItem()) : SyncedMarket.multiplier(stack.getItem());
     }
 
     /**
@@ -99,8 +115,41 @@ public final class FarmSimAPI {
         return getBasePrice(stack) * getSaturationMultiplier(stack);
     }
 
-    /** What the whole stack would pay if sold now, piece by piece. */
+    /**
+     * What the whole stack would pay if sold now, piece by piece: the price drops while the
+     * stack is sold, so this is less than the unit price times the count. On the server thread
+     * the result is exactly what a sale would pay; elsewhere it is the unit price times the count.
+     */
     public static long getSellPrice(ItemStack stack) {
-        return Math.round(getUnitSellPrice(stack) * stack.getCount());
+        int basePrice = getBasePrice(stack);
+        MarketManager market = MarketManager.get();
+        if (market.isOnServerThread()) {
+            return market.quote(stack, basePrice);
+        }
+        return Math.round(basePrice * SyncedMarket.multiplier(stack.getItem()) * stack.getCount());
+    }
+
+    /**
+     * Records a sale made outside the Selling Bin (a script shop, a vendor) at the base price of
+     * the item, so that every way of selling weighs on the same market. Returns what the stack
+     * pays; giving the money and removing the items is up to the caller.
+     *
+     * @throws IllegalStateException when not called on the server thread
+     */
+    public static long recordSale(ItemStack stack) {
+        return recordSale(stack, getBasePrice(stack));
+    }
+
+    /**
+     * Like {@link #recordSale(ItemStack)}, with a base price per piece chosen by the caller.
+     *
+     * @throws IllegalStateException when not called on the server thread
+     */
+    public static long recordSale(ItemStack stack, int basePricePerPiece) {
+        MarketManager market = MarketManager.get();
+        if (!market.isOnServerThread()) {
+            throw new IllegalStateException("recordSale must be called on the server thread while a world is running");
+        }
+        return basePricePerPiece <= 0 ? 0 : market.sell(stack, basePricePerPiece);
     }
 }
