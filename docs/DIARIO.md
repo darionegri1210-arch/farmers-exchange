@@ -403,3 +403,59 @@ Stesso script, con i dettagli costruiti come fa ora il tooltip.
   dell'utente. Il server dei GameTest è dedicato e non lo richiede.
 - Client collegato a un server remoto (due processi): la ricezione di pacchetti e data map
   è provata in singleplayer e nei GameTest.
+
+## 12 nov 2026 - fase 4: licenze sul mercato di Farming for Blockheads
+
+### Verificato prima di scrivere
+- FFB 21.1.14 (decompilato con Vineflower): l'acquisto è prendere l'articolo dal cestino
+  (`MarketBasketSlot`, slot 1). `mayPickup` chiede `MarketMenu.isReadyToBuy()`; anche
+  `quickMoveStack(..., 1)` lo chiede. In `AbstractContainerMenu.doClick` di Minecraft
+  clic, Shift+clic, tasti numerici, Q e doppio clic passano tutti da `mayPickup`. Quindi
+  un solo punto da agganciare, sul server.
+- La scelta di un'offerta arriva al server con `MarketPutInBasketMessage` →
+  `selectMarketEntry`, che mette l'articolo nel cestino e sposta una moneta nel
+  pagamento (con Shift fino a 64). Il campo `player` del menu è privato.
+- La schermata del mercato disegna il suo segno "non acquistabile" quando c'è un'offerta
+  scelta e `isReadyToBuy()` è falso sul client.
+- NeoForge: `ContainerScreenEvent.Render.Foreground` arriva dopo slot ed etichette, con la
+  posa già spostata sull'angolo della finestra; gli oggetti negli slot stanno fino a z 300
+  (100 dello slot + 200 del numero), l'oggetto in mano da z 382. `fill()` disegna subito e
+  spegne la trasparenza. `getSlotUnderMouse()` è pubblico. `PlayerContainerEvent.Open`
+  parte dal server dopo il pacchetto che apre la schermata.
+- MixinExtras 0.5.5: `@ModifyReturnValue` non è un iniettore "tardivo" (lo sono
+  `@WrapOperation` e simili), quindi nel `postApply` del plugin la chiamata c'è già.
+- Gli stage di KubeJS sono tag del giocatore (`player.getTags()`), già visto nella fase 0.
+
+### Scelte (confermate dall'utente) e motivi
+- Formato: una voce per oggetto (o per tag) nella data map `farmsim_core:market_license`,
+  con `stage` e `name`. La licenza segue l'oggetto in qualunque offerta.
+- Clic su un'offerta bloccata: si vede, si seleziona, mostra il prezzo, ma l'articolo non
+  si prende. Un solo mixin, sul valore di ritorno di `isReadyToBuy()`, che gira sui due
+  lati: il server decide, il client fa lo stesso conto per non mostrare acquisti che il
+  server annullerebbe.
+- Il client sa quali licenze ha il giocatore da un pacchetto (`license_sync`) mandato
+  all'apertura del mercato, e di nuovo entro un secondo se cambiano col mercato aperto.
+  Non usa i tag sincronizzati da KubeJS: così funziona anche senza KubeJS (`/tag`).
+- Se FFB cambia: il plugin controlla metodo, campo `player` e `getSelectedRecipe` prima di
+  applicare il mixin; se mancano il gioco parte, errore nel log e avviso in
+  `/farmsim market`. Stessa regola già approvata per Selling Bin.
+
+### Scritto
+- Comune: `MarketLicense` (codec), data map in `FarmSimDataMaps`, `MarketLicenses`
+  (chi può comprare cosa, senza nominare FFB), `LicenseSyncPayload`, `SyncedLicenses`.
+- `compat/ffb`: `FfbCompat` (pacchetto all'apertura, nuovo invio se le licenze cambiano,
+  controllo dell'aggancio all'avvio, riga nel log dopo ogni `/reload`), `FfbMarketHooks`.
+- `mixin/ffb/MarketMenuMixin`; nel plugin un secondo tipo di aggancio (`ReturnValueHook`).
+- `compat/ffb/client/MarketLockOverlay`: velo e lucchetto 8x8 (sprite nuovo) sulle offerte
+  bloccate, riga "Serve la licenza: ..." nel tooltip dell'offerta e del cestino.
+
+### Problemi trovati scrivendo e con la review
+- Un client passato da un server con la mod a uno senza poteva tenere la data map vecchia
+  e mostrare lucchetti che quel server non applica: ora il client mostra lucchetti solo
+  se il server gli ha mandato le licenze.
+- Review: (1) `FfbMarketHooks` nominava la classe delle offerte di FFB e intercettava solo
+  le `RuntimeException`: con una FFB che la rinomina, ogni controllo avrebbe lanciato un
+  errore non gestito. Ora legge le offerte come ricette di Minecraft e, se qualcosa non
+  torna, rifiuta l'acquisto e lo scrive nel log una volta; (2) i lucchetti sul client:
+  stessa protezione, in caso di errore si spengono senza crash; (3) `/farmsim market` non
+  mostrava l'avviso delle licenze se la saturazione era spenta.

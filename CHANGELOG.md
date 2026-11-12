@@ -2,6 +2,25 @@
 
 ## In lavorazione
 
+### Fase 4 - licenze sul mercato di Farming for Blockheads (12 nov 2026, versione 0.4.0)
+- Nuova data map `farmsim_core:market_license` (item o tag → `stage` e `name`): dice quale
+  licenza serve per comprare un oggetto al mercato di Farming for Blockheads. La licenza
+  è uno stage di KubeJS, cioè un tag del giocatore (va bene anche `/tag`).
+- Senza licenza l'offerta si vede, si seleziona e mostra il prezzo, ma l'articolo resta
+  nel cestino: nessun modo di prenderlo (clic, Shift+clic, tasti numerici, Q). Il blocco
+  è sul server; il client fa lo stesso conto per non mostrare acquisti che il server
+  annullerebbe, e il mercato mostra il suo segno "non acquistabile".
+- Le offerte bloccate hanno un velo scuro e un lucchetto; il tooltip dice "Serve la
+  licenza: Agricoltore". Se una licenza arriva o se ne va con il mercato aperto, i
+  lucchetti si aggiornano entro un secondo.
+- Se una versione futura di Farming for Blockheads cambia il punto agganciato, il gioco
+  parte lo stesso: errore chiaro nel log all'avvio del server e avviso in `/farmsim market`
+  (gli articoli con licenza restano comprabili da tutti finché la mod non si aggiorna).
+- Senza Farming for Blockheads non cambia niente.
+- `docs/KUBEJS.md`: righe per generare la data map da `FS_ARTICOLI_LICENZA` e per mettere
+  gli articoli con licenza nel mercato, in una scheda "Con licenza".
+- Test: 95 JUnit, 30 GameTest (20 senza le mod facoltative), con un vero menu del mercato.
+
 ### Fase 3 - prezzo nei tooltip (12 nov 2026, versione 0.3.0)
 - Nel tooltip di ogni oggetto vendibile, subito sotto il nome, una riga con il prezzo
   attuale al pezzo, "di stagione" o "fuori stagione" e lo stato del mercato:

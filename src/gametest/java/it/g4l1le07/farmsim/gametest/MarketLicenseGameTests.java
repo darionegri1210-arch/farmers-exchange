@@ -150,7 +150,10 @@ public final class MarketLicenseGameTests {
         LicenseSyncPayload decoded = roundTrip(new LicenseSyncPayload(owned));
         helper.assertTrue(decoded.owned().equals(owned), "after the network: " + decoded);
         try {
+            SyncedLicenses.clear();
+            helper.assertTrue(!SyncedLicenses.known(), "nothing known before the server speaks");
             SyncedLicenses.accept(decoded.owned());
+            helper.assertTrue(SyncedLicenses.known(), "known once the server spoke");
             helper.assertTrue(SyncedLicenses.owns(FARMER) && !SyncedLicenses.owns(COMPANY), "what the client knows");
             SyncedLicenses.accept(roundTrip(new LicenseSyncPayload(Set.of())).owned());
             helper.assertTrue(!SyncedLicenses.owns(FARMER), "a new packet replaces the old one");

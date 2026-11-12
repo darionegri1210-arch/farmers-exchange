@@ -79,6 +79,75 @@ Note:
   (per esempio `saturazione: { threshold: 64 }`) e usalo nella funzione al posto di
   quello della fascia. Per ora non serve.
 
+## 3. Licenze nel mercato di Farming for Blockheads (fase 4)
+
+Gli articoli di `FS_ARTICOLI_LICENZA` entrano nel mercato di FFB, in una scheda "Con
+licenza". Tutti li vedono; chi non ha lo stage vede il lucchetto e non può prendere
+l'articolo dal cestino (il blocco è sul server). Prezzi e licenze restano dove sono oggi,
+in `fs_licenze.js`: il mercato e la data map si generano da lì.
+
+### 3a. `kubejs/server_scripts/fs_licenze.js`, in fondo al file
+
+```js
+// Licenze nel mercato di Farming for Blockheads (mod FarmSim Core): la data map dice quale
+// stage serve per ogni articolo. Il lucchetto e il blocco dell'acquisto li mette la mod.
+function fsGeneraLicenzeMercato() {
+  let mappa = { values: {} }
+  FS_ARTICOLI_LICENZA.forEach(a => {
+    let licenza = FS_LICENZE[a.licenza]
+    mappa.values[a.item] = { stage: licenza.stage, name: licenza.nome }
+  })
+  return mappa
+}
+
+ServerEvents.generateData('last', event => {
+  let mappa = fsGeneraLicenzeMercato()
+  event.text('farmsim_core:data_maps/item/market_license.json', JSON.stringify(mappa, null, 2))
+  console.info(`[FS] FarmSim Core: ${Object.keys(mappa.values).length} articoli con licenza nel mercato`)
+})
+```
+
+### 3b. `kubejs/server_scripts/fs_negozio.js`, tre aggiunte
+
+In `FS_NEGOZIO.presetPrezzo` il preset delle licenze:
+
+```js
+  presetPrezzo: { semi: 8, alberelli: 64, concime: 16, serra: 16, animali: 64, licenze: 64 }
+```
+
+In `fsArticoliNegozio()`, subito prima di `return articoli`:
+
+```js
+  // Articoli con licenza (fs_licenze.js): il lucchetto lo mette FarmSim Core
+  FS_ARTICOLI_LICENZA.forEach(a => aggiungi({
+    preset: 'licenze', categoria: `${FS_NEGOZIO.namespace}:licenze`, item: a.item,
+    quantita: a.quantita, prezzo: a.prezzo
+  }))
+```
+
+In `ServerEvents.generateData('after_mods', ...)`, dopo la scheda "Animali":
+
+```js
+  let licenze = { tooltip: { text: 'Con licenza' }, icon: { id: 'minecraft:paper' }, sortIndex: 40 }
+  event.text(`${ns}:market_categories/licenze.json`, JSON.stringify(licenze, null, 2))
+```
+
+Note:
+- Il file generato è `data/farmsim_core/data_maps/item/market_license.json`, una voce per
+  oggetto (`"bountifulfares:lemon_sapling": { "stage": "licenza_agricoltore", "name":
+  "Agricoltore" }`). La licenza segue l'oggetto: se lo stesso oggetto fosse in vendita
+  anche in un'altra scheda, avrebbe il lucchetto anche lì.
+- Lo stage è un tag del giocatore: va bene quello dato da FTB Quests tramite KubeJS, e
+  per le prove anche `/tag <giocatore> add licenza_agricoltore`.
+- Il prezzo nel mercato è quello di `FS_ARTICOLI_LICENZA`, pagato con un solo tipo di
+  moneta come gli altri articoli (`fsPagamento`): 128 ¤ = 2 cog, 64 ¤ = 1 cog, 8 ¤ = 1
+  bevel, 16 ¤ = 1 sprocket, 256 ¤ = 4 cog.
+- Nel mercato di FFB un clic su un'offerta mette nel riquadro del pagamento una moneta
+  sola; per un prezzo di 2 o più monete serve Shift+clic (o metterle a mano). È il
+  comportamento normale di FFB, uguale per tutti gli articoli.
+- `/negozio` continua a funzionare come prima. Se gli articoli si comprano solo al
+  mercato, `/negozio compra` si può togliere; `/negozio cambia` serve ancora alle quest.
+
 ## Usare la mod dagli script
 
 In ogni script esiste `FarmSim` (senza `Java.loadClass`):

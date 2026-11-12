@@ -6,13 +6,18 @@ import it.g4l1le07.farmsim.data.FarmSimDataMaps;
 import it.g4l1le07.farmsim.data.MarketLicense;
 import it.g4l1le07.farmsim.license.MarketLicenses;
 import java.util.Collection;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.blay09.mods.farmingforblockheads.menu.MarketMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.datamaps.DataMapsUpdatedEvent;
 
 /**
@@ -21,7 +26,11 @@ import net.neoforged.neoforge.registries.datamaps.DataMapsUpdatedEvent;
  */
 public final class FfbCompat {
     public static final String MOD_ID = "farmingforblockheads";
+    /** How often the licenses of players with the market open are looked at again. */
+    private static final int RESYNC_TICKS = 20;
 
+    /** What each open market was last told, server thread only. Closed menus drop out by themselves. */
+    private static final Map<AbstractContainerMenu, Set<String>> SENT = new WeakHashMap<>();
     private static boolean hookProblemLogged;
 
     private FfbCompat() {
@@ -29,6 +38,7 @@ public final class FfbCompat {
 
     public static void init() {
         NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Open.class, FfbCompat::onContainerOpen);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, FfbCompat::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, event -> checkLicenseHook());
         NeoForge.EVENT_BUS.addListener(DataMapsUpdatedEvent.class, FfbCompat::onDataMapsUpdated);
         FarmSimCore.LOGGER.info("Farming for Blockheads found: market offers can require a license");
@@ -36,16 +46,41 @@ public final class FfbCompat {
 
     /** The client draws the locks from what the server says when the market opens. */
     private static void onContainerOpen(PlayerContainerEvent.Open event) {
-        if (event.getContainer() instanceof MarketMenu && event.getEntity() instanceof ServerPlayer player) {
-            MarketLicenses.sendOwned(player);
+        if (event.getContainer() instanceof MarketMenu menu && event.getEntity() instanceof ServerPlayer player) {
+            send(player, menu, MarketLicenses.ownedStages(player));
         }
+    }
+
+    /**
+     * A license can come or go while the market is open (a quest reward, a command): the locks
+     * follow within a second. Only players with the market open are looked at.
+     */
+    private static void onServerTick(ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % RESYNC_TICKS != 0) {
+            return;
+        }
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            if (player.containerMenu instanceof MarketMenu menu) {
+                Set<String> owned = MarketLicenses.ownedStages(player);
+                if (!owned.equals(SENT.get(menu))) {
+                    send(player, menu, owned);
+                }
+            }
+        }
+    }
+
+    private static void send(ServerPlayer player, MarketMenu menu, Set<String> owned) {
+        MarketLicenses.sendOwned(player, owned);
+        SENT.put(menu, owned);
     }
 
     private static void onDataMapsUpdated(DataMapsUpdatedEvent event) {
         if (event.getRegistryKey() == Registries.ITEM && event.getCause() == DataMapsUpdatedEvent.UpdateCause.SERVER_RELOAD) {
             Collection<MarketLicense> licenses = FarmSimDataMaps.licenses().values();
-            long distinct = licenses.stream().map(MarketLicense::stage).distinct().count();
-            FarmSimCore.LOGGER.info("Market licenses: {} items need one of {} licenses", licenses.size(), distinct);
+            if (!licenses.isEmpty()) {
+                long distinct = licenses.stream().map(MarketLicense::stage).distinct().count();
+                FarmSimCore.LOGGER.info("Market licenses: {} items need one of {} licenses", licenses.size(), distinct);
+            }
         }
     }
 

@@ -152,8 +152,17 @@ public final class FarmSimCommands {
         return count;
     }
 
-    /** Says why prices do not move, if they cannot. Returns true when saturation is switched off. */
+    /**
+     * Says why prices do not move, if they cannot, and whether the market licenses are off.
+     * Returns true when saturation is switched off.
+     */
     private static boolean warnIfInactive(CommandSourceStack source) {
+        // Licenses do not depend on saturation: this warning comes first.
+        HookStatus.State licenses = HookStatus.get(HookStatus.FFB_MARKET_LICENSE);
+        if (licenses == HookStatus.State.UNSUPPORTED || licenses == HookStatus.State.NOT_APPLIED) {
+            source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.license_hook_missing")
+                    .withStyle(ChatFormatting.RED), false);
+        }
         if (!FarmSimConfig.saturationEnabled()) {
             source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.disabled")
                     .withStyle(ChatFormatting.YELLOW), false);
@@ -162,11 +171,6 @@ public final class FarmSimCommands {
         HookStatus.State hook = HookStatus.get(HookStatus.SELLING_BIN_SELL);
         if (hook == HookStatus.State.UNSUPPORTED || hook == HookStatus.State.NOT_APPLIED) {
             source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.hook_missing")
-                    .withStyle(ChatFormatting.RED), false);
-        }
-        HookStatus.State licenses = HookStatus.get(HookStatus.FFB_MARKET_LICENSE);
-        if (licenses == HookStatus.State.UNSUPPORTED || licenses == HookStatus.State.NOT_APPLIED) {
-            source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.license_hook_missing")
                     .withStyle(ChatFormatting.RED), false);
         }
         return false;

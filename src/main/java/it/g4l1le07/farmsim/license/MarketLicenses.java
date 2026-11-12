@@ -18,7 +18,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>On the server a license is a player tag (KubeJS stages are player tags). On the client it is
  * what the server sent with {@link LicenseSyncPayload}: the client never decides a purchase, it
- * only draws the locks.
+ * only draws the locks. A server without the mod sends nothing and blocks nothing: its client
+ * shows no locks, even if the data map is still there from another server.
  */
 public final class MarketLicenses {
     private MarketLicenses() {
@@ -42,7 +43,10 @@ public final class MarketLicenses {
     }
 
     public static boolean owns(Player player, String stage) {
-        return player.level().isClientSide() ? SyncedLicenses.owns(stage) : player.getTags().contains(stage);
+        if (player.level().isClientSide()) {
+            return !SyncedLicenses.known() || SyncedLicenses.owns(stage);
+        }
+        return player.getTags().contains(stage);
     }
 
     /** The licenses the player owns among those the data map names. */
@@ -57,10 +61,10 @@ public final class MarketLicenses {
     }
 
     /** Tells the player's client which licenses it owns, so that it can draw the locks. */
-    public static void sendOwned(ServerPlayer player) {
+    public static void sendOwned(ServerPlayer player, Set<String> owned) {
         // A client without the mod has no channel: it just sees no locks.
         if (player.connection.hasChannel(LicenseSyncPayload.TYPE)) {
-            PacketDistributor.sendToPlayer(player, new LicenseSyncPayload(ownedStages(player)));
+            PacketDistributor.sendToPlayer(player, new LicenseSyncPayload(owned));
         }
     }
 }

@@ -5,15 +5,16 @@ Tre livelli. Più si sale, meno prove ci sono e più sono lente.
 | Livello | Strumento | Comando | Cosa copre |
 |---|---|---|---|
 | Unità | JUnit 5, Java puro | `gradlew test` (dentro `gradlew build`) | conti: curva, recupero, arrotondamenti, calendario, controllo del bytecode |
-| Integrazione | GameTest di NeoForge, server dedicato di sviluppo, Serene Seasons e Selling Bin veri | `gradlew runGameTestServer` | agganci alle altre mod, dati, comandi, salvataggio, rete |
+| Integrazione | GameTest di NeoForge, server dedicato di sviluppo, Serene Seasons, Selling Bin e Farming for Blockheads veri | `gradlew runGameTestServer` | agganci alle altre mod, dati, comandi, salvataggio, rete |
 | Gioco vero | istanza `concept-dev` con il pack | script KubeJS temporaneo + passi a mano | prezzi veri del pack, client, `/reload`, log |
 
 Regola: tutto ciò che si può dire con un numero sta nel livello Unità. I GameTest
 controllano che i pezzi siano collegati bene. Il gioco vero conferma.
 
 Varianti dei GameTest:
-- `gradlew runGameTestServer -Pwith_optional_mods=false`: senza Selling Bin (i test
-  della cassa non vengono registrati, gli altri devono passare con prezzi 0);
+- `gradlew runGameTestServer -Pwith_optional_mods=false`: senza Selling Bin e senza
+  Farming for Blockheads (i test della cassa e del mercato non vengono registrati, gli
+  altri devono passare con prezzi 0);
 - `gradlew runGameTestServer -Pwith_serene_seasons=false`: il server non deve partire e
   deve dire che manca Serene Seasons.
 
@@ -114,3 +115,33 @@ base, 4 GameTest falliscono. I test di vendita quindi controllano davvero la sat
 - L'aspetto a schermo del tooltip (colori, Shift premuto davvero): prova a mano.
 - Prestazioni: non misurate. Per costruzione: per tick un confronto dell'ora; per pezzo
   venduto una ricerca in mappa; il recupero ogni 1000 tick passa solo i mercati toccati.
+
+## Licenze sul mercato (fase 4)
+
+### Unità
+- `HookInspectorTest`: il mercato si aggancia solo se `isReadyToBuy()` ha un corpo e se
+  ci sono il campo `player` (di tipo `Player`) e `getSelectedRecipe()`: senza uno di questi
+  il mixin farebbe crashare il gioco, quindi resta fuori. Dopo l'applicazione il gestore
+  deve essere chiamato proprio da `isReadyToBuy()` (nome reale preso da una classe
+  esportata con `mixin.debug.export`).
+- `ClassIsolationTest`: Farming for Blockheads è nominato solo in `compat/ffb` e
+  `mixin/ffb`; le sue classi client (e quelle di Minecraft) solo in `client` e
+  `compat/ffb/client`.
+- `SyncedLicensesTest`: il client non sa niente finché il server non parla (e allora non
+  mostra lucchetti); ogni pacchetto sostituisce il precedente; uscendo dal server dimentica.
+
+### Integrazione (`MarketLicenseGameTests`, solo con Farming for Blockheads)
+Il datapack dei test vende tre zappe a 2 smeraldi: diamante (licenza "farmer", voce per
+oggetto), oro (licenza "company", voce per tag), legno (libera). Il menu del mercato è
+quello vero di FFB, con un giocatore finto.
+- Data map: voce per oggetto e per tag, nome dato o nome di riserva (lo stage), stage
+  vuoti, con spazi o mancanti rifiutati.
+- Aggancio `APPLIED` dopo l'avvio del server.
+- Offerta bloccata: si seleziona, il cestino mostra la zappa, `isReadyToBuy` è falso;
+  clic, Shift+clic, tasti numerici e Q (con entrambi i pulsanti) e `quickMoveStack`
+  non tolgono niente: nessun oggetto in mano, nell'inventario o a terra, nessuno
+  smeraldo pagato. Con la licenza la stessa offerta si compra e costa 2 smeraldi.
+- Ogni licenza apre solo le sue offerte; una licenza tolta blocca di nuovo; la regola del
+  prezzo di FFB resta (1 smeraldo per un prezzo di 2 non basta).
+- Pacchetto: contiene solo le licenze nominate dalla data map; codec andata e ritorno;
+  il client lo applica.
