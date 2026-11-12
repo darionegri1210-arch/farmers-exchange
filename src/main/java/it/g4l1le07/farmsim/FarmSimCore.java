@@ -5,10 +5,12 @@ import it.g4l1le07.farmsim.command.FarmSimCommands;
 import it.g4l1le07.farmsim.compat.sellingbin.SellingBinCompat;
 import it.g4l1le07.farmsim.config.FarmSimConfig;
 import it.g4l1le07.farmsim.data.FarmSimDataMaps;
+import it.g4l1le07.farmsim.market.ClientMarket;
 import it.g4l1le07.farmsim.market.MarketManager;
 import it.g4l1le07.farmsim.network.MarketSyncPayload;
 import it.g4l1le07.farmsim.network.SyncedMarket;
 import it.g4l1le07.farmsim.season.SeasonTracker;
+import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
@@ -17,6 +19,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.registries.datamaps.DataMapsUpdatedEvent;
 import org.slf4j.Logger;
 
 @Mod(FarmSimCore.MOD_ID)
@@ -37,6 +40,12 @@ public final class FarmSimCore {
         NeoForge.EVENT_BUS.register(SeasonTracker.get());
         NeoForge.EVENT_BUS.register(MarketManager.get());
         NeoForge.EVENT_BUS.addListener(FarmSimCommands::register);
+        // New data maps (reload on the server, sync on a client): prices are worked out again.
+        NeoForge.EVENT_BUS.addListener(DataMapsUpdatedEvent.class, event -> {
+            if (event.getRegistryKey() == Registries.ITEM) {
+                ClientMarket.invalidate();
+            }
+        });
 
         // Classes under compat.* touch optional mods: only reach them when the mod is there.
         if (ModList.get().isLoaded(SellingBinCompat.MOD_ID)) {
@@ -55,6 +64,7 @@ public final class FarmSimCore {
     private static void onConfigChanged(ModConfigEvent event) {
         if (event.getConfig().getSpec() == FarmSimConfig.SERVER_SPEC) {
             MarketManager.get().onRulesChanged();
+            ClientMarket.invalidate();
         }
     }
 }

@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class MarketManager {
     /** A market counts as "almost recovered" from this multiplier up. */
-    public static final double ALMOST_FULL = 0.95;
+    public static final double ALMOST_FULL = SaturationModel.ALMOST_FULL;
 
     private static final MarketManager INSTANCE = new MarketManager();
     private static final double TICKS_PER_DAY = 24000;

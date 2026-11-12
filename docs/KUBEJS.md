@@ -49,17 +49,31 @@ function fsGeneraSaturazione() {
   return mappa
 }
 
+// Stagioni dei prodotti (mod FarmSim Core): il tooltip e /farmsim market dicono se un
+// prodotto e' di stagione o fuori stagione. Le stagioni sono quelle della tabella.
+function fsGeneraStagioniProdotti() {
+  let mappa = { values: {} }
+  FS_TABELLA.forEach(riga => {
+    mappa.values[riga.prodotto] = { seasons: riga.stagioni.map(s => s.toLowerCase()) }
+  })
+  return mappa
+}
+
 ServerEvents.generateData('last', event => {
   let mappa = fsGeneraSaturazione()
   event.text('farmsim_core:data_maps/item/saturation.json', JSON.stringify(mappa, null, 2))
-  console.info(`[FS] Saturazione: ${Object.keys(mappa.values).length} prodotti`)
+  let stagioni = fsGeneraStagioniProdotti()
+  event.text('farmsim_core:data_maps/item/seasons.json', JSON.stringify(stagioni, null, 2))
+  console.info(`[FS] FarmSim Core: saturazione e stagioni per ${Object.keys(mappa.values).length} prodotti`)
 })
 ```
 
 Note:
-- Il file generato è `data/farmsim_core/data_maps/item/saturation.json`. Si rigenera a
-  ogni `/reload`, quindi anche a ogni cambio di stagione; la mod se ne accorge e
-  rilegge i parametri. I volumi venduti non si toccano: stanno nel salvataggio del mondo.
+- I file generati sono `data/farmsim_core/data_maps/item/saturation.json` e `seasons.json`.
+  Si rigenerano a ogni `/reload`, quindi anche a ogni cambio di stagione; la mod se ne
+  accorge e rilegge i parametri. I volumi venduti non si toccano: stanno nel salvataggio
+  del mondo. Entrambe le data map arrivano anche ai giocatori (servono ai tooltip).
+- Senza `seasons.json` il tooltip mostra prezzo e mercato ma non "di stagione / fuori stagione".
 - I gruppi che nascono dalla tabella di oggi: `pomodori`, `cipolle`, `mais`.
 - Un parametro diverso per una sola coltura: aggiungi alla riga della tabella un campo
   (per esempio `saturazione: { threshold: 64 }`) e usalo nella funzione al posto di

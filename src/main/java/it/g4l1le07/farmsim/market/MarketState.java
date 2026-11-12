@@ -21,12 +21,55 @@ public final class MarketState {
      */
     static final int EXACT_PIECES = 4096;
 
+    /**
+     * The outcome of selling some pieces.
+     *
+     * @param paid   what they pay in total
+     * @param volume volume of the market afterwards
+     * @param carry  unpaid fraction carried to the next sale afterwards
+     */
+    public record Sale(long paid, double volume, double carry) {
+    }
+
     private static final class Entry {
         double volume;
         double carry;
     }
 
     private final Map<String, Entry> entries = new HashMap<>();
+
+    /**
+     * Sells {@code count} pieces one by one from a market with the given volume and carry. The
+     * single piece of arithmetic behind sales, quotes and the prices shown to players.
+     */
+    public static Sale sale(double volume, double carry, int basePrice, int count, SaturationParams params) {
+        if (basePrice <= 0 || count <= 0) {
+            return new Sale(0, volume, carry);
+        }
+        if (params.exempt()) {
+            return new Sale((long) basePrice * count, volume, carry);
+        }
+        long total = 0;
+        int exact = Math.min(count, EXACT_PIECES);
+        for (int i = 0; i < exact; i++) {
+            // base x multiplier < base + 1 even with the carry: a piece fits in an int
+            double value = basePrice * SaturationModel.multiplier(volume, params) + carry;
+            double paid = Math.floor(value);
+            carry = value - paid;
+            volume += 1;
+            total += (long) paid;
+        }
+        int rest = count - exact;
+        if (rest > 0) {
+            double value = basePrice * SaturationModel.sum(volume, rest, params) + carry;
+            double paid = Math.floor(value);
+            // at these magnitudes the fraction is lost in rounding: keep it in range
+            carry = Math.clamp(value - paid, 0, Math.nextDown(1.0));
+            volume += rest;
+            total += (long) paid;
+        }
+        return new Sale(total, volume, carry);
+    }
 
     public boolean isEmpty() {
         return entries.isEmpty();
@@ -83,38 +126,16 @@ public final class MarketState {
             return (long) basePrice * count;
         }
         Entry entry = entries.get(key);
-        double volume = entry == null ? 0 : entry.volume;
-        double carry = entry == null ? 0 : entry.carry;
-        long total = 0;
-
-        int exact = Math.min(count, EXACT_PIECES);
-        for (int i = 0; i < exact; i++) {
-            // base x multiplier < base + 1 even with the carry: a piece fits in an int
-            double value = basePrice * SaturationModel.multiplier(volume, params) + carry;
-            double paid = Math.floor(value);
-            carry = value - paid;
-            volume += 1;
-            total += (long) paid;
-        }
-        int rest = count - exact;
-        if (rest > 0) {
-            double value = basePrice * SaturationModel.sum(volume, rest, params) + carry;
-            double paid = Math.floor(value);
-            // at these magnitudes the fraction is lost in rounding: keep it in range
-            carry = Math.clamp(value - paid, 0, Math.nextDown(1.0));
-            volume += rest;
-            total += (long) paid;
-        }
-
+        Sale sale = sale(entry == null ? 0 : entry.volume, entry == null ? 0 : entry.carry, basePrice, count, params);
         if (record) {
             if (entry == null) {
                 entry = new Entry();
                 entries.put(key, entry);
             }
-            entry.volume = volume;
-            entry.carry = carry;
+            entry.volume = sale.volume();
+            entry.carry = sale.carry();
         }
-        return total;
+        return sale.paid();
     }
 
     /**

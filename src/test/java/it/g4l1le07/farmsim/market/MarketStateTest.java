@@ -387,4 +387,25 @@ class MarketStateTest {
         }
         assertEquals(exact, tail, 2.0);
     }
+
+    // ------------------------------------------------------- the shared arithmetic
+
+    @Test
+    void aSaleCanBeWorkedOutFromAnyStateWithoutAMarket() {
+        MarketState market = new MarketState();
+        market.restore("wheat", 123.4, 0.37);
+        MarketState.Sale sale = MarketState.sale(123.4, 0.37, 25, 64, PLAN);
+
+        assertEquals(market.quote("wheat", 25, 64, PLAN), sale.paid());
+        market.sell("wheat", 25, 64, PLAN);
+        assertEquals(market.volume("wheat"), sale.volume());
+        assertEquals(market.carry("wheat"), sale.carry());
+    }
+
+    @Test
+    void aSaleOfNothingOrOfExemptGoodsLeavesTheStateAsItWas() {
+        assertEquals(new MarketState.Sale(0, 10, 0.5), MarketState.sale(10, 0.5, 0, 64, PLAN));
+        assertEquals(new MarketState.Sale(0, 10, 0.5), MarketState.sale(10, 0.5, 25, 0, PLAN));
+        assertEquals(new MarketState.Sale(64 * 25, 10, 0.5), MarketState.sale(10, 0.5, 25, 64, EXEMPT));
+    }
 }

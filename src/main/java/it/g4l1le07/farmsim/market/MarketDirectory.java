@@ -18,7 +18,8 @@ import net.minecraft.world.item.Item;
 
 /**
  * Which market an item sells on and how that market behaves: the saturation data map and the
- * config, resolved once and cached. Server thread only.
+ * config, resolved once and cached. Not thread-safe: the server's market and the client's view
+ * each own an instance.
  *
  * <p>An item is a market of its own unless its data map entry names a {@code group}: then every
  * item of the group shares one market, with the parameters of the first item of the group in
@@ -46,7 +47,18 @@ public final class MarketDirectory {
 
     private final Map<Item, Market> byItem = new IdentityHashMap<>();
     private final Map<String, Market> byKey = new HashMap<>();
+    private final boolean reportProblems;
     private boolean built;
+
+    /** The server's directory: problems in the data are written to the log. */
+    public MarketDirectory() {
+        this(true);
+    }
+
+    /** @param reportProblems false for a second copy (the client's), so that warnings are not repeated */
+    public MarketDirectory(boolean reportProblems) {
+        this.reportProblems = reportProblems;
+    }
 
     /** Forget everything; the next lookup reads the data map and the config again. */
     public void invalidate() {
@@ -106,7 +118,7 @@ public final class MarketDirectory {
             items.sort(Comparator.comparing(item -> BuiltInRegistries.ITEM.getKey(item).toString()));
             SaturationParams params = resolve(items.getFirst());
             for (Item item : items) {
-                if (!resolve(item).equals(params)) {
+                if (reportProblems && !resolve(item).equals(params)) {
                     FarmSimCore.LOGGER.warn("Saturation group '{}': {} has different parameters than {}; the group uses those of {}",
                             group, BuiltInRegistries.ITEM.getKey(item), BuiltInRegistries.ITEM.getKey(items.getFirst()),
                             BuiltInRegistries.ITEM.getKey(items.getFirst()));

@@ -18,6 +18,9 @@ public final class SaturationModel {
      */
     public static final double FULL = 0.995;
 
+    /** From this multiplier up a market counts as almost recovered ("back to 95%"). */
+    public static final double ALMOST_FULL = 0.95;
+
     /**
      * Below this volume a market is forgotten. Deliberately tiny and not tied to {@link #FULL}:
      * forgetting a market as soon as it looks full would let a slow trickle of sales, a few

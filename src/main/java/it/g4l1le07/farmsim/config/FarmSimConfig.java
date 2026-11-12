@@ -88,6 +88,15 @@ public final class FarmSimConfig {
         return SERVER_SPEC.isLoaded() ? SATURATION_ENABLED.get() : DEFAULT_SATURATION_ENABLED;
     }
 
+    /**
+     * True when a world with this mod is running, here or on the server this client is connected
+     * to, and saturation is on. A client on a server without the mod gets false: no server config
+     * arrived, so nothing saturates there.
+     */
+    public static boolean saturationActive() {
+        return SERVER_SPEC.isLoaded() && SATURATION_ENABLED.get();
+    }
+
     public static double globalMinMultiplier() {
         return SERVER_SPEC.isLoaded() ? GLOBAL_MIN.get() : DEFAULT_GLOBAL_MIN;
     }

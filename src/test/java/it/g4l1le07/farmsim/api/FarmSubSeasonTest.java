@@ -28,4 +28,14 @@ class FarmSubSeasonTest {
         assertEquals("farmsim_core.season.autumn", FarmSeason.AUTUMN.translationKey());
         assertEquals("farmsim_core.sub_season.late_winter", FarmSubSeason.LATE_WINTER.translationKey());
     }
+
+    @Test
+    void seasonsAreFoundByNameInAnyCase() {
+        assertEquals(java.util.Optional.of(FarmSeason.SUMMER), FarmSeason.byName("summer"));
+        assertEquals(java.util.Optional.of(FarmSeason.SUMMER), FarmSeason.byName("SUMMER"));
+        assertEquals(java.util.Optional.of(FarmSeason.AUTUMN), FarmSeason.byName("Autumn"));
+        assertEquals(java.util.Optional.empty(), FarmSeason.byName("monsoon"));
+        assertEquals(java.util.Optional.empty(), FarmSeason.byName(""));
+        assertEquals("winter", FarmSeason.WINTER.serializedName());
+    }
 }

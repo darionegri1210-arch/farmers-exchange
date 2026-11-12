@@ -1,0 +1,292 @@
+package it.g4l1le07.farmsim.gametest;
+
+import com.google.gson.JsonParser;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.JsonOps;
+import it.g4l1le07.farmsim.FarmSimCore;
+import it.g4l1le07.farmsim.api.FarmSeason;
+import it.g4l1le07.farmsim.api.FarmSimAPI;
+import it.g4l1le07.farmsim.api.FarmSubSeason;
+import it.g4l1le07.farmsim.data.FarmSimDataMaps;
+import it.g4l1le07.farmsim.data.SeasonsEntry;
+import it.g4l1le07.farmsim.market.ClientMarket;
+import it.g4l1le07.farmsim.market.MarketManager;
+import it.g4l1le07.farmsim.market.MarketManager.MarketView;
+import it.g4l1le07.farmsim.network.SyncedMarket;
+import it.g4l1le07.farmsim.price.PriceFormat;
+import it.g4l1le07.farmsim.price.PriceInfo;
+import it.g4l1le07.farmsim.price.PriceInfo.SeasonState;
+import it.g4l1le07.farmsim.price.PriceLines;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.Commands;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * What tooltips and commands tell players. Game tests run without a client, but everything that
+ * decides the content of a tooltip is common code: product seasons, the client's view of the
+ * market and the lines themselves. The client only adds them to the tooltip.
+ *
+ * <p>Seasons of the test products are in {@code data/farmsim_core/data_maps/item/seasons.json}
+ * of the gametest resources.
+ */
+@GameTestHolder(FarmSimCore.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class TooltipGameTests {
+    private TooltipGameTests() {
+    }
+
+    // ------------------------------------------------------------------ seasons data
+
+    @GameTest(template = "empty", batch = "seasons_data")
+    public static void productSeasonsComeFromTheDataMap(GameTestHelper helper) {
+        expectSeasons(helper, Items.WHEAT, FarmSeason.SUMMER, FarmSeason.AUTUMN);
+        // names in any case; calendar order; no repetitions
+        expectSeasons(helper, Items.CARROT, FarmSeason.SPRING, FarmSeason.AUTUMN);
+        expectSeasons(helper, Items.POTATO, FarmSeason.SPRING);
+        expectSeasons(helper, Items.SUGAR_CANE, FarmSeason.SUMMER, FarmSeason.WINTER);
+        expectSeasons(helper, Items.STICK);
+        helper.assertTrue(FarmSimAPI.getProductSeasons(ItemStack.EMPTY).isEmpty(), "an empty stack has no seasons");
+
+        // broken entries are refused with a message instead of being half read
+        helper.assertTrue(SeasonsEntry.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"seasons\": [\"monsoon\"]}"))
+                .error().map(error -> error.message().contains("monsoon")).orElse(false), "unknown season accepted");
+        helper.assertTrue(SeasonsEntry.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"seasons\": []}")).isError(),
+                "empty list accepted");
+        helper.assertTrue(SeasonsEntry.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).isError(), "missing field accepted");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "seasons_now", timeoutTicks = 300)
+    public static void inSeasonFollowsTheCalendar(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        helper.startSequence()
+                .thenExecute(() -> setSeason(server, "mid_summer"))
+                .thenWaitUntil(() -> helper.assertTrue(FarmSimAPI.getSubSeason() == FarmSubSeason.MID_SUMMER, "still not summer"))
+                .thenExecute(() -> {
+                    helper.assertTrue(FarmSimAPI.isInSeason(new ItemStack(Items.WHEAT)), "wheat grows in summer");
+                    helper.assertTrue(!FarmSimAPI.isInSeason(new ItemStack(Items.CARROT)), "carrots do not grow in summer");
+                    helper.assertTrue(!FarmSimAPI.isInSeason(new ItemStack(Items.STICK)), "a product without data is never in season");
+                })
+                .thenExecute(() -> setSeason(server, "mid_spring"))
+                .thenWaitUntil(() -> helper.assertTrue(FarmSimAPI.getSubSeason() == FarmSubSeason.MID_SPRING, "still not spring"))
+                .thenExecute(() -> {
+                    helper.assertTrue(!FarmSimAPI.isInSeason(new ItemStack(Items.WHEAT)), "wheat does not grow in spring");
+                    helper.assertTrue(FarmSimAPI.isInSeason(new ItemStack(Items.CARROT)), "carrots grow in spring");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", batch = "seasons_command", timeoutTicks = 300)
+    public static void theMarketCommandSaysWhetherTheProductIsInSeason(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        if (!ModList.get().isLoaded("selling_bin")) {
+            helper.succeed(); // without a selling mod the command says wheat cannot be sold
+            return;
+        }
+        helper.startSequence()
+                .thenExecute(() -> setSeason(server, "mid_spring"))
+                .thenWaitUntil(() -> helper.assertTrue(FarmSimAPI.getSubSeason() == FarmSubSeason.MID_SPRING, "still not spring"))
+                .thenExecute(() -> helper.assertTrue(seasonLine(helper, server).equals("Season: Spring, out of season (grows in Summer, Autumn)"),
+                        "season line in spring: " + seasonLine(helper, server)))
+                .thenExecute(() -> setSeason(server, "early_autumn"))
+                .thenWaitUntil(() -> helper.assertTrue(FarmSimAPI.getSubSeason() == FarmSubSeason.EARLY_AUTUMN, "still not autumn"))
+                .thenExecute(() -> helper.assertTrue(seasonLine(helper, server).equals("Season: Autumn, in season"),
+                        "season line in autumn: " + seasonLine(helper, server)))
+                .thenSucceed();
+    }
+
+    // ----------------------------------------------------------------- tooltip lines
+
+    @GameTest(template = "empty", batch = "tooltip_lines")
+    public static void theMainLineSaysPriceSeasonAndMarket(GameTestHelper helper) {
+        PriceInfo saturatedOutOfSeason = new PriceInfo(100, 0.7, SeasonState.OUT_OF_SEASON,
+                List.of(FarmSeason.SUMMER, FarmSeason.AUTUMN), 16, 1000, 3.2, 11);
+        List<Component> lines = PriceLines.build(saturatedOutOfSeason, false, PriceFormat.ROOT, null);
+        helper.assertTrue(lines.size() == 1, "without Shift the tooltip gets one line, got " + lines.size());
+        Component main = lines.get(0);
+        expectKeys(helper, main, "farmsim_core.tooltip.sells_for", "farmsim_core.tooltip.out_of_season", "farmsim_core.tooltip.saturated");
+        helper.assertTrue(main.getString().startsWith("Sells for ") && main.getString().endsWith(" each · out of season · market saturated -30%"),
+                "main line: " + main.getString());
+        helper.assertTrue(colorOf(main, "farmsim_core.tooltip.saturated") == ChatFormatting.RED, "a 30% drop must be red");
+
+        PriceInfo mildInSeason = new PriceInfo(100, 0.9, SeasonState.IN_SEASON, List.of(FarmSeason.SPRING), 1, 90, 0, 6);
+        Component mild = PriceLines.build(mildInSeason, false, PriceFormat.ROOT, null).get(0);
+        expectKeys(helper, mild, "farmsim_core.tooltip.sells_for", "farmsim_core.tooltip.in_season", "farmsim_core.tooltip.saturated");
+        helper.assertTrue(colorOf(mild, "farmsim_core.tooltip.saturated") == ChatFormatting.YELLOW, "a 10% drop must be yellow");
+        helper.assertTrue(colorOf(mild, "farmsim_core.tooltip.in_season") == ChatFormatting.GREEN, "in season must be green");
+
+        PriceInfo plain = new PriceInfo(100, 1, SeasonState.UNKNOWN, List.of(), 1, 100, 0, 0);
+        Component full = PriceLines.build(plain, false, PriceFormat.ROOT, null).get(0);
+        expectKeys(helper, full, "farmsim_core.tooltip.sells_for");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "tooltip_details")
+    public static void shiftAddsTheDetails(GameTestHelper helper) {
+        PriceInfo info = new PriceInfo(100, 0.7, SeasonState.OUT_OF_SEASON,
+                List.of(FarmSeason.SUMMER, FarmSeason.AUTUMN), 16, 1000, 3.2, 11);
+        List<Component> lines = PriceLines.build(info, true, PriceFormat.ROOT, Component.literal("Tomato (Farm & Charm)"));
+        List<String> first = new ArrayList<>();
+        for (Component line : lines) {
+            List<String> keys = keysOf(line);
+            first.add(keys.isEmpty() ? "?" : keys.get(0));
+        }
+        helper.assertTrue(first.equals(List.of(
+                        "farmsim_core.tooltip.sells_for",
+                        "farmsim_core.tooltip.full_price",
+                        "farmsim_core.tooltip.stack",
+                        "farmsim_core.tooltip.grows_in",
+                        "farmsim_core.tooltip.recovery.almost",
+                        "farmsim_core.tooltip.shared")),
+                "detail lines: " + first);
+        helper.assertTrue(lines.get(3).getString().equals("  Grows in: Summer, Autumn"), "seasons line: " + lines.get(3).getString());
+        helper.assertTrue(lines.get(4).getString().equals("  Back to 95% in 4 days"), "recovery line: " + lines.get(4).getString());
+
+        // above 95% the next goal is the full price; without recovery it never comes back
+        PriceInfo almost = new PriceInfo(100, 0.97, SeasonState.UNKNOWN, List.of(), 1, 97, 0, 2.5);
+        helper.assertTrue(lastLine(almost).equals("  Full price again in 3 days"), "almost recovered: " + lastLine(almost));
+        PriceInfo never = new PriceInfo(100, 0.8, SeasonState.UNKNOWN, List.of(), 1, 80, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
+        helper.assertTrue(lastLine(never).equals("  This market does not recover"), "no recovery: " + lastLine(never));
+
+        // nothing to add for a single piece at the full price of an unknown product
+        PriceInfo plain = new PriceInfo(100, 1, SeasonState.UNKNOWN, List.of(), 1, 100, 0, 0);
+        helper.assertTrue(PriceLines.build(plain, true, PriceFormat.ROOT, null).size() == 1, "plain product with Shift");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "tooltip_numbers")
+    public static void numbersFollowTheLanguageOfTheReader(GameTestHelper helper) {
+        PriceFormat italian = PriceFormat.of("it_it");
+        PriceFormat english = PriceFormat.of("en_us");
+        helper.assertTrue(italian.locale().getLanguage().equals("it"), "locale " + italian.locale());
+        helper.assertTrue(italian.percent(0.875).equals("87,5") && english.percent(0.875).equals("87.5"), "percent");
+        helper.assertTrue(italian.number(0.38).equals("0,38") && english.number(0.38).equals("0.38"), "number");
+        helper.assertTrue(PriceFormat.ROOT.number(1234.5).equals("1234.5"), "no grouping on the console");
+        helper.assertTrue(PriceFormat.of("").locale().equals(Locale.ROOT) && PriceFormat.of(null).locale().equals(Locale.ROOT), "fallback");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------ client view of prices
+
+    @GameTest(template = "empty", batch = "client_view")
+    public static void whatTheClientShowsMatchesWhatTheServerPays(GameTestHelper helper) {
+        MarketManager market = MarketManager.get();
+        market.resetAll();
+        try {
+            // wheat: threshold 64, minimum 0.5 in the test data
+            FarmSimAPI.recordSale(new ItemStack(Items.WHEAT, 64), 25);
+            // what a client receives
+            SyncedMarket.accept(true, market.syncSnapshot());
+            ClientMarket.invalidate();
+
+            MarketView server = market.view(Items.WHEAT);
+            helper.assertTrue(Math.abs(ClientMarket.volume(Items.WHEAT) - server.volume()) < 0.01,
+                    "volume: client " + ClientMarket.volume(Items.WHEAT) + ", server " + server.volume());
+            for (int count : new int[] {1, 16, 64}) {
+                ItemStack stack = new ItemStack(Items.WHEAT, count);
+                long client = ClientMarket.quote(stack, 25);
+                long real = market.quote(stack, 25);
+                helper.assertTrue(Math.abs(client - real) <= 1, count + " pieces: client " + client + ", server " + real);
+            }
+
+            PriceInfo info = ClientMarket.priceInfo(new ItemStack(Items.WHEAT, 64), 25, FarmSeason.SPRING);
+            helper.assertTrue(Math.abs(info.multiplier() - server.multiplier()) < 1e-6, "multiplier " + info.multiplier());
+            helper.assertTrue(info.season() == SeasonState.OUT_OF_SEASON, "wheat is out of season in spring");
+            helper.assertTrue(info.stackPrice() == ClientMarket.quote(new ItemStack(Items.WHEAT, 64), 25), "stack price");
+            helper.assertTrue(Math.abs(info.daysTo95() - server.daysToAlmostFull()) < 0.01,
+                    "days to 95%: client " + info.daysTo95() + ", server " + server.daysToAlmostFull());
+
+            // an item the server never mentioned sells at the full price, but a stack still drops while sold
+            PriceInfo fresh = ClientMarket.priceInfo(new ItemStack(Items.CACTUS, 64), 25, FarmSeason.SPRING);
+            helper.assertTrue(fresh.multiplier() == 1 && !fresh.saturated(), "untouched market");
+            helper.assertTrue(fresh.stackPrice() == market.quote(new ItemStack(Items.CACTUS, 64), 25),
+                    "untouched stack: client " + fresh.stackPrice() + ", server " + market.quote(new ItemStack(Items.CACTUS, 64), 25));
+            helper.assertTrue(fresh.season() == SeasonState.UNKNOWN, "cactus has no season data");
+        } finally {
+            SyncedMarket.clear();
+            market.resetAll();
+        }
+        helper.succeed();
+    }
+
+    // ----------------------------------------------------------------------- helpers
+
+    private static void expectSeasons(GameTestHelper helper, net.minecraft.world.item.Item item, FarmSeason... seasons) {
+        List<FarmSeason> found = FarmSimDataMaps.seasonsOf(item);
+        helper.assertTrue(found.equals(List.of(seasons)), item + ": " + found);
+        helper.assertTrue(FarmSimAPI.getProductSeasons(new ItemStack(item)).equals(found), item + " through the API");
+    }
+
+    private static String lastLine(PriceInfo info) {
+        List<Component> lines = PriceLines.build(info, true, PriceFormat.ROOT, null);
+        return lines.get(lines.size() - 1).getString();
+    }
+
+    private static void expectKeys(GameTestHelper helper, Component line, String... keys) {
+        List<String> found = keysOf(line).stream().filter(key -> key.startsWith("farmsim_core.tooltip.")).toList();
+        helper.assertTrue(found.equals(List.of(keys)), "keys of the line: " + found);
+    }
+
+    /** Translation keys of a component and its children, depth first. */
+    private static List<String> keysOf(Component component) {
+        List<String> keys = new ArrayList<>();
+        collectKeys(component, keys);
+        return keys;
+    }
+
+    private static void collectKeys(Component component, List<String> keys) {
+        if (component.getContents() instanceof TranslatableContents translatable) {
+            keys.add(translatable.getKey());
+            for (Object arg : translatable.getArgs()) {
+                if (arg instanceof Component child) {
+                    collectKeys(child, keys);
+                }
+            }
+        }
+        for (Component sibling : component.getSiblings()) {
+            collectKeys(sibling, keys);
+        }
+    }
+
+    private static ChatFormatting colorOf(Component line, String key) {
+        for (Component sibling : line.getSiblings()) {
+            if (sibling.getContents() instanceof TranslatableContents translatable && translatable.getKey().equals(key)) {
+                TextColor color = sibling.getStyle().getColor();
+                for (ChatFormatting format : ChatFormatting.values()) {
+                    if (format.isColor() && TextColor.fromLegacyFormat(format).equals(color)) {
+                        return format;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String seasonLine(GameTestHelper helper, MinecraftServer server) {
+        CommandRecorder recorder = new CommandRecorder();
+        try {
+            server.getCommands().getDispatcher().execute("farmsim market minecraft:wheat", recorder.source(server, Commands.LEVEL_ALL));
+        } catch (CommandSyntaxException e) {
+            helper.fail("command failed: " + e.getMessage());
+        }
+        // header, base price, season, ...
+        return recorder.output.size() > 2 ? recorder.output.get(2).getString() : "(no season line)";
+    }
+
+    private static void setSeason(MinecraftServer server, String subSeason) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "season set " + subSeason);
+    }
+}

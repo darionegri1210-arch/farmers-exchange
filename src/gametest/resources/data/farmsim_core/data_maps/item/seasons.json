@@ -1,0 +1,28 @@
+{
+  "values": {
+    "minecraft:wheat": {
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    "minecraft:carrot": {
+      "seasons": [
+        "SPRING",
+        "autumn"
+      ]
+    },
+    "minecraft:potato": {
+      "seasons": [
+        "spring",
+        "spring"
+      ]
+    },
+    "minecraft:sugar_cane": {
+      "seasons": [
+        "winter",
+        "summer"
+      ]
+    }
+  }
+}

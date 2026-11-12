@@ -1,12 +1,14 @@
 package it.g4l1le07.farmsim.api;
 
 import it.g4l1le07.farmsim.config.FarmSimConfig;
+import it.g4l1le07.farmsim.data.FarmSimDataMaps;
+import it.g4l1le07.farmsim.market.ClientMarket;
 import it.g4l1le07.farmsim.market.MarketManager;
-import it.g4l1le07.farmsim.network.SyncedMarket;
 import it.g4l1le07.farmsim.price.PriceSources;
 import it.g4l1le07.farmsim.season.SeasonSnapshot;
 import it.g4l1le07.farmsim.season.SeasonTracker;
 import it.g4l1le07.farmsim.util.ClientLevelAccess;
+import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -18,6 +20,7 @@ import net.minecraft.world.level.Level;
  *
  * <pre>{@code
  * FarmSim.getSeasonName()                         // 'SPRING', 'SUMMER', 'AUTUMN' or 'WINTER'
+ * FarmSim.isInSeason('minecraft:wheat')
  * FarmSim.getSaturationMultiplier('minecraft:wheat')
  * FarmSim.getSellPrice('16x minecraft:wheat')
  * }</pre>
@@ -28,8 +31,8 @@ import net.minecraft.world.level.Level;
  * <p><b>Sides and threads.</b> Every method works on both sides. On the server thread the market
  * methods answer with the real state of the market. Anywhere else (the client, also in single
  * player) they answer with what the server last told the client: the same numbers, a few seconds
- * late at most. The methods that take a {@link Level} must run on the thread that owns it;
- * {@link #recordSale} only works on the server thread.
+ * late at most and within a unit for whole stacks. The methods that take a {@link Level} must run
+ * on the thread that owns it; {@link #recordSale} only works on the server thread.
  */
 public final class FarmSimAPI {
     private FarmSimAPI() {
@@ -82,11 +85,30 @@ public final class FarmSimAPI {
         return getSubSeason(level).season();
     }
 
+    /**
+     * Seasons in which the product grows, in calendar order, from the {@code farmsim_core:seasons}
+     * data map. Empty when no data pack says.
+     */
+    public static List<FarmSeason> getProductSeasons(ItemStack stack) {
+        return stack.isEmpty() ? List.of() : FarmSimDataMaps.seasonsOf(stack.getItem());
+    }
+
+    /**
+     * True when the product grows in the current season. False when it does not, and also when
+     * the season is not known yet or no data pack gives the product's seasons.
+     */
+    public static boolean isInSeason(ItemStack stack) {
+        return isSeasonKnown() && getProductSeasons(stack).contains(getSeason());
+    }
+
     // ----------------------------------------------------------------- market
 
-    /** True when selling a lot of the same product lowers its price (server config). */
+    /**
+     * True when selling a lot of the same product lowers its price: the server config says so
+     * and, on a client, the server it is connected to has this mod.
+     */
     public static boolean isSaturationEnabled() {
-        return FarmSimConfig.saturationEnabled();
+        return FarmSimConfig.saturationActive();
     }
 
     /**
@@ -98,7 +120,7 @@ public final class FarmSimAPI {
             return 1;
         }
         MarketManager market = MarketManager.get();
-        return market.isOnServerThread() ? market.multiplier(stack.getItem()) : SyncedMarket.multiplier(stack.getItem());
+        return market.isOnServerThread() ? market.multiplier(stack.getItem()) : ClientMarket.multiplier(stack.getItem());
     }
 
     /**
@@ -118,15 +140,12 @@ public final class FarmSimAPI {
     /**
      * What the whole stack would pay if sold now, piece by piece: the price drops while the
      * stack is sold, so this is less than the unit price times the count. On the server thread
-     * the result is exactly what a sale would pay; elsewhere it is the unit price times the count.
+     * the result is exactly what a sale would pay; elsewhere it is within a unit of it.
      */
     public static long getSellPrice(ItemStack stack) {
         int basePrice = getBasePrice(stack);
         MarketManager market = MarketManager.get();
-        if (market.isOnServerThread()) {
-            return market.quote(stack, basePrice);
-        }
-        return Math.round(basePrice * SyncedMarket.multiplier(stack.getItem()) * stack.getCount());
+        return market.isOnServerThread() ? market.quote(stack, basePrice) : ClientMarket.quote(stack, basePrice);
     }
 
     /**
