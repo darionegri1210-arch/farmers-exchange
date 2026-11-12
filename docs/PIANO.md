@@ -92,9 +92,12 @@ File: `data/farmsim_core/data_maps/item/saturation.json`
 | `recovery_per_day` | 0..1 | quota di volume che sparisce ogni giorno di gioco | riserva globale |
 | `group` | testo | (facoltativo) prodotti con lo stesso gruppo condividono il volume | l'item fa mercato a sé |
 
-Precedenza: quella di NeoForge (l'ultima voce vince; tra pack vince l'ultimo). Aggiungo
-un "merger" perché una voce per item batta una voce per tag anche se scritta prima.
-Lo verifico con un test nella fase 2.
+Precedenza (realizzata nella fase 2, con un "merger" della data map): le voci che arrivano
+allo stesso item si uniscono campo per campo. Un campo scritto per l'item batte lo stesso
+campo arrivato da un tag, in qualunque ordine siano scritti; tra voci dello stesso tipo vince
+l'ultima, anche tra pack diversi; i campi che nessuno dà vengono dalla config. Esempio:
+`#c:crops {min 0.4}` + `minecraft:wheat {threshold 384}` = grano con soglia 384 e minimo 0,4.
+Provato da un GameTest.
 
 `group` è una mia aggiunta, vedi il capitolo 9.
 
@@ -414,7 +417,8 @@ FFB non li vieta e non li permette: vedi `RICERCA.md` cap. 6.
 
 | Rischio | Contromisura |
 |---|---|
-| Un aggiornamento di Selling Bin cambia `sell()` | iniezione non obbligatoria + controllo all'avvio + messaggio chiaro; intervallo di versioni dichiarato |
+| Un aggiornamento di Selling Bin cambia `sell()` | prima di applicare il mixin il plugin controlla la forma di `sell()` (una sola scrittura di `storedValue`); se non torna il mixin resta fuori, errore chiaro nel log e avviso in `/farmsim market`, il gioco parte |
+| MixinExtras inserisce `@WrapOperation` in una fase tardiva, dopo il plugin dei mixin | lo stato dell'aggancio passa a "confermato" alla prima vendita che ci passa (scoperto e risolto nella fase 2) |
 | Per compilare il mixin servono le librerie annidate di Selling Bin | sono MIT: le prendo da Modrinth; se non ci sono, scrivo il mixin senza usare i tipi di Selling Bin (`@Coerce` o bersaglio per nome) |
 | L'ordine delle voci nella data map non è quello che mi aspetto | test dedicato nella fase 2; il merger "item batte tag" copre il caso |
 | `/reload` di KubeJS a ogni cambio stagione | lo stato del mercato è nel `SavedData`, non nei dati: non viene toccato |

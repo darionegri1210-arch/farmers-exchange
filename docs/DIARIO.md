@@ -142,3 +142,147 @@ Non verificato:
 - Il plugin dei mixin in gioco: senza mixin non viene interrogato. Lo prova la fase 2.
 - Processors di Selling Bin che vogliono un mondo (per esempio l'età del vino): l'API
   chiede il prezzo senza cassa e senza giocatore, come fa lo slot di Selling Bin.
+
+## 11-12 nov 2026 - fase 2: saturazione del mercato
+
+### Verificato prima di scrivere
+- tiny-multiblock-lib, la libreria dentro Selling Bin da cui `SellingBinBlockEntity`
+  eredita: su Modrinth, MIT, versione 4.0.0 = `CuC8L52b`. Serve solo per compilare.
+- NeoForge `AdvancedDataMapType` + `DataMapValueMerger`: il merger riceve le due voci e la
+  loro origine (item o tag). Dopo un'unione il caricatore tiene solo l'origine della
+  seconda voce, quindi la voce unita deve ricordarsi da sola se contiene una voce di item.
+- `SavedData.Factory` accetta `DataFixTypes` null (aggiunta di NeoForge).
+- Rete: `PayloadRegistrar.optional().playToClient(...)`; `hasChannel` sul collegamento
+  del giocatore dice se il client ha la mod.
+- tiny-multiblock-lib: piazzando il blocco centrale della cassa con `setBlock` la
+  seconda metà si piazza da sola (`onPlace` → `place`).
+- MixinExtras 0.5.5 è dentro NeoForge 21.1.265 ed è sul classpath di compilazione.
+  `@WrapOperation` accetta qualunque accesso a campo, scritture comprese
+  (`FieldAccessOperation.validate`: basta un `FieldInsnNode`).
+
+### Strategia di test
+Skill `testing-strategy` prima dei test: `docs/TEST.md` (unità per i conti, GameTest per
+i collegamenti, gioco vero per confermare; cosa resta scoperto).
+
+### Scritto
+- Java puro: `SaturationParams`, `SaturationModel` (curva, recupero, inverso, giorni,
+  somma in forma chiusa), `MarketState` (volume e riporto dei decimali per mercato),
+  `SyncTracker` (cosa mandare ai client e quando).
+- Minecraft: data map `farmsim_core:saturation` (`SaturationEntry`, `FarmSimDataMaps`),
+  `MarketDirectory` (item → mercato, gruppi), `MarketSavedData`, `MarketManager`
+  (vendita, preventivo, orologio, invii), pacchetto `MarketSyncPayload` + `SyncedMarket`
+  lato client, config `saturation.*`, comandi `/farmsim market ...`, API.
+- Selling Bin: mixin `@WrapOperation` sulla scrittura di `storedValue` in `sell(boolean)`
+  (`SellingBinBlockEntityMixin` → `SellingBinHooks`). Il plugin dei mixin controlla prima
+  la forma di `sell()` (una sola scrittura del campo): se non torna, il mixin resta fuori
+  (`HookStatus` = UNSUPPORTED), errore chiaro nel log, avviso nel comando, nessun crash.
+
+### Code review (skill code-review): trovati e corretti
+1. **Grave.** Un mercato veniva dimenticato appena il prezzo tornava al 99,5%. Con la
+   soglia 384 bastano meno di 4 pezzi venduti tra due passi di recupero (1000 tick) per
+   restare sotto quel limite: una fattoria lenta con auto-vendita avrebbe venduto per
+   sempre a prezzo pieno. Ora il mercato si dimentica solo con meno di 0,01 pezzi; ai
+   giocatori e nei comandi sparisce comunque al 99,5%. Test: 3 pezzi ogni 1000 tick per
+   30 giorni portano il prezzo all'80%.
+2. Avevo usato `@Redirect` invece del `@WrapOperation` del piano. Con `@Redirect` due
+   mod che toccano la stessa riga si scontrano; con `@WrapOperation` si annidano.
+3. Una voce per item sostituiva tutta la voce del tag. Ora le voci si uniscono campo per
+   campo, come nell'esempio del piano (D2).
+4. Un preventivo dall'API con un conteggio assurdo (2 miliardi di pezzi) avrebbe bloccato
+   il server per secondi. Ora vendita e preventivo usano la stessa funzione: pezzo per
+   pezzo fino a 4096, poi il resto della curva in forma chiusa.
+5. Comandi: i due pomodori comparivano come "Tomato, Tomato"; i numeri avevano sempre il
+   punto; mancava un confronto diretto con "vendi tutto". Ora i nomi uguali si mostrano
+   una volta con le mod, i numeri seguono la lingua del giocatore (il client la manda al
+   server), e c'è la riga "Uno stack da 64 adesso rende: ...".
+6. Mancava un test del pacchetto di rete e del lato client: nuovo `NetworkGameTests`.
+
+### Debug: aggancio "NOT_APPLIED" dopo il passaggio a `@WrapOperation`
+- Sintomo: i GameTest di vendita passavano (prezzi saturati), ma lo stato dell'aggancio
+  restava NOT_APPLIED. Il controllo in `postApply` cercava in `sell()` una chiamata al
+  gestore.
+- Classe trasformata esportata con `-Dmixin.debug.export=true` e letta con `javap`:
+  `sell(boolean)` chiama `wrapOperation$zzk000$farmsim_core$farmsim$applySaturation`, ed
+  è stato generato `mixinextras$bridge$storedValue$36`.
+- Causa: MixinExtras inserisce i `@WrapOperation` in una fase tardiva
+  (`LateApplyingInjectorInfo`, `LateInjectionApplicatorExtension`), dopo il `postApply`
+  della configurazione dei mixin, così più wrap della stessa operazione si annidano.
+- Correzione: prima di applicare resta il controllo della forma; dopo, solo "gestore
+  unito alla classe" (READY); la prima vendita che passa dall'aggancio lo conferma
+  (APPLIED). GameTest: READY prima della vendita, APPLIED dopo.
+- Prova di mutazione (aggancio che paga sempre il prezzo base): falliscono 4 GameTest su 17.
+
+### Test finali
+- JUnit: 77 su 77.
+- GameTest con Serene Seasons e Selling Bin: 17 su 17. Senza Selling Bin: 12 su 12.
+
+### Prova in concept-dev
+Due giri con uno script temporaneo (`zz_test_farmsim*.js`, tolti alla fine): l'11 nov con
+il jar prima della review, il 12 nov con il jar finale. Lo script genera la data map dei
+parametri con il codice di `docs/KUBEJS.md` (45 prodotti). Risultati del secondo giro,
+mondo in primavera:
+- aggancio READY all'avvio, APPLIED dopo la prima vendita;
+- grano (soglia 384), "vendi uno" tre volte: 38, 37, 38 (il riporto dei decimali alterna);
+  "vendi tutto" sui 61 rimasti: 2229 invece di 2318. Ogni vendita uguale al preventivo
+  dell'API;
+- `/farmsim market minecraft:wheat` prima del secondo stack: "A stack of 64 now pays:
+  21.91 Spur"; secondo stack venduto: 2191. Combacia;
+- limoni (premium, soglia 128), 32 pezzi: 12132 invece di 12800 (90%);
+- 64 pomodori di Farmer's Delight: il mercato `@pomodori` scende anche per quelli di
+  Farm & Charm; il comando li mostra come "Tomato ([Let's Do] Farm & Charm, Farmer's
+  Delight)";
+- diamanti non venduti; la cassa paga in monete (3 cog in uscita, 2010 tenuti);
+- tramoggia + auto-vendita, 16 patate: 396, uguale al preventivo;
+- client: dopo l'intervallo di invio stessi valori del server (in float);
+- client svuotato a mano, poi `/reload`: i 5 prodotti tornano col reinvio completo; i
+  volumi sul server sono invariati;
+- un giorno (`time add 24000`): grano da 128 a 95,5 pezzi, da 87,5% a 90%; client uguale;
+- `market reset all`: 4 mercati; sul client tutto a 1;
+- ora del giorno e stagione rimesse com'erano a fine prova.
+
+Log: nessun avviso o errore nomina farmsim_core. Rispetto all'avvio precedente:
+- primo giro: "The following mods have version differences ... farmsim_core (version
+  0.1.0 -> 0.2.0)", messaggio di NeoForge alla prima apertura del mondo dopo
+  l'aggiornamento; al giro dopo non c'è più;
+- secondo giro: due righe dovute al `/reload` della prova, l'avviso noto di Bountiful sul
+  decreto `fs_agricoltore` (c'è già all'avvio) e "Can't keep up! ... 17727 ms".
+
+### Problemi incontrati (della prova, non della mod)
+- Primo giro: lo script leggeva il client subito dopo le vendite, prima dell'intervallo di
+  invio (5 s), e vedeva valori vecchi. Nel secondo giro aspetta 7 secondi.
+- Secondo giro: Prism non era aperto, `prismlauncher.exe --launch` l'ha avviato e il
+  comando è rimasto in attesa della sua chiusura, quindi il controllo della prova non è
+  partito. La prova è finita in 3 minuti (alle 15:48); il gioco è rimasto aperto e fermo
+  nel mondo per circa 50 minuti, finché l'utente ha chiesto. Il mondo di prova è avanzato
+  di circa 3 giorni di gioco (resta a metà primavera). Per le prossime prove: avviare
+  Prism staccato dal comando.
+- Il gioco si è chiuso normalmente (chiusura della finestra), senza il blocco di Xaero's
+  World Map visto nella fase 1.
+
+### Osservazione sul pack (non della mod)
+- Il `/reload` di KubeJS blocca il thread del server per circa 17,7 s: subito dopo il log
+  dice "Can't keep up! ... Running 17727ms or 354 ticks behind". L'8 nov il diario del pack
+  diceva che durante il reload il server continua a girare: alla fine non è così. Succede
+  a ogni cambio di stagione (`fs_stagione.js` lancia `/reload`).
+
+### Da sapere
+- I parametri per fascia non sono nel pack: le righe da aggiungere sono in
+  `docs/KUBEJS.md`. Senza, tutti i prodotti usano i valori di riserva (soglia 256,
+  minimo 50%, recupero 25%).
+- `/farmsim market <item>` mostra la stagione attuale, non "di stagione / fuori stagione"
+  per il prodotto: quel dato arriva nella fase 3 (data map `seasons`, piano 9d).
+- Sul client `getSellPrice` di uno stack è il prezzo unitario × quantità (il client non
+  conosce volume e curva): esatto solo sul server. I tooltip della fase 3 mostrano il
+  prezzo per unità.
+- Un mercato tornato sopra il 99,5% sparisce dai comandi e dai pacchetti ma resta nel
+  salvataggio finché il volume non scende sotto 0,01 pezzi (circa 40 giorni di gioco per
+  1000 pezzi). `/farmsim market reset all` conta anche questi residui.
+- La vendita vera usa il valore calcolato dalla cassa; preventivi e comandi chiedono il
+  valore senza cassa e senza giocatore. Differirebbero solo con processors che dipendono
+  dal mondo (età del vino); nel pack non ce ne sono.
+
+### Non verificato
+- I pulsanti veri della cassa cliccati da un giocatore: lo script chiama gli stessi
+  metodi dei pulsanti (`sell(false)`, `sell(true)`, auto-vendita). Prova a mano dell'utente.
+- Client collegato a un server remoto (due processi).
+- Server dedicato vero con tutto il pack (solo il server dedicato di sviluppo dei GameTest).

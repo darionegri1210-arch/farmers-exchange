@@ -2,6 +2,39 @@
 
 ## In lavorazione
 
+### Fase 2 - saturazione del mercato (12 nov 2026, versione 0.2.0)
+- Vendere tanto dello stesso prodotto ne abbassa il prezzo, pezzo per pezzo: dentro uno
+  stack venduto in un colpo il prezzo cala già. Vale per tutte le vie di vendita del
+  Selling Bin: "vendi uno", "vendi tutto", auto-vendita (anche alimentata da una tramoggia).
+  Ogni pezzo venduto viene registrato una volta sola; tooltip, JEI, slot e tramogge non
+  registrano niente.
+- Curva: `min + (1 - min) / (1 + volume / threshold)`. Recupero: ogni giorno di gioco
+  sparisce il 25% del volume (configurabile); conta l'ora del giorno dell'overworld, come
+  per le stagioni (dormire conta, il tempo fermo ferma anche il mercato).
+- Un mercato unico per mondo, condiviso da tutti i giocatori, salvato in
+  `data/farmsim_core_market.dat`.
+- Parametri nella data map `farmsim_core:saturation` (`threshold`, `min`,
+  `recovery_per_day`, `group`), per item o per tag; le voci si uniscono campo per campo
+  (l'item vince sul tag); i campi mancanti vengono dalla config. I prodotti con lo stesso
+  `group` dividono un solo mercato.
+- Config server `saturation`: attiva sì/no, moltiplicatore minimo globale, intervallo del
+  recupero, intervallo minimo tra due aggiornamenti ai giocatori, valori di riserva.
+- Ai giocatori arrivano solo i moltiplicatori dei prodotti sotto il 99,5%, al massimo
+  ogni 5 secondi; l'elenco completo all'ingresso e dopo `/reload`. Chi entra senza la mod
+  può giocare lo stesso.
+- Comandi: `/farmsim market` (prodotti saturi), `/farmsim market <item>` (prezzo base,
+  stagione, saturazione, prezzo attuale, quanto rende uno stack adesso, giorni al 95% e al
+  100%), per tutti; `/farmsim market reset <item>|all` per gli operatori. I numeri seguono
+  la lingua del giocatore.
+- API: `isSaturationEnabled`, `getSaturationMultiplier`, `getUnitSellPrice`,
+  `getSellPrice` (sul server uguale al centesimo a una vendita vera), `recordSale` per le
+  vendite fatte da script.
+- Se una versione futura di Selling Bin cambia il metodo di vendita, la mod non lo tocca:
+  errore chiaro nel log, avviso nel comando, oggetti venduti al prezzo base, nessun crash.
+- `docs/KUBEJS.md`: le righe da aggiungere al pack per avere i parametri per fascia
+  (base 384, ortaggi 256, frutta 192, premium 128 pezzi; minimo 50%; recupero 25%).
+- Test: 77 test JUnit, 17 GameTest (12 senza Selling Bin).
+
 ### Fase 1 - nucleo (10 nov 2026, versione 0.1.0)
 - Progetto ModDevGradle 2.0.148 per NeoForge 21.1.265, Java 21, mappature Parchment
   2024.11.17, Gradle Wrapper 9.5.1. `gradlew build` compila, esegue i test JUnit e

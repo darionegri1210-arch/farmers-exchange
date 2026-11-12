@@ -4,78 +4,84 @@ Tre livelli. Più si sale, meno prove ci sono e più sono lente.
 
 | Livello | Strumento | Comando | Cosa copre |
 |---|---|---|---|
-| Unità | JUnit 5, Java puro | `gradlew test` (dentro `gradlew build`) | conti: curva, recupero, arrotondamenti, calendario |
-| Integrazione | GameTest di NeoForge, server dedicato di sviluppo, Serene Seasons e Selling Bin veri | `gradlew runGameTestServer` | agganci alle altre mod, dati, comandi, salvataggio |
-| Gioco vero | istanza `concept-dev` con il pack | script KubeJS temporaneo + passi a mano | prezzi veri del pack, client, log |
+| Unità | JUnit 5, Java puro | `gradlew test` (dentro `gradlew build`) | conti: curva, recupero, arrotondamenti, calendario, controllo del bytecode |
+| Integrazione | GameTest di NeoForge, server dedicato di sviluppo, Serene Seasons e Selling Bin veri | `gradlew runGameTestServer` | agganci alle altre mod, dati, comandi, salvataggio, rete |
+| Gioco vero | istanza `concept-dev` con il pack | script KubeJS temporaneo + passi a mano | prezzi veri del pack, client, `/reload`, log |
 
 Regola: tutto ciò che si può dire con un numero sta nel livello Unità. I GameTest
-controllano solo che i pezzi siano collegati bene. Il gioco vero conferma.
+controllano che i pezzi siano collegati bene. Il gioco vero conferma.
+
+Varianti dei GameTest:
+- `gradlew runGameTestServer -Pwith_optional_mods=false`: senza Selling Bin (i test
+  della cassa non vengono registrati, gli altri devono passare con prezzi 0);
+- `gradlew runGameTestServer -Pwith_serene_seasons=false`: il server non deve partire e
+  deve dire che manca Serene Seasons.
+
+## Stagioni (fase 1)
+
+- Unità: calendario di `SeasonSnapshot` (giorni, cambi, durate rotte o enormi),
+  sottostagioni, associazione mixin → mod facoltativa.
+- GameTest: `/season set` visto dal tracker, un evento per cambio, nessun evento senza
+  cambio; `/farmsim season` solo per operatori e tradotto anche sul server.
 
 ## Saturazione (fase 2)
 
-### Unità
+### Unità (`SaturationModelTest`, `MarketStateTest`, `SyncTrackerTest`, `HookInspectorTest`)
 
-`SaturationParams`
-- rifiuta `threshold` ≤ 0, infinito o non numerico; `min` e `recovery_per_day` fuori da 0..1.
+- Parametri non validi rifiutati; solo `min = 1` è esente.
+- Curva: volume 0 (o negativo, o non numerico) → 1,0; a `threshold` metà del calo;
+  tabella del piano (64, 256, 512, 1024 pezzi); sempre decrescente, mai sotto `min`.
+- Recupero: 1, 3, 7 giorni; 0 giorni; `recovery = 0` e `= 1`; a passi = in un colpo.
+- Inverso della curva; giorni al 95% e al 100% come nel piano; dopo quei giorni il
+  moltiplicatore è davvero quello.
+- Somma in forma chiusa (usata oltre 4096 pezzi) vicina alla somma pezzo per pezzo.
+- Vendite: riporto dei decimali (scarto sotto 1 unità per prezzi da 1 a `Integer.MAX_VALUE`
+  e migliaia di pezzi); prezzo 1 saturato lo stesso; prezzo 0 o esente senza traccia;
+  preventivo identico alla vendita; vendita di 64 pezzi = 64 vendite da uno; conteggi
+  assurdi (`Integer.MAX_VALUE` pezzi) risolti in meno di 2 secondi, senza overflow.
+- Perché la mod esiste: uno stack rende meno di 64 volte il primo pezzo; dividere su due
+  mercati e aspettare rendono di più (70% contro 80% del piano).
+- Recupero dello stato: mercati dimenticati solo con volume quasi zero; una vendita lenta
+  e continua (3 pezzi ogni 1000 tick per 30 giorni) satura comunque il mercato.
+- Invio ai client: solo variazioni di almeno un millesimo, un invio per intervallo,
+  mercati tornati pieni mandati una volta come 1 e poi dimenticati.
+- Controllo del bytecode di Selling Bin: una sola scrittura del campo, metodo cambiato o
+  sparito, gestore unito alla classe.
 
-`SaturationModel`
-- volume 0 (o negativo, o non numerico) → 1,0; a `threshold` → metà del calo; tabella del
-  piano (64, 256, 512, 1024 pezzi);
-- sempre decrescente, mai sotto `min`, mai sopra 1; `min = 1` → sempre 1;
-- recupero: 1, 3, 7 giorni; 0 giorni; `recovery = 0` (mai) e `= 1` (subito);
-- recupero a passi = recupero in un colpo (24 passi da un'ora = 1 giorno);
-- `volumeAt` è l'inverso di `multiplier`;
-- `daysUntil`: già arrivato → 0; valori del piano (16 giorni da 256 pezzi, 21 da 1024);
-  senza recupero → mai; dopo quei giorni il moltiplicatore è davvero quello.
+### Integrazione (`MarketGameTests`, `SellingBinGameTests`, `NetworkGameTests`, `PriceGameTests`)
 
-`MarketState`
-- primo pezzo a prezzo pieno; ogni vendita aggiunge 1 al volume;
-- riporto dei decimali: la somma pagata dista meno di 1 unità dalla somma esatta, per
-  prezzi da 1 a `Integer.MAX_VALUE` e per migliaia di pezzi;
-- prezzo 1: la saturazione si vede lo stesso (con l'arrotondamento per pezzo no);
-- prezzo 0 o negativo: paga 0, non registra; mercato esente: prezzo pieno, non registra;
-- `quote(n)` = somma di `n` vendite, identica all'unità, anche con volumi frazionari;
-  `quote` non cambia lo stato;
-- uno stack venduto insieme rende meno di `n ×` il primo prezzo; dividere su due
-  mercati rende di più (è il motivo per cui la mod esiste);
-- mercati separati non si toccano; stessa chiave = stesso volume (gruppi);
-- `recover`: abbassa i volumi, cancella i mercati tornati al 99,5%, dice se è cambiato
-  qualcosa; `reset`, `resetAll`; `restore` scarta numeri rotti.
-
-`SyncTracker`
-- manda una voce solo se il moltiplicatore cambia di almeno un millesimo;
-- un mercato tornato pieno viene mandato una volta come 1,0 e poi dimenticato;
-- non più di un invio per intervallo; l'elenco completo contiene solo i mercati sotto il 100%.
-
-### Integrazione (GameTest)
-
-- Data map `saturation`: valori letti; l'item batte il tag anche se scritto prima; i
-  campi mancanti prendono la riserva della config; due item con lo stesso `group`
-  condividono il volume.
+- Data map: valori letti; voci per item e per tag unite campo per campo in qualunque
+  ordine; riserva della config; pavimento globale; esenti; gruppi.
 - Cassa di Selling Bin vera:
-  - "vendi uno": pagato = preventivo dell'API per 1 pezzo; volume +1;
-  - "vendi tutto": pagato = preventivo per `n` pezzi, minore di `n ×` prezzo base;
-  - tramoggia + auto-vendita: tutto venduto, pagato = preventivo, volume = `n`.
+  - aggancio confermato da una vendita;
+  - "vendi uno": pagato = preventivo, pezzo per pezzo;
+  - "vendi tutto": pagato = preventivo e meno del prezzo pieno; un secondo stack rende meno;
+  - tramoggia + auto-vendita: tutto venduto, pagato = preventivo.
 - Le anteprime non registrano: valore di Selling Bin, slot, inserimento da tramoggia,
   API, `/farmsim market`.
-- Recupero: un giorno avanti (`dayTime` + 24000) → volume × 0,75; tempo indietro → niente.
-- Salvataggio: scrittura e rilettura danno lo stesso stato.
+- Recupero: un giorno avanti → volume × 0,75; tempo indietro → niente; un mese → prezzo
+  pieno per i giocatori; due mesi → mercato dimenticato.
+- Salvataggio: scrittura e rilettura danno lo stesso stato e lo stesso preventivo.
 - Comandi: `market` e `market <item>` per tutti; `market reset` solo operatori.
-- Saturazione spenta da config: prezzo pieno, nessuna registrazione.
-- Il gancio su Selling Bin risulta applicato.
-- Senza Selling Bin (`-Pwith_optional_mods=false`): la mod parte, prezzi 0.
+- Saturazione spenta da config: prezzo pieno, niente registrato.
+- Rete: il pacchetto attraversa il suo codec; il lato client sostituisce (pacchetto
+  completo) o aggiorna (solo le voci cambiate, 1 = di nuovo pieno).
+
+Prova di mutazione (fatta a mano, 12 nov 2026): con l'aggancio che paga sempre il prezzo
+base, 4 GameTest falliscono. I test di vendita quindi controllano davvero la saturazione.
 
 ### Gioco vero
 
-- Script temporaneo in concept-dev: prezzi del pack, vendita di uno stack in una cassa,
-  confronto con `/farmsim market`, un giorno di recupero, valore ricevuto dal client.
-  Alla fine: mercato azzerato, ora e stagione rimesse com'erano, script tolto.
-- A mano (utente): pulsanti della cassa, tramoggia con auto-vendita.
+- Script temporaneo in concept-dev: data map generata come in `docs/KUBEJS.md`, cassa
+  piazzata, vendi uno / vendi tutto / tramoggia + auto-vendita, confronto con
+  `/farmsim market`, `/reload` con il client svuotato prima, un giorno di recupero,
+  valori ricevuti dal client. Alla fine: mercato azzerato, ora e stagione rimesse, script tolto.
+- A mano (utente): pulsanti della cassa, tramoggia con auto-vendita, comandi.
 - Confronto di avvisi ed errori del log con l'avvio precedente.
 
 ### Cosa resta scoperto
 
-- Ricezione dei pacchetti su un client collegato a un server remoto: i GameTest non
-  hanno client. Si vede solo in gioco (in singleplayer il pacchetto passa comunque).
-- Prestazioni: non misurate. Per costruzione: per tick una sottrazione e un confronto;
-  per pezzo venduto una ricerca in mappa.
+- Client collegato a un server remoto: la ricezione dei pacchetti è provata in
+  singleplayer (stesso codice) e nel GameTest della rete, non con due processi.
+- Prestazioni: non misurate. Per costruzione: per tick un confronto dell'ora; per pezzo
+  venduto una ricerca in mappa; il recupero ogni 1000 tick passa solo i mercati toccati.
