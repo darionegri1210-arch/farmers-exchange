@@ -48,12 +48,15 @@ public final class MarketGameTests {
         // fields left out, or no entry at all: the defaults of the config
         expectParams(helper, Items.SUGAR_CANE, 256, FarmSimConfig.defaultMin(), FarmSimConfig.defaultRecoveryPerDay());
         expectParams(helper, Items.STICK, FarmSimConfig.defaultThreshold(), FarmSimConfig.defaultMin(), FarmSimConfig.defaultRecoveryPerDay());
-        // an entry for the item beats an entry for a tag, whichever comes first in the file
-        expectParams(helper, Items.CACTUS, 10, FarmSimConfig.defaultMin(), FarmSimConfig.defaultRecoveryPerDay());
-        expectParams(helper, Items.KELP, 7, FarmSimConfig.defaultMin(), FarmSimConfig.defaultRecoveryPerDay());
-        // items only reached through the tag take the tag entry; a minimum below the global floor is lifted
+        // item and tag entries are layered field by field: a field of the item beats the same field
+        // of a tag, whichever comes first in the file; what the item leaves out comes from the tag.
+        // cactus: item {threshold 10}, then tag {threshold 99, min 0.1}; 0.1 is lifted to the global floor
+        expectParams(helper, Items.CACTUS, 10, FarmSimConfig.globalMinMultiplier(), FarmSimConfig.defaultRecoveryPerDay());
+        // kelp: tag {threshold 77, recovery 0.1}, then item {threshold 7}
+        expectParams(helper, Items.KELP, 7, FarmSimConfig.defaultMin(), 0.1);
+        // items only reached through a tag take the tag entry
         expectParams(helper, Items.BAMBOO, 99, FarmSimConfig.globalMinMultiplier(), FarmSimConfig.defaultRecoveryPerDay());
-        expectParams(helper, Items.MELON_SLICE, 77, FarmSimConfig.defaultMin(), FarmSimConfig.defaultRecoveryPerDay());
+        expectParams(helper, Items.MELON_SLICE, 77, FarmSimConfig.defaultMin(), 0.1);
 
         MarketManager market = MarketManager.get();
         helper.assertTrue(market.view(Items.GOLD_INGOT).market().params().exempt(), "a minimum of 1 must make the item exempt");
@@ -153,12 +156,22 @@ public final class MarketGameTests {
                 .thenIdle(3)
                 .thenExecute(() -> helper.assertTrue(market.view(Items.SUGAR_CANE).volume() == afterOneDay[0],
                         "volume after going back in time: " + market.view(Items.SUGAR_CANE).volume()))
-                // a month forward: the market is forgotten
+                // a month forward: back to the full price for players, a trace of volume still there
                 .thenExecute(() -> overworld.setDayTime(overworld.getDayTime() + 30 * 24000))
                 .thenIdle(3)
                 .thenExecute(() -> {
-                    helper.assertTrue(market.multiplier(Items.SUGAR_CANE) == 1, "multiplier after a month");
-                    helper.assertTrue(market.saturated().isEmpty() && market.syncSnapshot().isEmpty(), "a recovered market must be forgotten");
+                    double volume = market.view(Items.SUGAR_CANE).volume();
+                    helper.assertTrue(volume > 0 && volume < 0.1, "volume after a month: " + volume);
+                    helper.assertTrue(market.multiplier(Items.SUGAR_CANE) > 0.999, "multiplier after a month");
+                    helper.assertTrue(market.saturated().isEmpty() && market.syncSnapshot().isEmpty(),
+                            "a recovered market is no longer listed or sent to players");
+                })
+                // another month: nothing worth remembering is left
+                .thenExecute(() -> overworld.setDayTime(overworld.getDayTime() + 30 * 24000))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertTrue(market.view(Items.SUGAR_CANE).volume() == 0 && market.multiplier(Items.SUGAR_CANE) == 1,
+                            "the market must be forgotten after two months");
                     overworld.setDayTime(start);
                 })
                 .thenSucceed();
@@ -230,7 +243,8 @@ public final class MarketGameTests {
             CommandRecorder detail = new CommandRecorder();
             int shown = dispatcher.execute("farmsim market minecraft:wheat", detail.source(server, Commands.LEVEL_ALL));
             if (ModList.get().isLoaded("selling_bin")) {
-                helper.assertTrue(shown == 1 && detail.output.size() == 6, "detail: result " + shown + ", lines " + detail.output.size());
+                // header, base price, season, market, current price, stack, recovery
+                helper.assertTrue(shown == 1 && detail.output.size() == 7, "detail: result " + shown + ", lines " + detail.output.size());
                 // 64 pieces on a threshold of 64 with a minimum of 0.5: 75%
                 helper.assertTrue(detail.output.get(3).getString().contains("75%"), "saturation line: " + detail.output.get(3).getString());
             } else {

@@ -3,8 +3,10 @@ package it.g4l1le07.farmsim.market;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 class MarketStateTest {
@@ -212,16 +214,40 @@ class MarketStateTest {
     }
 
     @Test
-    void recoveredMarketsAreForgotten() {
+    void marketsAreForgottenOnlyWhenNextToNothingIsLeft() {
         MarketState market = new MarketState();
         for (int i = 0; i < 300; i++) {
             market.sellPiece("wheat", 100, PLAN);
         }
-        assertTrue(market.recover(16, key -> PLAN)); // 99.5% is reached after about 16.5 days from 300
+        // after 17 days the price is back above 99.5%, but the 2 pieces left still count
+        assertTrue(market.recover(17, key -> PLAN));
+        assertTrue(SaturationModel.isFull(market.volume("wheat"), PLAN));
+        assertEquals(2.25, market.volume("wheat"), 0.01);
+        assertEquals(1, market.size());
+
+        // 300 pieces shrink below a hundredth of a piece after about 36 days
+        assertTrue(market.recover(18, key -> PLAN));
         assertEquals(1, market.size());
         assertTrue(market.recover(1, key -> PLAN));
         assertTrue(market.isEmpty());
         assertEquals(1.0, market.multiplier("wheat", PLAN));
+    }
+
+    @Test
+    void aSlowTrickleOfSalesStillSaturatesTheMarket() {
+        // Three pieces between two recovery steps (1000 ticks) never push the price below 99.5%
+        // on their own. Forgetting "full" markets at every step would let this go on forever at
+        // the full price; instead the volume builds up to what 72 pieces a day deserve.
+        MarketState market = new MarketState();
+        SaturationParams base = new SaturationParams(384, 0.5, 0.25);
+        for (int step = 0; step < 24 * 30; step++) {
+            for (int i = 0; i < 3; i++) {
+                market.sellPiece("wheat", 25, base);
+            }
+            market.recover(1000 / 24000.0, key -> base);
+        }
+        assertEquals(250, market.volume("wheat"), 5);
+        assertEquals(0.80, market.multiplier("wheat", base), 0.01);
     }
 
     @Test
@@ -305,5 +331,60 @@ class MarketStateTest {
         assertEquals(0, loaded.carry("badcarry"));
         assertEquals(0, loaded.carry("nancarry"));
         assertEquals(5, loaded.volume("badcarry"));
+    }
+
+    // ------------------------------------------------------------ many pieces at once
+
+    @Test
+    void sellingManyPiecesAtOnceEqualsSellingThemOneByOne() {
+        MarketState together = new MarketState();
+        MarketState oneByOne = new MarketState();
+        together.sellPiece("wheat", 37, FAST);
+        oneByOne.sellPiece("wheat", 37, FAST);
+
+        long paid = together.sell("wheat", 37, 64, FAST);
+        long sum = 0;
+        for (int i = 0; i < 64; i++) {
+            sum += oneByOne.sellPiece("wheat", 37, FAST);
+        }
+        assertEquals(sum, paid);
+        assertEquals(oneByOne.volume("wheat"), together.volume("wheat"));
+        assertEquals(oneByOne.carry("wheat"), together.carry("wheat"));
+        assertEquals(0, together.sell("wheat", 37, 0, FAST));
+        assertEquals(0, together.sell("wheat", 0, 64, FAST));
+    }
+
+    @Test
+    void absurdCountsAreAnsweredAtOnceAndStayConsistent() {
+        MarketState market = new MarketState();
+        long[] quote = new long[1];
+        long[] paid = new long[1];
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
+            quote[0] = market.quote("wheat", 25, Integer.MAX_VALUE, PLAN);
+            paid[0] = market.sell("wheat", 25, Integer.MAX_VALUE, PLAN);
+        });
+        long full = 25L * Integer.MAX_VALUE;
+        assertEquals(quote[0], paid[0], "a quote equals the sale, also beyond the exact pieces");
+        assertTrue(paid[0] > full / 2 && paid[0] < full, "paid " + paid[0]);
+        assertEquals(Integer.MAX_VALUE, market.volume("wheat"));
+        double carry = market.carry("wheat");
+        assertTrue(carry >= 0 && carry < 1, "carry " + carry);
+
+        // the biggest price and the biggest count together still fit in a long
+        MarketState rich = new MarketState();
+        long huge = rich.sell("crown", Integer.MAX_VALUE, Integer.MAX_VALUE, PLAN);
+        assertTrue(huge > 0 && huge <= (long) Integer.MAX_VALUE * Integer.MAX_VALUE, "paid " + huge);
+    }
+
+    @Test
+    void theTailBeyondTheExactPiecesFollowsTheCurve() {
+        // one sale of 10000 pieces against the same pieces paid strictly one by one
+        MarketState market = new MarketState();
+        long tail = market.quote("wheat", 1000, 10_000, PLAN);
+        double exact = 0;
+        for (int i = 0; i < 10_000; i++) {
+            exact += 1000 * SaturationModel.multiplier(i, PLAN);
+        }
+        assertEquals(exact, tail, 2.0);
     }
 }

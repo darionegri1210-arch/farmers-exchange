@@ -18,8 +18,9 @@ import java.util.regex.Pattern;
  * @param min            lowest price multiplier, 0..1
  * @param recoveryPerDay share of the sold volume that disappears every in-game day, 0..1
  * @param group          products with the same group share one market
- * @param pinned         internal, never read from or written to JSON: the entry came from an
- *                       item key and must not be replaced by a tag entry (see FarmSimDataMaps)
+ * @param pinned         internal, never read from or written to JSON: an entry written for the
+ *                       item went into this value, so tag entries may only fill its gaps
+ *                       (see FarmSimDataMaps)
  */
 public record SaturationEntry(
         Optional<Double> threshold,
@@ -52,5 +53,15 @@ public record SaturationEntry(
 
     SaturationEntry asPinned() {
         return pinned ? this : new SaturationEntry(threshold, min, recoveryPerDay, group, true);
+    }
+
+    /** This entry, with the fields it leaves out taken from {@code below}. */
+    SaturationEntry over(SaturationEntry below) {
+        return new SaturationEntry(
+                threshold.or(below::threshold),
+                min.or(below::min),
+                recoveryPerDay.or(below::recoveryPerDay),
+                group.or(below::group),
+                pinned);
     }
 }

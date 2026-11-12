@@ -33,6 +33,7 @@
   "commands.farmsim_core.market.season": "Season: %s",
   "commands.farmsim_core.market.saturation": "Market: %1$s%% of the price (recently sold: %2$s)",
   "commands.farmsim_core.market.final": "Current price: %s",
+  "commands.farmsim_core.market.stack": "A stack of %1$s now pays: %2$s",
   "commands.farmsim_core.market.recovery": "Recovery: 95%% %1$s, 100%% %2$s",
   "commands.farmsim_core.market.recovery.full": "The market is full: no saturation.",
   "commands.farmsim_core.market.recovery.never": "This market does not recover (recovery_per_day is 0).",

@@ -12,8 +12,18 @@ package it.g4l1le07.farmsim.market;
  * cliff. At {@code volume == threshold} the price has lost half of what it can lose.
  */
 public final class SaturationModel {
-    /** From this multiplier up a market counts as fully recovered and is forgotten. */
+    /**
+     * From this multiplier up a market is shown as fully recovered: players are no longer told
+     * about it and "days to 100%" counts up to here.
+     */
     public static final double FULL = 0.995;
+
+    /**
+     * Below this volume a market is forgotten. Deliberately tiny and not tied to {@link #FULL}:
+     * forgetting a market as soon as it looks full would let a slow trickle of sales, a few
+     * pieces between two recovery steps, sell at the full price forever.
+     */
+    public static final double NEGLIGIBLE_VOLUME = 0.01;
 
     private SaturationModel() {
     }
@@ -24,6 +34,20 @@ public final class SaturationModel {
             return 1;
         }
         return params.min() + (1 - params.min()) / (1 + volume / params.threshold());
+    }
+
+    /**
+     * About {@code multiplier(volume) + multiplier(volume + 1) + ...}, {@code count} terms, in
+     * closed form: the integral of the curve over the width of each piece. Very close where the
+     * curve is almost flat, that is from a few hundred pieces on; the market only uses it beyond
+     * the pieces it adds up one by one.
+     */
+    public static double sum(double volume, double count, SaturationParams params) {
+        if (!(count > 0)) {
+            return 0;
+        }
+        double start = params.threshold() + Math.max(volume, 0.5) - 0.5;
+        return count * params.min() + (1 - params.min()) * params.threshold() * Math.log1p(count / start);
     }
 
     /** Volume left after {@code days} in-game days without sales. */
@@ -37,7 +61,7 @@ public final class SaturationModel {
         return volume * Math.pow(1 - params.recoveryPerDay(), days);
     }
 
-    /** True when the market is close enough to the full price to be forgotten. */
+    /** True when the market is close enough to the full price to be shown as full. */
     public static boolean isFull(double volume, SaturationParams params) {
         return multiplier(volume, params) >= FULL;
     }

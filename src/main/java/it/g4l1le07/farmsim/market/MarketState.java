@@ -14,6 +14,13 @@ import java.util.function.Function;
  * unit away from the exact total, however small the prices are.
  */
 public final class MarketState {
+    /**
+     * Pieces paid one by one with the exact arithmetic. Real stacks never come close; beyond it
+     * (only reachable through the API with absurd counts) the rest of the curve is added up in
+     * closed form, so that no call can stall the server.
+     */
+    static final int EXACT_PIECES = 4096;
+
     private static final class Entry {
         double volume;
         double carry;
@@ -51,45 +58,68 @@ public final class MarketState {
      * pays 0 and records nothing; an exempt market pays the base price and records nothing.
      */
     public int sellPiece(String key, int basePrice, SaturationParams params) {
-        if (basePrice <= 0) {
-            return 0;
-        }
-        if (params.exempt()) {
-            return basePrice;
-        }
-        Entry entry = entries.computeIfAbsent(key, k -> new Entry());
-        double exact = basePrice * SaturationModel.multiplier(entry.volume, params) + entry.carry;
-        double paid = Math.floor(exact);
-        entry.carry = exact - paid;
-        entry.volume += 1;
-        return (int) Math.min(paid, Integer.MAX_VALUE);
+        // One piece never pays more than its base price: the cast is safe.
+        return (int) trade(key, basePrice, 1, params, true);
     }
 
-    /** What {@code count} pieces would pay if sold now, one by one. Changes nothing. */
+    /** Sells {@code count} pieces one by one: returns what they pay and records the sale. */
+    public long sell(String key, int basePrice, int count, SaturationParams params) {
+        return trade(key, basePrice, count, params, true);
+    }
+
+    /**
+     * What {@code count} pieces would pay if sold now, one by one. Changes nothing, and equals
+     * to the unit what {@link #sell} would pay.
+     */
     public long quote(String key, int basePrice, int count, SaturationParams params) {
+        return trade(key, basePrice, count, params, false);
+    }
+
+    private long trade(String key, int basePrice, int count, SaturationParams params, boolean record) {
         if (basePrice <= 0 || count <= 0) {
             return 0;
         }
         if (params.exempt()) {
             return (long) basePrice * count;
         }
-        // Same arithmetic, in the same order, as sellPiece: a quote equals the sale to the unit.
-        double volume = volume(key);
-        double carry = carry(key);
+        Entry entry = entries.get(key);
+        double volume = entry == null ? 0 : entry.volume;
+        double carry = entry == null ? 0 : entry.carry;
         long total = 0;
-        for (int i = 0; i < count; i++) {
-            double exact = basePrice * SaturationModel.multiplier(volume, params) + carry;
-            double paid = Math.floor(exact);
-            carry = exact - paid;
+
+        int exact = Math.min(count, EXACT_PIECES);
+        for (int i = 0; i < exact; i++) {
+            // base x multiplier < base + 1 even with the carry: a piece fits in an int
+            double value = basePrice * SaturationModel.multiplier(volume, params) + carry;
+            double paid = Math.floor(value);
+            carry = value - paid;
             volume += 1;
-            total += (long) Math.min(paid, Integer.MAX_VALUE);
+            total += (long) paid;
+        }
+        int rest = count - exact;
+        if (rest > 0) {
+            double value = basePrice * SaturationModel.sum(volume, rest, params) + carry;
+            double paid = Math.floor(value);
+            // at these magnitudes the fraction is lost in rounding: keep it in range
+            carry = Math.clamp(value - paid, 0, Math.nextDown(1.0));
+            volume += rest;
+            total += (long) paid;
+        }
+
+        if (record) {
+            if (entry == null) {
+                entry = new Entry();
+                entries.put(key, entry);
+            }
+            entry.volume = volume;
+            entry.carry = carry;
         }
         return total;
     }
 
     /**
-     * Lets {@code days} in-game days pass on every market and forgets the ones that are back
-     * to the full price. Returns true if anything changed.
+     * Lets {@code days} in-game days pass on every market and forgets the ones with next to no
+     * volume left. Returns true if anything changed.
      */
     public boolean recover(double days, Function<String, SaturationParams> paramsOf) {
         if (!(days > 0) || entries.isEmpty()) {
@@ -102,7 +132,7 @@ public final class MarketState {
             Entry entry = mapEntry.getValue();
             SaturationParams params = paramsOf.apply(mapEntry.getKey());
             double volume = SaturationModel.recovered(entry.volume, params, days);
-            if (params.exempt() || SaturationModel.isFull(volume, params)) {
+            if (params.exempt() || volume < SaturationModel.NEGLIGIBLE_VOLUME) {
                 iterator.remove();
                 changed = true;
             } else if (volume != entry.volume) {

@@ -1,11 +1,12 @@
 package it.g4l1le07.farmsim.mixin.sellingbin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.wdiscute.sellingbin.bin.SellingBinBlockEntity;
 import it.g4l1le07.farmsim.compat.sellingbin.SellingBinHooks;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * The Selling Bin works out the value of an item once per {@code sell} call and then adds it to
@@ -14,18 +15,21 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * through it, and nothing else does (tooltips, JEI, slot checks and hoppers only ask for the
  * value). So this is where the market price of the piece replaces the fixed one.
  *
- * <p>Applied only if the bin still has this exact shape, see FarmSimMixinPlugin.
+ * <p>A {@code @WrapOperation} (MixinExtras, shipped with NeoForge) rather than a
+ * {@code @Redirect}: if another mod wraps the same write, the two run one inside the other
+ * instead of clashing. Applied only if the bin still has this exact shape, see
+ * FarmSimMixinPlugin.
  */
 @Mixin(value = SellingBinBlockEntity.class, remap = false)
 public abstract class SellingBinBlockEntityMixin {
-    @Redirect(
+    @WrapOperation(
             method = "sell",
             at = @At(
                     value = "FIELD",
                     target = "Lcom/wdiscute/sellingbin/bin/SellingBinBlockEntity;storedValue:I",
                     opcode = Opcodes.PUTFIELD),
             require = 0)
-    private void farmsim$applySaturation(SellingBinBlockEntity bin, int storedValue) {
-        bin.storedValue = SellingBinHooks.storedValueAfterSale(bin, storedValue);
+    private void farmsim$applySaturation(SellingBinBlockEntity bin, int storedValue, Operation<Void> original) {
+        original.call(bin, SellingBinHooks.storedValueAfterSale(bin, storedValue));
     }
 }

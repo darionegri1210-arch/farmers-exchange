@@ -20,14 +20,16 @@ public final class FarmSimDataMaps {
     /**
      * Saturation parameters per item. Server-side only: clients receive ready-made multipliers.
      *
-     * <p>NeoForge applies entries in order and lets the last one win. That would make the
-     * result depend on where a tag sits in the file, so here an entry written for an item always
-     * beats an entry that reaches the item through a tag. Between two entries of the same kind
-     * the last one still wins.
+     * <p>When several entries reach the same item (its own key and one or more tags, possibly in
+     * several data packs) they are layered field by field. A field written for the item beats the
+     * same field reached through a tag, wherever the two sit in the files; between entries of the
+     * same kind the later one wins. Fields nobody gives come from the server config. So
+     * {@code "#c:crops": {"min": 0.4}} plus {@code "minecraft:wheat": {"threshold": 384}} gives
+     * wheat a threshold of 384 and a minimum of 0.4.
      */
     public static final DataMapType<Item, SaturationEntry> SATURATION = AdvancedDataMapType
             .builder(ResourceLocation.fromNamespaceAndPath(FarmSimCore.MOD_ID, "saturation"), Registries.ITEM, SaturationEntry.CODEC)
-            .merger(FarmSimDataMaps::preferItemOverTag)
+            .merger(FarmSimDataMaps::layer)
             .build();
 
     private FarmSimDataMaps() {
@@ -37,15 +39,15 @@ public final class FarmSimDataMaps {
         event.register(SATURATION);
     }
 
-    private static SaturationEntry preferItemOverTag(
+    private static SaturationEntry layer(
             Registry<Item> registry,
             Either<TagKey<Item>, ResourceKey<Item>> firstSource, SaturationEntry first,
             Either<TagKey<Item>, ResourceKey<Item>> secondSource, SaturationEntry second) {
-        if (secondSource.right().isPresent()) {
-            return second.asPinned();
-        }
-        // The loader forgets where a merged value came from, so the entry remembers it itself.
+        // The loader keeps only the source of the latest entry, so a merged value remembers by
+        // itself whether an entry written for the item went into it.
         boolean firstFromItem = first.pinned() || firstSource.right().isPresent();
-        return firstFromItem ? first.asPinned() : second;
+        boolean secondFromItem = secondSource.right().isPresent();
+        SaturationEntry merged = firstFromItem && !secondFromItem ? first.over(second) : second.over(first);
+        return firstFromItem || secondFromItem ? merged.asPinned() : merged;
     }
 }

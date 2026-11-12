@@ -9,7 +9,6 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnNode;
-import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
@@ -47,21 +46,18 @@ class HookInspectorTest {
     }
 
     @Test
-    void appliedWhenTheMethodCallsTheHandler() {
-        MethodNode hooked = method("sell", "(Z)V", 0);
-        // Mixin keeps the handler name inside the name it generates
-        hooked.instructions.insert(new MethodInsnNode(Opcodes.INVOKESPECIAL, BIN, "redirect$zab000$farmsim_core$farmsim$applySaturation", "(L" + BIN + ";I)V", false));
-        assertTrue(HookInspector.isApplied(binWith(hooked), HOOK));
+    void theMergedHandlerIsFoundUnderTheNameMixinGivesIt() {
+        // the name MixinExtras 0.5.5 gave it in a real run (see docs/DIARIO.md)
+        MethodNode handler = new MethodNode(Opcodes.ACC_PRIVATE, "wrapOperation$zzk000$farmsim_core$farmsim$applySaturation",
+                "(L" + BIN + ";ILcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)V", null, null);
+        assertTrue(HookInspector.handlerMerged(binWith(method("sell", "(Z)V", 1), handler), HOOK));
     }
 
     @Test
-    void notAppliedWhenTheCallIsMissingOrElsewhere() {
-        assertFalse(HookInspector.isApplied(binWith(method("sell", "(Z)V", 1)), HOOK), "untouched method");
-        assertFalse(HookInspector.isApplied(binWith(), HOOK), "method gone");
-
-        MethodNode other = method("update", "()V", 0);
-        other.instructions.insert(new MethodInsnNode(Opcodes.INVOKESPECIAL, BIN, "redirect$zab000$farmsim$applySaturation", "()V", false));
-        assertFalse(HookInspector.isApplied(binWith(method("sell", "(Z)V", 1), other), HOOK), "handler called from another method");
+    void noHandlerNoHook() {
+        assertFalse(HookInspector.handlerMerged(binWith(method("sell", "(Z)V", 1)), HOOK), "untouched class");
+        MethodNode stranger = new MethodNode(Opcodes.ACC_PRIVATE, "wrapOperation$zzk000$othermod$applyDiscount", "()V", null, null);
+        assertFalse(HookInspector.handlerMerged(binWith(method("sell", "(Z)V", 1), stranger), HOOK), "another mod's handler");
     }
 
     private static ClassNode binWith(MethodNode... methods) {

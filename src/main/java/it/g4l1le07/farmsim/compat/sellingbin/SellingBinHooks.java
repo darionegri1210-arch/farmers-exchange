@@ -1,12 +1,15 @@
 package it.g4l1le07.farmsim.compat.sellingbin;
 
 import com.wdiscute.sellingbin.bin.SellingBinBlockEntity;
+import it.g4l1le07.farmsim.bootstrap.HookStatus;
 import it.g4l1le07.farmsim.market.MarketManager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /** Called from the mixin in the Selling Bin. Kept out of the mixin package on purpose. */
 public final class SellingBinHooks {
+    private static volatile boolean confirmed;
+
     private SellingBinHooks() {
     }
 
@@ -18,6 +21,10 @@ public final class SellingBinHooks {
      * @param requested the stored value the bin wanted to write: old value + base value of a piece
      */
     public static int storedValueAfterSale(SellingBinBlockEntity bin, int requested) {
+        if (!confirmed) {
+            confirmed = true;
+            HookStatus.confirm(HookStatus.SELLING_BIN_SELL);
+        }
         int before = bin.storedValue;
         int basePrice = requested - before;
         Level level = bin.getLevel();

@@ -89,11 +89,21 @@ public final class MarketManager {
 
     /** Sells every piece of the stack, one by one. Returns the total paid. */
     public long sell(ItemStack stack, int basePrice) {
-        long total = 0;
-        for (int i = stack.getCount(); i > 0; i--) {
-            total += Math.max(0, sellPiece(stack, basePrice));
+        if (stack.isEmpty() || basePrice <= 0) {
+            return 0;
         }
-        return total;
+        MarketSavedData current = data;
+        if (current == null || !FarmSimConfig.saturationEnabled()) {
+            return (long) basePrice * stack.getCount();
+        }
+        Market market = directory.of(stack.getItem());
+        if (market.params().exempt()) {
+            return (long) basePrice * stack.getCount();
+        }
+        long paid = current.state.sell(market.key(), basePrice, stack.getCount(), market.params());
+        current.setDirty();
+        touch(market);
+        return paid;
     }
 
     /** What the whole stack would pay if sold now, piece by piece. Records nothing. */
@@ -124,14 +134,14 @@ public final class MarketManager {
         return view(directory.of(item));
     }
 
-    /** Every market that pays less than the full price, the most saturated first. */
+    /** Every market that pays visibly less than the full price, the most saturated first. */
     public List<MarketView> saturated() {
         List<MarketView> views = new ArrayList<>();
         MarketSavedData current = data;
         if (current != null && FarmSimConfig.saturationEnabled()) {
             current.state.forEach((key, volume, carry) -> {
                 MarketView view = view(directory.ofKey(key));
-                if (view.multiplier() < 1) {
+                if (view.multiplier() < SaturationModel.FULL) {
                     views.add(view);
                 }
             });

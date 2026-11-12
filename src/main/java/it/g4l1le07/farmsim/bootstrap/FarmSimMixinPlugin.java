@@ -81,8 +81,9 @@ public final class FarmSimMixinPlugin implements IMixinConfigPlugin {
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
         FieldWriteHook hook = hookOf(mixinClassName);
         if (hook != null) {
-            boolean applied = HookInspector.isApplied(targetClass, hook);
-            HookStatus.set(hook.id(), applied ? HookStatus.State.APPLIED : HookStatus.State.NOT_APPLIED);
+            // The wrap itself goes in later (MixinExtras late phase); the first sale confirms it.
+            boolean merged = HookInspector.handlerMerged(targetClass, hook);
+            HookStatus.set(hook.id(), merged ? HookStatus.State.READY : HookStatus.State.NOT_APPLIED);
         }
     }
 

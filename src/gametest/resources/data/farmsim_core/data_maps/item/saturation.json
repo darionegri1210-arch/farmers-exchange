@@ -26,7 +26,8 @@
       "min": 0.1
     },
     "#farmsim_core:listed_before_the_item": {
-      "threshold": 77
+      "threshold": 77,
+      "recovery_per_day": 0.1
     },
     "minecraft:kelp": {
       "threshold": 7

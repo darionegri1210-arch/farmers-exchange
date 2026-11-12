@@ -43,9 +43,17 @@ public final class SellingBinGameTests {
 
     @GameTest(templateNamespace = NAMESPACE, template = "market", batch = "bin_hook")
     public static void theSellHookIsInPlace(GameTestHelper helper) {
-        placeBin(helper);
-        HookStatus.State state = HookStatus.get(HookStatus.SELLING_BIN_SELL);
-        helper.assertTrue(state == HookStatus.State.APPLIED, "sell hook: " + state);
+        MarketManager.get().resetAll();
+        SellingBinBlockEntity bin = placeBin(helper);
+        HookStatus.State before = HookStatus.get(HookStatus.SELLING_BIN_SELL);
+        helper.assertTrue(before.usable(), "sell hook before the first sale: " + before);
+
+        bin.setItem(0, new ItemStack(Items.WHEAT, 1));
+        bin.sell(false);
+        HookStatus.State after = HookStatus.get(HookStatus.SELLING_BIN_SELL);
+        helper.assertTrue(after == HookStatus.State.APPLIED, "sell hook after a sale: " + after);
+        helper.assertTrue(MarketManager.get().view(Items.WHEAT).volume() == 1, "the sale must be recorded");
+        MarketManager.get().resetAll();
         helper.succeed();
     }
 

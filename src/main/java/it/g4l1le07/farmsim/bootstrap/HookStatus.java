@@ -16,11 +16,14 @@ public final class HookStatus {
         ABSENT,
         /** The target class does not look like the version this mod was written for. */
         UNSUPPORTED,
-        /** The target looks right; the hook goes in when the class loads. */
+        /**
+         * The target looked right and the mixin went in. MixinExtras inserts the wrap itself while
+         * the class finishes loading; the first sale through the hook turns this into APPLIED.
+         */
         READY,
-        /** The class loaded and the hook is in place. */
+        /** A sale went through the hook: confirmed working. */
         APPLIED,
-        /** The class loaded but the hook is not there (another mod changed the same spot). */
+        /** The mixin went in without its handler: the hook cannot work. */
         NOT_APPLIED;
 
         /** False once it is certain that the hook is missing. */
@@ -40,5 +43,10 @@ public final class HookStatus {
 
     static void set(String hook, State state) {
         STATES.put(hook, state);
+    }
+
+    /** Called by a hook the first time it runs: from now on it is known to work. */
+    public static void confirm(String hook) {
+        STATES.put(hook, State.APPLIED);
     }
 }

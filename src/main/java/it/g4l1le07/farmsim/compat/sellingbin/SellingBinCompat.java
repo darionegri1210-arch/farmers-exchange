@@ -54,7 +54,7 @@ public final class SellingBinCompat {
     private static void checkSellHook() {
         String binClass = SellingBinBlockEntity.class.getName();
         HookStatus.State state = HookStatus.get(HookStatus.SELLING_BIN_SELL);
-        if (state != HookStatus.State.APPLIED && !hookProblemLogged) {
+        if (!state.usable() && !hookProblemLogged) {
             hookProblemLogged = true;
             String version = ModList.get().getModContainerById(MOD_ID)
                     .map(container -> container.getModInfo().getVersion().toString())

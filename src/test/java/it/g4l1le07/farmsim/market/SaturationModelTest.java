@@ -190,4 +190,30 @@ class SaturationModelTest {
         assertEquals(Double.POSITIVE_INFINITY, SaturationModel.daysUntil(256, 1.0, PLAN));
         assertEquals(0, SaturationModel.daysUntil(256, 0.95, new SaturationParams(256, 0.5, 1)));
     }
+
+    // ------------------------------------------------------------------ closed form
+
+    @Test
+    void sumIsVeryCloseToAddingThePiecesOneByOne() {
+        for (double start : new double[] {0, 1, 64, 4096}) {
+            for (int count : new int[] {1, 10, 1000, 100_000}) {
+                double exact = 0;
+                for (int i = 0; i < count; i++) {
+                    exact += SaturationModel.multiplier(start + i, PLAN);
+                }
+                double closed = SaturationModel.sum(start, count, PLAN);
+                // the closed form is meant for big volumes: there it is practically exact
+                double tolerance = start >= 64 ? 1e-6 * count : 0.01 * count;
+                assertEquals(exact, closed, tolerance, "from " + start + ", " + count + " pieces");
+            }
+        }
+    }
+
+    @Test
+    void sumOfNothingIsZero() {
+        assertEquals(0, SaturationModel.sum(100, 0, PLAN));
+        assertEquals(0, SaturationModel.sum(100, -5, PLAN));
+        assertEquals(0, SaturationModel.sum(100, Double.NaN, PLAN));
+        assertEquals(5, SaturationModel.sum(1e6, 5, new SaturationParams(256, 1, 0.25)), 1e-9);
+    }
 }
