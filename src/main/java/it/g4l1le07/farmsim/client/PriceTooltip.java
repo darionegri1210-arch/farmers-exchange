@@ -11,6 +11,7 @@ import it.g4l1le07.farmsim.price.PriceFormat;
 import it.g4l1le07.farmsim.price.PriceInfo;
 import it.g4l1le07.farmsim.price.PriceLines;
 import it.g4l1le07.farmsim.price.PriceSources;
+import it.g4l1le07.farmsim.season.SeasonTracker;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -72,6 +73,7 @@ public final class PriceTooltip {
         PriceFormat format = PriceFormat.of(minecraft.getLanguageManager().getSelected());
 
         List<Component> tooltip = event.getToolTip();
-        tooltip.addAll(Math.min(1, tooltip.size()), PriceLines.build(info, details, format, sharedWith));
+        boolean listSeasons = details && !SeasonTracker.get().showsFertileSeasons(stack.getItem());
+        tooltip.addAll(Math.min(1, tooltip.size()), PriceLines.build(info, details, format, sharedWith, listSeasons));
     }
 }

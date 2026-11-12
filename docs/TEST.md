@@ -79,9 +79,38 @@ base, 4 GameTest falliscono. I test di vendita quindi controllano davvero la sat
 - A mano (utente): pulsanti della cassa, tramoggia con auto-vendita, comandi.
 - Confronto di avvisi ed errori del log con l'avvio precedente.
 
+## Tooltip (fase 3)
+
+### Unità
+- `PriceInfoTest`: di stagione / fuori stagione / sconosciuto; soglia del 99,5%; mai
+  "-0%"; obiettivo del recupero (95% o prezzo pieno).
+- `ClassIsolationTest`: legge le classi compilate e controlla che le classi solo client
+  (`net.minecraft.client`, `com.mojang.blaze3d`, `net.neoforged.neoforge.client`) siano
+  nominate solo nel pacchetto `client`, Selling Bin solo nel codice di compatibilità,
+  Serene Seasons solo in `SereneSeasonsBridge`, e che il plugin dei mixin non nomini
+  classi del gioco. Una prova interna verifica che il controllo veda davvero i riferimenti.
+  È la garanzia strutturale per il server dedicato e per il gioco senza le mod facoltative.
+
+### Integrazione (`TooltipGameTests`)
+- Data map delle stagioni: lettura (maiuscole, ordine, doppioni), errori leggibili per
+  stagioni sconosciute o liste vuote.
+- `isInSeason` segue il calendario (`/season set`).
+- `/farmsim market <item>`: "di stagione" / "fuori stagione (cresce in ...)".
+- Righe del tooltip: chiavi, ordine, colori (giallo/rosso), dettagli con Shift, recupero
+  al 95% / al prezzo pieno / mai.
+- Numeri: virgola in italiano, punto in inglese e in console.
+- Vista del client: volume, prezzo dello stack e giorni al recupero entro 1 unità da quanto
+  paga il server; mercato mai toccato = stesso prezzo dello stack del server.
+
+### Gioco vero
+- Script in concept-dev: tooltip veri chiesti al client (`getTooltipLines`) per prodotti
+  saturi, di stagione, fuori stagione, in gruppo, non vendibili; nessuna riga di Selling
+  Bin con la sua opzione "mostra sempre" accesa; controprova rimettendo il suo listener.
+
 ### Cosa resta scoperto
 
-- Client collegato a un server remoto: la ricezione dei pacchetti è provata in
-  singleplayer (stesso codice) e nel GameTest della rete, non con due processi.
+- Client collegato a un server remoto: la ricezione dei pacchetti e delle data map è
+  provata in singleplayer (stesso codice) e nei GameTest, non con due processi.
+- L'aspetto a schermo del tooltip (colori, Shift premuto davvero): prova a mano.
 - Prestazioni: non misurate. Per costruzione: per tick un confronto dell'ora; per pezzo
   venduto una ricerca in mappa; il recupero ogni 1000 tick passa solo i mercati toccati.

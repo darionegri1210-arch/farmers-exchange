@@ -17,6 +17,7 @@ import it.g4l1le07.farmsim.price.PriceFormat;
 import it.g4l1le07.farmsim.price.PriceInfo;
 import it.g4l1le07.farmsim.price.PriceInfo.SeasonState;
 import it.g4l1le07.farmsim.price.PriceLines;
+import it.g4l1le07.farmsim.season.SeasonTracker;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -114,7 +115,7 @@ public final class TooltipGameTests {
     public static void theMainLineSaysPriceSeasonAndMarket(GameTestHelper helper) {
         PriceInfo saturatedOutOfSeason = new PriceInfo(100, 0.7, SeasonState.OUT_OF_SEASON,
                 List.of(FarmSeason.SUMMER, FarmSeason.AUTUMN), 16, 1000, 3.2, 11);
-        List<Component> lines = PriceLines.build(saturatedOutOfSeason, false, PriceFormat.ROOT, null);
+        List<Component> lines = PriceLines.build(saturatedOutOfSeason, false, PriceFormat.ROOT, null, true);
         helper.assertTrue(lines.size() == 1, "without Shift the tooltip gets one line, got " + lines.size());
         Component main = lines.get(0);
         expectKeys(helper, main, "farmsim_core.tooltip.sells_for", "farmsim_core.tooltip.out_of_season", "farmsim_core.tooltip.saturated");
@@ -123,13 +124,13 @@ public final class TooltipGameTests {
         helper.assertTrue(colorOf(main, "farmsim_core.tooltip.saturated") == ChatFormatting.RED, "a 30% drop must be red");
 
         PriceInfo mildInSeason = new PriceInfo(100, 0.9, SeasonState.IN_SEASON, List.of(FarmSeason.SPRING), 1, 90, 0, 6);
-        Component mild = PriceLines.build(mildInSeason, false, PriceFormat.ROOT, null).get(0);
+        Component mild = PriceLines.build(mildInSeason, false, PriceFormat.ROOT, null, true).get(0);
         expectKeys(helper, mild, "farmsim_core.tooltip.sells_for", "farmsim_core.tooltip.in_season", "farmsim_core.tooltip.saturated");
         helper.assertTrue(colorOf(mild, "farmsim_core.tooltip.saturated") == ChatFormatting.YELLOW, "a 10% drop must be yellow");
         helper.assertTrue(colorOf(mild, "farmsim_core.tooltip.in_season") == ChatFormatting.GREEN, "in season must be green");
 
         PriceInfo plain = new PriceInfo(100, 1, SeasonState.UNKNOWN, List.of(), 1, 100, 0, 0);
-        Component full = PriceLines.build(plain, false, PriceFormat.ROOT, null).get(0);
+        Component full = PriceLines.build(plain, false, PriceFormat.ROOT, null, true).get(0);
         expectKeys(helper, full, "farmsim_core.tooltip.sells_for");
         helper.succeed();
     }
@@ -138,7 +139,7 @@ public final class TooltipGameTests {
     public static void shiftAddsTheDetails(GameTestHelper helper) {
         PriceInfo info = new PriceInfo(100, 0.7, SeasonState.OUT_OF_SEASON,
                 List.of(FarmSeason.SUMMER, FarmSeason.AUTUMN), 16, 1000, 3.2, 11);
-        List<Component> lines = PriceLines.build(info, true, PriceFormat.ROOT, Component.literal("Tomato (Farm & Charm)"));
+        List<Component> lines = PriceLines.build(info, true, PriceFormat.ROOT, Component.literal("Tomato (Farm & Charm)"), true);
         List<String> first = new ArrayList<>();
         for (Component line : lines) {
             List<String> keys = keysOf(line);
@@ -161,9 +162,14 @@ public final class TooltipGameTests {
         PriceInfo never = new PriceInfo(100, 0.8, SeasonState.UNKNOWN, List.of(), 1, 80, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
         helper.assertTrue(lastLine(never).equals("  This market does not recover"), "no recovery: " + lastLine(never));
 
+        // the seasons are not repeated when the tooltip already lists them
+        List<Component> withoutSeasons = PriceLines.build(info, true, PriceFormat.ROOT, null, false);
+        helper.assertTrue(withoutSeasons.stream().noneMatch(line -> keysOf(line).contains("farmsim_core.tooltip.grows_in")),
+                "Grows in shown although the seasons are already listed");
+
         // nothing to add for a single piece at the full price of an unknown product
         PriceInfo plain = new PriceInfo(100, 1, SeasonState.UNKNOWN, List.of(), 1, 100, 0, 0);
-        helper.assertTrue(PriceLines.build(plain, true, PriceFormat.ROOT, null).size() == 1, "plain product with Shift");
+        helper.assertTrue(PriceLines.build(plain, true, PriceFormat.ROOT, null, true).size() == 1, "plain product with Shift");
         helper.succeed();
     }
 
@@ -176,6 +182,18 @@ public final class TooltipGameTests {
         helper.assertTrue(italian.number(0.38).equals("0,38") && english.number(0.38).equals("0.38"), "number");
         helper.assertTrue(PriceFormat.ROOT.number(1234.5).equals("1234.5"), "no grouping on the console");
         helper.assertTrue(PriceFormat.of("").locale().equals(Locale.ROOT) && PriceFormat.of(null).locale().equals(Locale.ROOT), "fallback");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "tooltip_fertile")
+    public static void seasonsListedBySereneSeasonsAreNotRepeated(GameTestHelper helper) {
+        SeasonTracker tracker = SeasonTracker.get();
+        // its default tags: the wheat crop block shares the id of the wheat item; seeds are item tags
+        helper.assertTrue(tracker.showsFertileSeasons(Items.WHEAT), "wheat");
+        helper.assertTrue(tracker.showsFertileSeasons(Items.WHEAT_SEEDS), "wheat seeds");
+        helper.assertTrue(tracker.showsFertileSeasons(Items.SUGAR_CANE), "sugar cane");
+        helper.assertTrue(!tracker.showsFertileSeasons(Items.STICK), "stick");
+        helper.assertTrue(!tracker.showsFertileSeasons(Items.DIAMOND), "diamond");
         helper.succeed();
     }
 
@@ -231,7 +249,7 @@ public final class TooltipGameTests {
     }
 
     private static String lastLine(PriceInfo info) {
-        List<Component> lines = PriceLines.build(info, true, PriceFormat.ROOT, null);
+        List<Component> lines = PriceLines.build(info, true, PriceFormat.ROOT, null, true);
         return lines.get(lines.size() - 1).getString();
     }
 

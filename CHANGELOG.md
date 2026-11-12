@@ -2,6 +2,30 @@
 
 ## In lavorazione
 
+### Fase 3 - prezzo nei tooltip (12 nov 2026, versione 0.3.0)
+- Nel tooltip di ogni oggetto vendibile, subito sotto il nome, una riga con il prezzo
+  attuale al pezzo, "di stagione" o "fuori stagione" e lo stato del mercato:
+  "Vendita: 0,33 Spur al pezzo · fuori stagione · mercato saturo -12%" (giallo fino a
+  -24%, rosso da -25%).
+- Con Shift, i dettagli: prezzo pieno, quanto rende lo stack che hai in mano venduto
+  pezzo per pezzo, stagioni in cui cresce, giorni per tornare al 95% (o al prezzo pieno),
+  prodotti con cui divide il mercato.
+- La riga di prezzo di wd's Selling Bin non compare più: mostrava il prezzo senza
+  saturazione. Al suo posto c'è la nostra.
+- Config client `tooltip.mode`: `ALWAYS` (riga sempre, dettagli con Shift, predefinito)
+  oppure `SHIFT` (tutto solo con Shift). Si cambia anche dal gioco: Mods → FarmSim Core →
+  Config.
+- Nuova data map `farmsim_core:seasons` (item → stagioni in cui cresce). La data map
+  `saturation` e quella delle stagioni arrivano ora anche ai giocatori: il client calcola
+  da sé prezzo dello stack e giorni al recupero.
+- `/farmsim market <item>` dice se il prodotto è di stagione ("fuori stagione, cresce in
+  Estate, Autunno").
+- API: `getProductSeasons`, `isInSeason`; sul client `getSellPrice` è ora pezzo per pezzo.
+  Un client con la mod su un server senza la mod non vede saturazione.
+- `docs/KUBEJS.md`: righe anche per generare le stagioni dalla tabella del pack.
+- Test: 91 JUnit (nuovo controllo automatico che nessuna classe comune nomini classi solo
+  client, Selling Bin o Serene Seasons), 24 GameTest (19 senza Selling Bin).
+
 ### Fase 2 - saturazione del mercato (12 nov 2026, versione 0.2.0)
 - Vendere tanto dello stesso prodotto ne abbassa il prezzo, pezzo per pezzo: dentro uno
   stack venduto in un colpo il prezzo cala già. Vale per tutte le vie di vendita del

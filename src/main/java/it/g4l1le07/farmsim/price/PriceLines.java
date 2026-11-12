@@ -30,10 +30,13 @@ public final class PriceLines {
     }
 
     /**
-     * @param details    true while Shift is held: adds the detail lines
-     * @param sharedWith other products of the same market, or null when it is not shared
+     * @param details     true while Shift is held: adds the detail lines
+     * @param sharedWith  other products of the same market, or null when it is not shared
+     * @param listSeasons false when the tooltip already lists the seasons (Serene Seasons does it
+     *                    for its crops): the "Grows in" detail would repeat them
      */
-    public static List<Component> build(PriceInfo info, boolean details, PriceFormat format, @Nullable Component sharedWith) {
+    public static List<Component> build(PriceInfo info, boolean details, PriceFormat format, @Nullable Component sharedWith,
+                                        boolean listSeasons) {
         List<Component> lines = new ArrayList<>();
         lines.add(mainLine(info, format));
         if (!details) {
@@ -45,7 +48,7 @@ public final class PriceLines {
         if (info.count() > 1) {
             lines.add(detail("farmsim_core.tooltip.stack", info.count(), gold(format.price(info.stackPrice()))));
         }
-        if (!info.seasons().isEmpty()) {
+        if (listSeasons && !info.seasons().isEmpty()) {
             lines.add(detail("farmsim_core.tooltip.grows_in", seasonList(info.seasons())));
         }
         if (info.saturated()) {

@@ -286,3 +286,120 @@ Log: nessun avviso o errore nomina farmsim_core. Rispetto all'avvio precedente:
   metodi dei pulsanti (`sell(false)`, `sell(true)`, auto-vendita). Prova a mano dell'utente.
 - Client collegato a un server remoto (due processi).
 - Server dedicato vero con tutto il pack (solo il server dedicato di sviluppo dei GameTest).
+
+## 12 nov 2026 - fase 3: prezzo nei tooltip
+
+### Verificato prima di scrivere
+- NeoForge `ItemTooltipEvent`: stack, lista delle righe (modificabile), flag, giocatore
+  (può essere null), contesto. Parte da `EventHooks.onItemTooltip`, sul bus del gioco.
+- Selling Bin aggiunge la sua riga in `SBTooltipEvents` (`@EventBusSubscriber`, solo client),
+  all'indice 1, solo con Shift o con `always_show_selling_bin_price`.
+- FML registra una classe `@EventBusSubscriber` che ha solo listener del bus del gioco con
+  `register(classe)` (`AutomaticEventSubscriber`); il bus tiene i listener per oggetto
+  registrato e `unregister(classe)` li toglie tutti (`EventBus` del bus 8.0.5). Quindi la
+  riga di Selling Bin si toglie senza mixin e senza confrontare stringhe.
+- Data map ai client (`NeoForgeEventHandler.onDpSync`): mandate all'ingresso e dopo ogni
+  `/reload`, solo se hanno un codec di rete e il client le conosce; non sulle connessioni in
+  memoria (singleplayer: il client legge il registro del server). Sul client arriva
+  `DataMapsUpdatedEvent` con causa `CLIENT_SYNC`.
+- `LanguageManager.getSelected()` dà il codice della lingua del client (`en_us`, `it_it`).
+- Serene Seasons mostra "Fertile Seasons" quando l'id dell'oggetto sta nella sua tabella
+  `seedSeasons`, riempita dai tag item `sereneseasons:*_crops` e anche dai tag blocco con lo
+  stesso id (per questo l'oggetto grano mostra le stagioni della pianta di grano).
+
+### Scelte (dal piano approvato) e motivi
+- Una riga sempre visibile, dettagli con Shift: il prezzo che cala è il cuore del pack, il
+  giocatore deve vederlo senza tasti; una sola riga non ingombra. Config client `SHIFT` per
+  chi vuole tooltip puliti. Si cambia anche dal gioco (Mods → FarmSim Core → Config).
+- La riga di Selling Bin sparisce: mostrava il prezzo senza saturazione.
+- "Di stagione / fuori stagione" dalla data map `farmsim_core:seasons`, generata da KubeJS
+  dalla tabella (righe in `docs/KUBEJS.md`).
+- Anche la data map `saturation` va ai client: con parametri e moltiplicatore il client
+  ricava il volume (la curva si inverte) e da lì prezzo dello stack e giorni al recupero,
+  senza pacchetti nuovi.
+
+### Scritto
+- Comune (nessun tipo solo client, quindi provabile dai GameTest): `PriceInfo`,
+  `PriceLines`, `PriceFormat`, `ClientMarket`, `MarketNames`, `SeasonsEntry`.
+- Client: `PriceTooltip` (gestore dell'evento), `FarmSimClientConfig`, registrazione in
+  `FarmSimClient`, `SellingBinTooltipReplacement` (in `FMLClientSetupEvent`).
+- `MarketState.sale(...)`: la stessa aritmetica per vendite, preventivi e tooltip.
+
+### Problemi trovati scrivendo e con la review
+- Avevo messo il codec delle stagioni nell'enum pubblico `FarmSeason`: l'API sarebbe
+  dipesa dalle librerie di Mojang e i test JUnit in Java puro non sarebbero più partiti.
+  Spostato in `SeasonsEntry`.
+- Il nuovo controllo d'isolamento ha segnalato `FarmSimMixinPlugin`, che contiene il nome
+  della classe della cassa come stringa (da cercare nel bytecode). Le stringhe non caricano
+  classi: il controllo ora le distingue dai riferimenti veri, e una prova verifica che veda
+  davvero i riferimenti.
+- Review: (1) un'eccezione nel gestore del tooltip, per esempio da un'altra mod, avrebbe
+  fatto crashare il client al passaggio del mouse: ora l'errore va nel log una volta e la
+  riga salta; (2) un client con la mod su un server con Selling Bin ma senza FarmSim Core
+  avrebbe mostrato uno stack saturato: la saturazione conta sul client solo se il server ha
+  mandato la sua config (`saturationActive`); (3) elenco dei nomi delle stagioni scritto
+  due volte; (4) regola del test d'isolamento scritta due volte.
+- Dopo la prima prova in gioco: con Shift la riga "Cresce in" ripeteva il "Fertile Seasons"
+  di Serene Seasons su grano, patate e carote. Ora non compare per gli oggetti che Serene
+  Seasons elenca già (stessa regola sua, letta dai tag per nome).
+
+### Test
+- JUnit: 91 su 91 (nuovi: `PriceInfoTest`, `ClassIsolationTest`, vendita da uno stato
+  qualsiasi, nomi delle stagioni).
+- GameTest: 25 su 25 con Selling Bin, 20 su 20 senza.
+- Server dedicato: il server dei GameTest parte con il target `forgeserverdev` (server
+  dedicato) e crea solo la config server: la parte client non viene caricata. Il controllo
+  d'isolamento garantisce che nessuna classe comune nomini classi solo client.
+
+### Prova in concept-dev (primo giro, jar 0.3.0 prima dell'ultima modifica)
+Script temporaneo: data map generate come in `docs/KUBEJS.md`, vendite con l'API (128
+grano, 64 pomodori di Farmer's Delight, 96 limoni), tooltip veri chiesti al client con
+`getTooltipLines`, dettagli con Shift costruiti come fa il tooltip. Opzione
+`always_show_selling_bin_price` di Selling Bin accesa per la prova (poi rimessa a false).
+- Log: "Item tooltips: the price line of wd's Selling Bin is replaced by the FarmSim Core one".
+- Grano (fuori stagione in primavera, saturo): "Sells for 0.33 Spur each · out of season ·
+  market saturated -13%"; una sola riga di prezzo, nessuna riga di Selling Bin. Con Shift:
+  prezzo pieno 0.38, "These 64 pieces: 20.76 Spur" (il server dice 2076: uguale), stagioni,
+  "Back to 95% in 4 days".
+- Pomodori: "-10%", con Shift "Market shared with: Tomato ([Let's Do] Farm & Charm)".
+- Limoni (di stagione): "Sells for 3.14 Spur each · in season · market saturated -21%".
+- Patate e carote: "in season", nessun calo. Diamante e monete: nessuna riga.
+- Controprova: rimesso a mano il listener di Selling Bin, la sua riga "0.38 Spurs (1.52
+  Sprockets)" ricompare sopra la nostra; tolto di nuovo, sparisce.
+- Dopo l'azzeramento: niente "mercato saturo"; client senza prodotti saturi.
+- `/farmsim market minecraft:wheat`: "Season: Spring, out of season (grows in Summer,
+  Autumn)"; patate: "Season: Spring, in season".
+- Creato `config/farmsim_core-client.toml` (`mode = "ALWAYS"`).
+- Log: nessun avviso o errore della mod; unica riga nuova "version differences 0.2.0 ->
+  0.3.0" (aggiornamento della mod sul mondo).
+
+### Problema incontrato (non della mod)
+- Il primo avvio non partiva: Prism mostrava la finestra "Poca memoria libera" e aspettava
+  un clic. Prism assegna 4 GB a Minecraft (`MaxMemAlloc=4096`) e avvisa quando la RAM libera
+  è meno di quella; con il demone di Gradle delle build ne restavano 3,5 GB. Fermato il
+  demone (`gradlew --stop`), l'avvio è partito. Il controllo della prova aspettava il log e
+  ha atteso a vuoto 8 minuti; Prism chiuso, nessun gioco era partito.
+- Per le prove automatiche: avviare Prism staccato (`Start-Process`), fermare prima i demoni
+  di Gradle, controllare dopo 20 secondi che il gioco sia partito e che la finestra di Prism
+  non sia "Poca memoria libera".
+
+### Prova in concept-dev (secondo giro, jar finale)
+Stesso script, con i dettagli costruiti come fa ora il tooltip.
+- Tutte le righe come al primo giro.
+- Con Shift, grano, patate e carote non hanno più "Grows in" (Serene Seasons mostra già
+  "Fertile Seasons"); pomodori e limoni sì ("Grows in: Summer"; "Spring, Summer, Autumn").
+- Controprova con il listener di Selling Bin di nuovo riuscita.
+- Log: rispetto all'avvio precedente nessuna riga nuova di avviso o errore (anche "version
+  differences" non c'è più: il mondo era già stato salvato con la 0.3.0). Gioco chiuso
+  normalmente, mondo salvato.
+- Alla fine: script tolti, opzione di Selling Bin rimessa a `false`, `pauseOnLostFocus`
+  rimesso a `true`.
+
+### Non verificato
+- L'aspetto a schermo (colori, Shift premuto davvero, lingua italiana): prova a mano.
+  I testi italiani ci sono tutti (stesse chiavi dell'inglese) ma non li ho visti in gioco.
+- Server dedicato vero (`gradlew runServer`): per avviarlo bisogna accettare l'EULA di
+  Minecraft nel file `eula.txt` del server di sviluppo; non l'ho fatto senza il permesso
+  dell'utente. Il server dei GameTest è dedicato e non lo richiede.
+- Client collegato a un server remoto (due processi): la ricezione di pacchetti e data map
+  è provata in singleplayer e nei GameTest.
