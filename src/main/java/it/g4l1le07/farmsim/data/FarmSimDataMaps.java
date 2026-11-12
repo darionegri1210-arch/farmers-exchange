@@ -4,6 +4,7 @@ import com.mojang.datafixers.util.Either;
 import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.api.FarmSeason;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -14,13 +15,14 @@ import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.datamaps.AdvancedDataMapType;
 import net.neoforged.neoforge.registries.datamaps.DataMapType;
 import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Data maps of the mod. Files live in {@code data/farmsim_core/data_maps/item/<name>.json} of
  * any data pack; keys are items or item tags ({@code #namespace:tag}).
  *
- * <p>Both maps are sent to clients that have the mod (not required to join): tooltips work out
- * prices and seasons on the client.
+ * <p>All maps are sent to clients that have the mod (not required to join): tooltips work out
+ * prices and seasons on the client, and the market shows which offers are locked.
  */
 public final class FarmSimDataMaps {
     /**
@@ -48,12 +50,34 @@ public final class FarmSimDataMaps {
             .synced(SeasonsEntry.CODEC, false)
             .build();
 
+    /**
+     * License needed to buy each item on the Farming for Blockheads market. The license follows
+     * the item, whichever offer sells it. When several entries reach the same item the later one
+     * wins (NeoForge default).
+     */
+    public static final DataMapType<Item, MarketLicense> MARKET_LICENSE = DataMapType
+            .builder(id("market_license"), Registries.ITEM, MarketLicense.CODEC)
+            .synced(MarketLicense.CODEC, false)
+            .build();
+
     private FarmSimDataMaps() {
     }
 
     public static void register(RegisterDataMapTypesEvent event) {
         event.register(SATURATION);
         event.register(SEASONS);
+        event.register(MARKET_LICENSE);
+    }
+
+    /** License needed to buy the item on the market, or null when anyone may buy it. */
+    @Nullable
+    public static MarketLicense licenseOf(Item item) {
+        return BuiltInRegistries.ITEM.wrapAsHolder(item).getData(MARKET_LICENSE);
+    }
+
+    /** Every license entry, by item. */
+    public static Map<ResourceKey<Item>, MarketLicense> licenses() {
+        return BuiltInRegistries.ITEM.getDataMap(MARKET_LICENSE);
     }
 
     /** Seasons in which the item grows, in calendar order; empty when no data pack says. */

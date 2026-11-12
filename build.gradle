@@ -98,10 +98,14 @@ dependencies {
     compileOnly "maven.modrinth:serene-seasons:${serene_seasons_modrinth}"
     compileOnly "maven.modrinth:wds-selling-bin:${selling_bin_modrinth}"
     compileOnly "maven.modrinth:tiny-multiblock-lib:${tiny_multiblock_lib_modrinth}"
+    compileOnly "maven.modrinth:farming-for-blockheads:${farmingforblockheads_modrinth}"
+    compileOnly "maven.modrinth:balm:${balm_modrinth}"
 
-    // The in-game tests drive a real Selling Bin.
+    // The in-game tests drive a real Selling Bin and a real market menu.
     gametestCompileOnly "maven.modrinth:wds-selling-bin:${selling_bin_modrinth}"
     gametestCompileOnly "maven.modrinth:tiny-multiblock-lib:${tiny_multiblock_lib_modrinth}"
+    gametestCompileOnly "maven.modrinth:farming-for-blockheads:${farmingforblockheads_modrinth}"
+    gametestCompileOnly "maven.modrinth:balm:${balm_modrinth}"
 
     if (withSereneSeasons) {
         localRuntime "maven.modrinth:serene-seasons:${serene_seasons_modrinth}"
@@ -109,6 +113,8 @@ dependencies {
     }
     if (withOptionalMods) {
         localRuntime "maven.modrinth:wds-selling-bin:${selling_bin_modrinth}"
+        localRuntime "maven.modrinth:farming-for-blockheads:${farmingforblockheads_modrinth}"
+        localRuntime "maven.modrinth:balm:${balm_modrinth}"
     }
 
     testImplementation platform('org.junit:junit-bom:5.11.4')

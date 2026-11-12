@@ -164,6 +164,11 @@ public final class FarmSimCommands {
             source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.hook_missing")
                     .withStyle(ChatFormatting.RED), false);
         }
+        HookStatus.State licenses = HookStatus.get(HookStatus.FFB_MARKET_LICENSE);
+        if (licenses == HookStatus.State.UNSUPPORTED || licenses == HookStatus.State.NOT_APPLIED) {
+            source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.license_hook_missing")
+                    .withStyle(ChatFormatting.RED), false);
+        }
         return false;
     }
 

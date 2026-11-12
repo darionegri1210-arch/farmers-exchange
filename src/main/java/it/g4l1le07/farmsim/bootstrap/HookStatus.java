@@ -10,6 +10,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class HookStatus {
     /** The per-piece price hook in the sell loop of wd's Selling Bin. */
     public static final String SELLING_BIN_SELL = "selling_bin.sell";
+    /** The license check on the market of Farming for Blockheads. */
+    public static final String FFB_MARKET_LICENSE = "farmingforblockheads.market_license";
 
     public enum State {
         /** The target mod is not installed, or its class was never looked at. */
@@ -17,11 +19,11 @@ public final class HookStatus {
         /** The target class does not look like the version this mod was written for. */
         UNSUPPORTED,
         /**
-         * The target looked right and the mixin went in. MixinExtras inserts the wrap itself while
-         * the class finishes loading; the first sale through the hook turns this into APPLIED.
+         * The target looked right and the mixin went in. MixinExtras inserts a wrap while the class
+         * finishes loading; the first sale through the Selling Bin hook turns this into APPLIED.
          */
         READY,
-        /** A sale went through the hook: confirmed working. */
+        /** Confirmed working: the hook is in the bytecode, or a sale went through it. */
         APPLIED,
         /** The mixin went in without its handler: the hook cannot work. */
         NOT_APPLIED;

@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "it.g4l1le07.farmsim.bootstrap.FarmSimMixinPlugin",
   "mixins": [
+    "ffb.MarketMenuMixin",
     "sellingbin.SellingBinBlockEntityMixin"
   ],
   "client": [],

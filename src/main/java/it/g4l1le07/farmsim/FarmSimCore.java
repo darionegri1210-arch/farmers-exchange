@@ -2,12 +2,15 @@ package it.g4l1le07.farmsim;
 
 import com.mojang.logging.LogUtils;
 import it.g4l1le07.farmsim.command.FarmSimCommands;
+import it.g4l1le07.farmsim.compat.ffb.FfbCompat;
 import it.g4l1le07.farmsim.compat.sellingbin.SellingBinCompat;
 import it.g4l1le07.farmsim.config.FarmSimConfig;
 import it.g4l1le07.farmsim.data.FarmSimDataMaps;
 import it.g4l1le07.farmsim.market.ClientMarket;
 import it.g4l1le07.farmsim.market.MarketManager;
+import it.g4l1le07.farmsim.network.LicenseSyncPayload;
 import it.g4l1le07.farmsim.network.MarketSyncPayload;
+import it.g4l1le07.farmsim.network.SyncedLicenses;
 import it.g4l1le07.farmsim.network.SyncedMarket;
 import it.g4l1le07.farmsim.season.SeasonTracker;
 import net.minecraft.core.registries.Registries;
@@ -19,6 +22,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.datamaps.DataMapsUpdatedEvent;
 import org.slf4j.Logger;
 
@@ -51,14 +55,23 @@ public final class FarmSimCore {
         if (ModList.get().isLoaded(SellingBinCompat.MOD_ID)) {
             SellingBinCompat.init();
         }
+        if (ModList.get().isLoaded(FfbCompat.MOD_ID)) {
+            FfbCompat.init();
+        }
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        // Optional: a client without the mod can still join, it just gets no price updates.
-        event.registrar(NETWORK_VERSION).optional().playToClient(
+        // Optional: a client without the mod can still join, it just gets no price updates and
+        // sees no locks on the market (the server still refuses what needs a license).
+        PayloadRegistrar registrar = event.registrar(NETWORK_VERSION).optional();
+        registrar.playToClient(
                 MarketSyncPayload.TYPE,
                 MarketSyncPayload.STREAM_CODEC,
                 (payload, context) -> SyncedMarket.accept(payload.full(), payload.multipliers()));
+        registrar.playToClient(
+                LicenseSyncPayload.TYPE,
+                LicenseSyncPayload.STREAM_CODEC,
+                (payload, context) -> SyncedLicenses.accept(payload.owned()));
     }
 
     private static void onConfigChanged(ModConfigEvent event) {

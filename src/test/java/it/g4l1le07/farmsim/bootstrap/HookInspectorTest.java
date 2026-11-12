@@ -4,15 +4,20 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import it.g4l1le07.farmsim.bootstrap.HookInspector.FieldWriteHook;
+import it.g4l1le07.farmsim.bootstrap.HookInspector.Member;
+import it.g4l1le07.farmsim.bootstrap.HookInspector.ReturnValueHook;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-/** The check that decides whether the Selling Bin still looks like the version we hook. */
+/** The checks that decide whether the classes we hook still look like the versions we know. */
 class HookInspectorTest {
     private static final String BIN = "com/example/Bin";
     private static final FieldWriteHook HOOK =
@@ -59,6 +64,86 @@ class HookInspectorTest {
         MethodNode stranger = new MethodNode(Opcodes.ACC_PRIVATE, "wrapOperation$zzk000$othermod$applyDiscount", "()V", null, null);
         assertFalse(HookInspector.handlerMerged(binWith(method("sell", "(Z)V", 1), stranger), HOOK), "another mod's handler");
     }
+
+    // ------------------------------------------------------------ return value hook (market)
+
+    private static final String MENU = "com/example/Menu";
+    private static final String PLAYER = "Lnet/minecraft/world/entity/player/Player;";
+    private static final String SELECTED = "()Lnet/minecraft/world/item/crafting/RecipeHolder;";
+    private static final ReturnValueHook READY = new ReturnValueHook("test", "isReadyToBuy", "()Z",
+            List.of(Member.field("player", PLAYER), Member.method("getSelectedRecipe", SELECTED)), "farmsim$requireLicense");
+
+    @Test
+    void theMarketMatchesWhenTheMethodAndEverythingTheMixinUsesAreThere() {
+        assertTrue(HookInspector.matches(menu(true, true, ready()), READY));
+    }
+
+    @Test
+    void aChangedMarketDoesNotMatch() {
+        assertFalse(HookInspector.matches(menu(false, true, ready()), READY), "the player field is gone: the mixin would crash the game");
+        assertFalse(HookInspector.matches(menu(true, false, ready()), READY), "the selected offer cannot be read");
+        assertFalse(HookInspector.matches(menu(true, true), READY), "the method is gone");
+
+        MethodNode otherParameters = new MethodNode(Opcodes.ACC_PUBLIC, "isReadyToBuy", "(I)Z", null, null);
+        otherParameters.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        otherParameters.instructions.add(new InsnNode(Opcodes.IRETURN));
+        assertFalse(HookInspector.matches(menu(true, true, otherParameters), READY), "other parameters");
+
+        MethodNode noBody = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "isReadyToBuy", "()Z", null, null);
+        assertFalse(HookInspector.matches(menu(true, true, noBody), READY), "abstract");
+
+        ClassNode playerOfAnotherType = menu(false, true, ready());
+        playerOfAnotherType.fields.add(new FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL, "player", "Ljava/util/UUID;", null, null));
+        assertFalse(HookInspector.matches(playerOfAnotherType, READY), "the player field changed type");
+    }
+
+    @Test
+    void theReturnValueHandlerMustBeCalledByTheHookedMethod() {
+        // the name MixinExtras 0.5.5 gave it in a real run, called at both returns (see docs/DIARIO.md)
+        String merged = "modifyReturnValue$zzk000$farmsim_core$farmsim$requireLicense";
+        MethodNode hooked = ready();
+        hooked.instructions.insertBefore(hooked.instructions.getLast(),
+                new MethodInsnNode(Opcodes.INVOKESPECIAL, MENU, merged, "(Z)Z", false));
+        assertTrue(HookInspector.handlerCalled(menu(true, true, hooked), READY));
+
+        assertFalse(HookInspector.handlerCalled(menu(true, true, ready()), READY), "untouched class");
+        MethodNode elsewhere = new MethodNode(Opcodes.ACC_PUBLIC, "clicked", "()V", null, null);
+        elsewhere.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, MENU, merged, "(Z)Z", false));
+        elsewhere.instructions.add(new InsnNode(Opcodes.RETURN));
+        assertFalse(HookInspector.handlerCalled(menu(true, true, ready(), elsewhere), READY), "called from another method");
+        MethodNode stranger = ready();
+        stranger.instructions.insertBefore(stranger.instructions.getLast(),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, "com/example/Other", merged, "(Z)Z", false));
+        assertFalse(HookInspector.handlerCalled(menu(true, true, stranger), READY), "a method of another class with the same name");
+    }
+
+    private static ClassNode menu(boolean playerField, boolean selectedMethod, MethodNode... methods) {
+        ClassNode node = new ClassNode();
+        node.name = MENU;
+        if (playerField) {
+            node.fields.add(new FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL, "player", PLAYER, null, null));
+        }
+        if (selectedMethod) {
+            MethodNode selected = new MethodNode(Opcodes.ACC_PUBLIC, "getSelectedRecipe", SELECTED, null, null);
+            selected.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            selected.instructions.add(new InsnNode(Opcodes.ARETURN));
+            node.methods.add(selected);
+        }
+        for (MethodNode method : methods) {
+            node.methods.add(method);
+        }
+        return node;
+    }
+
+    /** {@code boolean isReadyToBuy() { return true; }} */
+    private static MethodNode ready() {
+        MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC, "isReadyToBuy", "()Z", null, null);
+        method.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        method.instructions.add(new InsnNode(Opcodes.IRETURN));
+        return method;
+    }
+
+    // ------------------------------------------------------------ helpers (Selling Bin)
 
     private static ClassNode binWith(MethodNode... methods) {
         ClassNode node = new ClassNode();

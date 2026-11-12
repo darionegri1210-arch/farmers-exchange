@@ -1,6 +1,9 @@
 package it.g4l1le07.farmsim.bootstrap;
 
 import it.g4l1le07.farmsim.bootstrap.HookInspector.FieldWriteHook;
+import it.g4l1le07.farmsim.bootstrap.HookInspector.Hook;
+import it.g4l1le07.farmsim.bootstrap.HookInspector.Member;
+import it.g4l1le07.farmsim.bootstrap.HookInspector.ReturnValueHook;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -24,12 +27,18 @@ import org.spongepowered.asm.service.MixinService;
  */
 public final class FarmSimMixinPlugin implements IMixinConfigPlugin {
     /** Mixin class, relative to the mixin package, to the spot it needs. */
-    private static final Map<String, FieldWriteHook> HOOKS = Map.of(
+    private static final Map<String, Hook> HOOKS = Map.of(
             "sellingbin.SellingBinBlockEntityMixin", new FieldWriteHook(
                     HookStatus.SELLING_BIN_SELL,
                     "sell", "(Z)V",
                     "com/wdiscute/sellingbin/bin/SellingBinBlockEntity", "storedValue", "I",
-                    "farmsim$applySaturation"));
+                    "farmsim$applySaturation"),
+            "ffb.MarketMenuMixin", new ReturnValueHook(
+                    HookStatus.FFB_MARKET_LICENSE,
+                    "isReadyToBuy", "()Z",
+                    List.of(Member.field("player", "Lnet/minecraft/world/entity/player/Player;"),
+                            Member.method("getSelectedRecipe", "()Lnet/minecraft/world/item/crafting/RecipeHolder;")),
+                    "farmsim$requireLicense"));
 
     private String mixinPackage = "";
 
@@ -49,14 +58,17 @@ public final class FarmSimMixinPlugin implements IMixinConfigPlugin {
         if (modId != null && LoadingModList.get().getModFileById(modId) == null) {
             return false;
         }
-        FieldWriteHook hook = hookOf(mixinClassName);
+        Hook hook = hookOf(mixinClassName);
         if (hook == null) {
             return true;
         }
         boolean matches;
         try {
             ClassNode target = MixinService.getService().getBytecodeProvider().getClassNode(targetClassName);
-            matches = HookInspector.matches(target, hook);
+            matches = switch (hook) {
+                case FieldWriteHook write -> HookInspector.matches(target, write);
+                case ReturnValueHook value -> HookInspector.matches(target, value);
+            };
         } catch (ClassNotFoundException | IOException e) {
             matches = false;
         }
@@ -79,15 +91,19 @@ public final class FarmSimMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-        FieldWriteHook hook = hookOf(mixinClassName);
-        if (hook != null) {
-            // The wrap itself goes in later (MixinExtras late phase); the first sale confirms it.
-            boolean merged = HookInspector.handlerMerged(targetClass, hook);
-            HookStatus.set(hook.id(), merged ? HookStatus.State.READY : HookStatus.State.NOT_APPLIED);
+        Hook hook = hookOf(mixinClassName);
+        if (hook == null) {
+            return;
         }
+        HookStatus.State state = switch (hook) {
+            // The wrap itself goes in later (MixinExtras late phase); the first sale confirms it.
+            case FieldWriteHook write -> HookInspector.handlerMerged(targetClass, write) ? HookStatus.State.READY : HookStatus.State.NOT_APPLIED;
+            case ReturnValueHook value -> HookInspector.handlerCalled(targetClass, value) ? HookStatus.State.APPLIED : HookStatus.State.NOT_APPLIED;
+        };
+        HookStatus.set(hook.id(), state);
     }
 
-    private FieldWriteHook hookOf(String mixinClassName) {
+    private Hook hookOf(String mixinClassName) {
         return mixinClassName.startsWith(mixinPackage) ? HOOKS.get(mixinClassName.substring(mixinPackage.length())) : null;
     }
 }

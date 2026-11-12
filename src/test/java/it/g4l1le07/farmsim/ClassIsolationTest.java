@@ -47,14 +47,24 @@ class ClassIsolationTest {
         // otherwise the rules below could pass without looking at anything
         assertTrue(CLASSES.get(MOD + "client/PriceTooltip").stream().anyMatch(text -> text.contains("net/minecraft/client/")));
         assertTrue(CLASSES.get(MOD + "compat/sellingbin/SellingBinCompat").stream().anyMatch(text -> text.contains("com/wdiscute/")));
-        // the plugin only holds the bin class name as a string, to look for it in bytecode
+        assertTrue(CLASSES.get(MOD + "compat/ffb/FfbCompat").stream().anyMatch(text -> text.contains("net/blay09/")));
+        assertTrue(CLASSES.get(MOD + "compat/ffb/client/MarketLockOverlay").stream()
+                .anyMatch(text -> text.contains("net/blay09/mods/farmingforblockheads/client/")));
+        // the plugin only holds class names and descriptors as strings, to look for them in bytecode
         assertTrue(CLASSES.get(MOD + "bootstrap/FarmSimMixinPlugin").stream().noneMatch(text -> text.contains("com/wdiscute/")));
+        assertTrue(CLASSES.get(MOD + "bootstrap/FarmSimMixinPlugin").stream().noneMatch(text -> text.contains("net/minecraft/")));
     }
 
     @Test
-    void clientOnlyClassesAreNamedOnlyInTheClientPackage() {
-        assertOnlyIn(List.of("net/minecraft/client/", "com/mojang/blaze3d/", "net/neoforged/neoforge/client/"),
-                List.of(MOD + "client/"));
+    void clientOnlyClassesAreNamedOnlyInTheClientPackages() {
+        assertOnlyIn(List.of("net/minecraft/client/", "com/mojang/blaze3d/", "net/neoforged/neoforge/client/",
+                        "net/blay09/mods/farmingforblockheads/client/", "net/blay09/mods/balm/client/", "net/blay09/mods/balm/api/client/"),
+                List.of(MOD + "client/", MOD + "compat/ffb/client/"));
+    }
+
+    @Test
+    void farmingForBlockheadsIsNamedOnlyByItsCompatibilityCode() {
+        assertOnlyIn(List.of("net/blay09/"), List.of(MOD + "compat/ffb/", MOD + "mixin/ffb/"));
     }
 
     @Test
