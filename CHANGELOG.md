@@ -19,7 +19,8 @@
 - Senza Farming for Blockheads non cambia niente.
 - `docs/KUBEJS.md`: righe per generare la data map da `FS_ARTICOLI_LICENZA` e per mettere
   gli articoli con licenza nel mercato, in una scheda "Con licenza".
-- Test: 95 JUnit, 30 GameTest (20 senza le mod facoltative), con un vero menu del mercato.
+- Test: 99 JUnit, 30 GameTest (20 senza le mod facoltative), con un vero menu del mercato;
+  prova in concept-dev con il pack, mercato e clic veri.
 
 ### Fase 3 - prezzo nei tooltip (12 nov 2026, versione 0.3.0)
 - Nel tooltip di ogni oggetto vendibile, subito sotto il nome, una riga con il prezzo

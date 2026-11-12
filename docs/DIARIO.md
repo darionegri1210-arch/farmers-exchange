@@ -459,3 +459,65 @@ Stesso script, con i dettagli costruiti come fa ora il tooltip.
   torna, rifiuta l'acquisto e lo scrive nel log una volta; (2) i lucchetti sul client:
   stessa protezione, in caso di errore si spengono senza crash; (3) `/farmsim market` non
   mostrava l'avviso delle licenze se la saturazione era spenta.
+
+### Test
+- JUnit: 99 su 99 (nuovi: aggancio del mercato in `HookInspectorTest`, regole per FFB in
+  `ClassIsolationTest`, `SyncedLicensesTest`).
+- GameTest: 30 su 30 con Selling Bin e FFB, 20 su 20 senza mod facoltative (le offerte
+  di prova hanno la condizione `neoforge:mod_loaded`, quindi senza FFB nessun errore di
+  ricetta nel log).
+- Nome reale del gestore, preso da una classe esportata con `mixin.debug.export`:
+  `modifyReturnValue$zzk000$farmsim_core$farmsim$requireLicense`, chiamato da tutti e due
+  i `return` di `isReadyToBuy()`.
+
+### Prova in concept-dev (due giri: jar prima della review, jar finale)
+Script temporaneo con il codice di `docs/KUBEJS.md` cap. 3 (data map dalla tabella delle
+licenze e offerte nella scheda "Con licenza"), un mercato vero messo accanto al giocatore
+e aperto come un clic sul blocco, clic veri dal client (`handleInventoryMouseClick`),
+screenshot con lo `Screenshot` di Minecraft. Risultati, uguali nei due giri:
+- Log: "Market licenses: 11 items need one of 3 licenses"; aggancio `APPLIED`; 7 articoli
+  Agricoltore, 3 Meccanizzato, 1 Impresa.
+- Mercato aperto senza licenze: le 11 offerte hanno velo e lucchetto, "serve
+  Agricoltore/Meccanizzato/Impresa" giusto per ognuna.
+- Clic sull'offerta del limone: scelta sui due lati, il cestino mostra l'alberello, prezzo
+  "2x Cog", segno rosso di FFB. Con 5 cog nel pagamento: clic e Shift+clic sul cestino non
+  prendono niente, sul client e sul server; pagamento intatto, inventario intatto.
+- Licenza data col mercato aperto: in 2 secondi il client la conosce, le 7 offerte
+  Agricoltore si sbloccano, le altre 4 no. Clic sul cestino: alberello in mano, pagati 2 cog
+  (5 → 3).
+- `/farmsim market`: nessun avviso sulle licenze.
+- Log: rispetto all'avvio di prima della fase nessuna riga nuova di avviso o errore (378
+  righe distinte in entrambi). Al primo avvio la riga di NeoForge "version differences
+  0.3.0 -> 0.4.0", come a ogni aggiornamento.
+- Alla fine: mercato tolto, licenza del giocatore rimessa com'era, niente lasciato in
+  inventario; script tolti, `pauseOnLostFocus` rimesso a `true`.
+
+### Problemi incontrati (della prova, non della mod)
+- `Start-Process` di PowerShell unisce gli argomenti senza virgolette: `--world New World`
+  è arrivato come mondo "New" ("Failed to Quick Play"). Va passato
+  `'--launch concept-dev --world "New World"'` in una stringa sola.
+- Script di prova: in KubeJS `player.level` è una proprietà (il metodo `level()` non si
+  chiama), `getClass()` non è permesso e `closeContainer()` si chiama `closeMenu()`.
+  Per `getClass()` il primo passo è fallito dopo aver messo il mercato e si è ripetuto a
+  ogni tick: 8 mercati intorno al giocatore e licenza tolta. Il giro dopo li ha tolti
+  tutti (8 posizioni, tutte vuote prima) e alla fine ha rimesso la licenza. Ora ogni passo
+  avanza prima di agire e un errore ferma lo script.
+- In uno dei giri il gioco non si chiudeva: stallo tra Xaero's World Map (alla chiusura
+  aspetta la sua lettura del mondo) e un mixin di Bountiful Fares su `getMapColor`, che
+  chiede un chunk al server mentre il server si sta fermando. Il mondo era già salvato
+  ("All dimensions are saved"): processo terminato. Non riguarda la mod.
+
+### Osservazione sul pack (non della mod)
+- Lo stallo Xaero + Bountiful Fares alla chiusura di un mondo può capitare anche ai
+  giocatori, soprattutto chiudendo poco dopo l'ingresso. Da segnalare a chi cura il pack.
+- Nel mercato di FFB un clic su un'offerta mette nel pagamento una sola moneta: per un
+  prezzo di 2 o più monete serve Shift+clic. Vale per tutti gli articoli del pack.
+
+### Non verificato
+- Il tooltip "Serve la licenza: ..." passando il mouse: è lo stesso conto dei lucchetti
+  (provato), ma il passaggio del mouse non si può simulare dallo script. Prova a mano.
+- Client collegato a un server remoto (due processi) e server dedicato vero: come nelle
+  fasi 2 e 3.
+- Licenza di FFB: la mod cambia FFB con un mixin. FFB è "All Rights Reserved" e la sua
+  pagina dei permessi non parla di mixin (fase 0, `RICERCA.md` cap. 6): da dire nella
+  pagina della mod (fase 5) ed eventualmente da chiedere all'autore.

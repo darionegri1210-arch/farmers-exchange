@@ -145,3 +145,15 @@ quello vero di FFB, con un giocatore finto.
   prezzo di FFB resta (1 smeraldo per un prezzo di 2 non basta).
 - Pacchetto: contiene solo le licenze nominate dalla data map; codec andata e ritorno;
   il client lo applica.
+
+### Gioco vero
+- Script in concept-dev con il codice di `docs/KUBEJS.md` cap. 3: mercato vero, clic veri
+  dal client, screenshot dei lucchetti; licenza data con il mercato aperto; confronto del
+  log con l'avvio precedente.
+
+### Cosa resta scoperto
+- Il tooltip "Serve la licenza" col mouse sopra (stesso conto dei lucchetti, provato):
+  prova a mano.
+- Una FFB futura che cambia `MarketMenu`: provato solo sul bytecode costruito nei test
+  JUnit (il mixin resta fuori, il gioco parte).
+- Client e server in due processi: come nelle fasi 2 e 3.
