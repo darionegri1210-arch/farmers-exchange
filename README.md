@@ -233,6 +233,20 @@ Varianti: `-Pwith_optional_mods=false` (senza Selling Bin e Farming for Blockhea
 `-Pwith_serene_seasons=false` (il server non deve partire). Come è provata la mod:
 [docs/TEST.md](docs/TEST.md).
 
+Server e client di sviluppo, anche insieme:
+
+```bash
+./gradlew runServer
+```
+
+```bash
+./gradlew runClient -Pjoin=localhost:25565
+```
+
+Il server usa la cartella `runs/server` (per avviarlo va accettata l'EULA di Minecraft in
+`runs/server/eula.txt`); il client usa `run/` ed entra subito nel server indicato con
+`-Pjoin`. Le stesse varianti `-Pwith_...` valgono anche qui.
+
 ## Documenti
 
 - [CHANGELOG.md](CHANGELOG.md): cosa cambia a ogni versione.

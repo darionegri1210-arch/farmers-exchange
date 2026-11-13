@@ -58,10 +58,17 @@ neoForge {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // gradlew runClient -Pjoin=localhost:25565 joins that server straight away.
+            def join = providers.gradleProperty('join')
+            if (join.isPresent()) {
+                programArguments.addAll('--quickPlayMultiplayer', join.get())
+            }
         }
 
+        // Own folder, so that a client can run at the same time from run/.
         server {
             server()
+            gameDirectory = project.file('runs/server')
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }

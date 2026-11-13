@@ -157,3 +157,18 @@ quello vero di FFB, con un giocatore finto.
 - Una FFB futura che cambia `MarketMenu`: provato solo sul bytecode costruito nei test
   JUnit (il mixin resta fuori, il gioco parte).
 - Client e server in due processi: come nelle fasi 2 e 3.
+
+## Rilascio (fase 5)
+
+Controlli prima di ogni versione, elencati in [RILASCIO.md](RILASCIO.md):
+- build pulita e riproducibile (due build, stesso SHA-256);
+- GameTest con e senza le mod facoltative; senza Serene Seasons il server non parte;
+- server dedicato vero (`gradlew runServer`, cartella `runs/server`) comandato via RCON,
+  con e senza le mod facoltative;
+- un client di sviluppo collegato a quel server da un altro processo
+  (`gradlew runClient -Pjoin=localhost:25565`): data map e pacchetti passano sulla rete
+  vera. Copre quello che nelle fasi 2-4 restava "non verificato";
+- concept-dev con il pack: log, tooltip, lista Mods.
+
+Resta scoperto: un client senza la mod su un server con la mod; il passaggio del mouse sui
+tooltip e sui lucchetti (prova a mano).

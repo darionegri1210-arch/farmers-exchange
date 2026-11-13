@@ -521,3 +521,59 @@ screenshot con lo `Screenshot` di Minecraft. Risultati, uguali nei due giri:
 - Licenza di FFB: la mod cambia FFB con un mixin. FFB è "All Rights Reserved" e la sua
   pagina dei permessi non parla di mixin (fase 0, `RICERCA.md` cap. 6): da dire nella
   pagina della mod (fase 5) ed eventualmente da chiedere all'autore.
+
+## 13 nov 2026 - fase 5: pronta per la pubblicazione (1.0.0)
+
+### Scelte dell'utente
+- Licenza MIT (proposta nel piano, confermata).
+- Icona: covone di grano con moneta d'oro e freccia rossa in giù. Disegnata in pixel art
+  32x32 da uno script (`tools/disegna_icona.py`) e ingrandita a 128x128 per la lista Mods
+  e a 512x512 per le pagine; da approvare o rifare.
+- `docs/PAGINA.md` in inglese e italiano.
+- EULA di Minecraft accettata solo per il server di sviluppo della mod
+  (`runs/server/eula.txt`, fuori dal repository), per provare un server dedicato vero.
+
+### Fatto
+- Versione 1.0.0; nome del jar `farmsim_core-neoforge-1.21.1-1.0.0.jar`.
+- Build riproducibile: archivi senza date e con ordine fisso dei file. Due `clean build`
+  danno lo stesso SHA-256.
+- `LICENSE` (MIT) nel repository e dentro il jar (`LICENSE_farmsim_core`).
+- Logo nella lista Mods (`logoFile`, `logoBlur=false` per la pixel art), descrizione
+  tradotta con la chiave `fml.menu.mods.info.description.farmsim_core` (verificata nei
+  sorgenti di `ModListScreen` di NeoForge).
+- Traduzioni: 73 chiavi in `en_us` e in `it_it`, stesse chiavi; nessun testo per i
+  giocatori scritto nel codice (solo numeri, separatori e nomi dei gruppi presi dai dati).
+- `README.md`, `docs/PAGINA.md`, `docs/RILASCIO.md`, voce 1.0.0 nel `CHANGELOG.md`.
+- Server di sviluppo in una cartella sua (`runs/server`) e `-Pjoin=host:porta` per il
+  client: così si provano insieme, in due processi.
+
+### Verificato
+- JUnit 99/99; GameTest 30/30 con tutte le mod, 20/20 senza le facoltative.
+- Senza Serene Seasons: "Mod farmsim_core requires sereneseasons 10.1 or above.
+  Currently, sereneseasons is not installed", il server non parte.
+- Server dedicato vero, comandato via RCON: `/farmsim season`, `/farmsim market`,
+  `/farmsim market minecraft:wheat` (prezzo base 25, stack da 64 a 1357 con i dati di
+  prova), `/season set mid_summer` (il grano passa "di stagione"), `stop`. Senza le mod
+  facoltative: parte, il grano "non si vende".
+- Client di sviluppo collegato al server da un altro processo: entrato ("Dev joined the
+  game"), data map (anche `market_license` con un nome) e pacchetti ricevuti senza
+  errori, uscita con "Server chiuso" all'arresto. Interfaccia in italiano.
+- concept-dev con il jar 1.0.0: tooltip del grano "Sells for 0.38 Spur each" (senza
+  stagione e senza licenze, perché nel pack mancano ancora le righe di KubeJS); lista Mods
+  con icona nitida, "Version: 1.0.0", "License: MIT" e descrizione. Nel log solo righe
+  nuove non della mod: due ritardi di Xaero all'avvio e l'avviso di NeoForge
+  sull'aggiornamento 0.4.0 → 1.0.0.
+
+### Problemi incontrati (della prova, non della mod)
+- Il primo `runClient` si è fermato sulla schermata di benvenuto del primo avvio, che
+  blocca l'ingresso automatico: `run/options.txt` preparato con `onboardAccessibility:false`.
+- Avvisi solo dell'ambiente di sviluppo: senza Selling Bin, il datapack dei test ha una
+  data map di Selling Bin ("Found data map file for non-existent data map type"); non è
+  nel jar. Con `level-type=flat` senza impostazioni Minecraft scrive "No key layers".
+- concept-dev, chiusura del mondo dopo 20 secondi: di nuovo lo stallo Xaero's World Map +
+  Bountiful Fares (fase 4). Mondo già salvato, processo terminato.
+
+### Non verificato
+- Un client senza la mod su un server con la mod: i canali di rete sono facoltativi e le
+  data map non obbligatorie, ma non c'era un client senza la mod da provare.
+- Il passaggio del mouse su tooltip e lucchetti: prova a mano.
