@@ -8,6 +8,9 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 description='''${mod_description}'''
+# Pixel art: shown without blur in the mods list.
+logoFile="farmsim_core.png"
+logoBlur=false
 
 [[mixins]]
 config="${mod_id}.mixins.json"

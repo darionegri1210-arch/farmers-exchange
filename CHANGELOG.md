@@ -1,6 +1,30 @@
 # Changelog
 
-## In lavorazione
+## 1.0.0 - 13 nov 2026
+
+Prima versione pubblica, per Minecraft 1.21.1 e NeoForge 21.1.265 o più nuova.
+
+- Saturazione del mercato sul Selling Bin di wd's Selling Bin: il prezzo scende pezzo per
+  pezzo vendendo tanto dello stesso prodotto e risale ogni giorno di gioco. Un mercato
+  per mondo, salvato con il mondo.
+- Parametri per oggetto o per tag nella data map `farmsim_core:saturation` (soglia,
+  minimo, recupero, gruppi di prodotti che dividono il mercato); valori di riserva e
+  pavimento globale nella config del server.
+- Stagioni da Serene Seasons (obbligatoria) e data map `farmsim_core:seasons` per "di
+  stagione / fuori stagione".
+- Prezzo nei tooltip (riga sempre visibile, dettagli con Shift; config client `SHIFT` per
+  vederlo solo con Shift); la riga di Selling Bin senza saturazione non compare più.
+- Licenze sul mercato di Farming for Blockheads (data map `farmsim_core:market_license`):
+  lucchetto sulle offerte, acquisto bloccato sul server.
+- Comandi `/farmsim market [oggetto]`, `/farmsim market reset`, `/farmsim season`.
+- API `FarmSimAPI` per Java e `FarmSim` per KubeJS; evento `FarmSeasonChangedEvent`.
+- Testi in italiano e in inglese, anche nella config e nella lista delle mod.
+- Novità rispetto alla 0.4.0: icona (pixel art), licenza MIT (anche dentro il jar),
+  descrizione tradotta nella lista Mods, build riproducibile (stesso jar byte per byte da
+  `gradlew build`), README e bozza della pagina per Modrinth e CurseForge
+  (`docs/PAGINA.md`).
+
+## Storia dello sviluppo
 
 ### Fase 4 - licenze sul mercato di Farming for Blockheads (12 nov 2026, versione 0.4.0)
 - Nuova data map `farmsim_core:market_license` (item o tag → `stage` e `name`): dice quale

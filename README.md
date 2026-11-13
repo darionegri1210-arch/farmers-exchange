@@ -1,0 +1,252 @@
+<img src="docs/icona-512.png" alt="Icona di FarmSim Core" width="96" align="right">
+
+# FarmSim Core
+
+Mercato stagionale per modpack agricoli, per Minecraft 1.21.1 con NeoForge.
+
+Vendere tanto dello stesso prodotto ne abbassa il prezzo, pezzo per pezzo. Il prezzo poi
+risale da solo, giorno dopo giorno. Il mercato è uno per mondo e vale per tutti i
+giocatori. La mod legge la stagione da Serene Seasons, mostra il prezzo vero nei
+tooltip e può chiudere con una licenza alcuni articoli del mercato di Farming for
+Blockheads.
+
+Nata per il modpack *Farming Simulator*, funziona in qualunque pack: prezzi e parametri
+vengono dai datapack, la mod non ne contiene.
+
+## Cosa fa
+
+- **Saturazione del mercato.** Ogni pezzo venduto al Selling Bin di wd's Selling Bin
+  pesa sul mercato di quel prodotto: il prezzo cala già dentro uno stack venduto in un
+  colpo. Vale per "vendi uno", "vendi tutto" e auto-vendita (anche con una tramoggia).
+- **Recupero.** Ogni giorno di gioco sparisce una quota del volume venduto (25% di
+  default): il prezzo torna verso il pieno.
+- **Tooltip.** Sotto il nome di ogni oggetto vendibile: prezzo attuale al pezzo, "di
+  stagione" o "fuori stagione", calo del mercato. Con Shift: prezzo pieno, quanto rende
+  lo stack in mano, stagioni in cui cresce, giorni per tornare al 95%.
+- **Licenze sul mercato di Farming for Blockheads.** Gli articoli legati a una licenza
+  hanno un lucchetto e non si comprano senza: il blocco è sul server.
+- **API per KubeJS e per altre mod**: stagione, prezzi, saturazione, vendite fatte dagli
+  script.
+
+## Requisiti
+
+| Mod | Versione | |
+|---|---|---|
+| Minecraft | 1.21.1 | obbligatoria |
+| NeoForge | 21.1.265 o più nuova | obbligatoria |
+| [Serene Seasons](https://modrinth.com/mod/serene-seasons) | 10.1 o più nuova | obbligatoria: senza, il gioco non parte e lo dice |
+| [wd's Selling Bin](https://modrinth.com/mod/wds-selling-bin) | 1.6 o più nuova | facoltativa: prezzi e saturazione |
+| [Farming for Blockheads](https://modrinth.com/mod/farming-for-blockheads) | 21.1 o più nuova | facoltativa: licenze sul mercato |
+| [KubeJS](https://modrinth.com/mod/kubejs) | 2101 o più nuova | facoltativa: l'API negli script come `FarmSim` |
+
+Provata con Serene Seasons 10.1.0.9, wd's Selling Bin 1.6, Farming for Blockheads
+21.1.14, KubeJS 2101.7.2.
+
+Va installata sul server e sui client: il server decide prezzi e acquisti, il client
+mostra tooltip e lucchetti.
+
+## Come scende e risale il prezzo
+
+Per ogni prodotto il server conta il volume venduto di recente. Il prezzo di un pezzo è
+il prezzo base per un moltiplicatore:
+
+```
+moltiplicatore = min + (1 - min) / (1 + volume / threshold)
+```
+
+Con i valori di default (`threshold` 256, `min` 0,5): mercato vuoto 100%; dopo 256 pezzi
+75%; dopo 768 pezzi 62,5%; mai sotto 50%. Ogni giorno di gioco il volume perde il 25%
+(`recovery_per_day`): dopo un giorno senza vendite 768 pezzi diventano 576, dopo tre
+324. Conta l'ora del giorno dell'overworld, come per le stagioni: dormire fa passare il
+tempo anche al mercato.
+
+Il prezzo base è quello di Selling Bin (data map `selling_bin:selling_bin_value`, con i
+suoi processor). I decimali non si perdono: si riportano da un pezzo all'altro.
+
+Prodotti con lo stesso `group` dividono un solo mercato (per esempio due pomodori di mod
+diverse): alternarli non aggira la saturazione.
+
+## Dati (datapack)
+
+Tre data map sugli oggetti, in `data/farmsim_core/data_maps/item/<nome>.json` di
+qualunque datapack (anche generate da KubeJS). Le chiavi sono oggetti o tag (`#c:crops`).
+Vengono mandate ai client che hanno la mod.
+
+### `saturation`: parametri del mercato
+
+```json
+{
+  "values": {
+    "#c:crops": { "min": 0.4 },
+    "minecraft:wheat": { "threshold": 384, "recovery_per_day": 0.25 },
+    "farmersdelight:tomato": { "group": "pomodori" },
+    "farm_and_charm:tomato": { "group": "pomodori" }
+  }
+}
+```
+
+| Campo | Significato | Se manca |
+|---|---|---|
+| `threshold` | pezzi venduti a cui il prezzo ha perso metà di quanto può perdere | config `defaults.threshold` (256) |
+| `min` | moltiplicatore minimo, da 0 a 1 | config `defaults.min` (0,5) |
+| `recovery_per_day` | quota del volume che sparisce ogni giorno, da 0 a 1 | config `defaults.recovery_per_day` (0,25) |
+| `group` | i prodotti con lo stesso gruppo dividono il mercato | un mercato per oggetto |
+
+Le voci si uniscono campo per campo: un campo scritto per l'oggetto vince sullo stesso
+campo arrivato da un tag, ovunque stiano nei file. Nell'esempio il grano ha soglia 384 e
+minimo 0,4. Il moltiplicatore non scende mai sotto `global_min_multiplier` della config.
+
+### `seasons`: quando cresce un prodotto
+
+```json
+{ "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"] } } }
+```
+
+Serve a "di stagione / fuori stagione" nel tooltip e in `/farmsim market <oggetto>`.
+Stagioni: `spring`, `summer`, `autumn`, `winter` (anche in maiuscolo).
+
+### `market_license`: licenze sul mercato di Farming for Blockheads
+
+```json
+{
+  "values": {
+    "bountifulfares:lemon_sapling": { "stage": "licenza_agricoltore", "name": "Agricoltore" },
+    "#c:ingots/brass": { "stage": "licenza_meccanizzato", "name": { "text": "Meccanizzato", "color": "gold" } }
+  }
+}
+```
+
+- `stage`: il tag del giocatore che dà la licenza. Gli stage di KubeJS (e di FTB Quests
+  tramite KubeJS) sono tag del giocatore; per le prove basta
+  `/tag <giocatore> add licenza_agricoltore`.
+- `name` (facoltativo): testo o componente di testo. Senza, il nome viene dalla chiave di
+  traduzione `farmsim_core.license.<stage>` o, se manca, dallo stage stesso.
+
+La licenza segue l'oggetto: vale per ogni offerta del mercato che lo vende. Senza licenza
+l'offerta si vede, si seleziona e mostra il prezzo, ma l'articolo resta nel cestino.
+Se la licenza arriva con il mercato aperto, il lucchetto sparisce entro un secondo.
+
+Le righe usate dal pack *Farming Simulator* per generare queste data map da KubeJS sono in
+[docs/KUBEJS.md](docs/KUBEJS.md).
+
+## Config
+
+Config del server: `config/farmsim_core-server.toml`; una copia nella cartella
+`serverconfig/` di un mondo vale solo per quel mondo. In singleplayer si cambia anche dal
+gioco: Mods → FarmSim Core → Config.
+
+| Voce | Default | |
+|---|---|---|
+| `season.check_interval_ticks` | 20 | ogni quanto si legge la stagione |
+| `saturation.enabled` | true | spenta: tutto si vende a prezzo base |
+| `saturation.global_min_multiplier` | 0.25 | pavimento per tutti i prodotti |
+| `saturation.recovery_interval_ticks` | 1000 | ogni quanto i mercati recuperano (il recupero di un giorno non cambia) |
+| `saturation.sync_interval_ticks` | 100 | tempo minimo tra due aggiornamenti dei prezzi ai giocatori |
+| `saturation.defaults.threshold` / `min` / `recovery_per_day` | 256 / 0.5 / 0.25 | valori per i prodotti senza voce nella data map |
+
+Config del client, `config/farmsim_core-client.toml`: `tooltip.mode` = `ALWAYS` (riga
+sempre, dettagli con Shift) oppure `SHIFT` (tutto solo con Shift).
+
+## Comandi
+
+| Comando | Chi | |
+|---|---|---|
+| `/farmsim market` | tutti | i mercati saturi, con la percentuale e il tempo per tornare al 95% |
+| `/farmsim market <oggetto>` | tutti | prezzo base, mercato, prezzo attuale, quanto rende uno stack, stagione, recupero |
+| `/farmsim market reset <oggetto>` / `reset all` | operatori | riporta a prezzo pieno |
+| `/farmsim season` | operatori | stagione, giorno e giorni al cambio |
+
+## API per KubeJS
+
+In ogni script esiste `FarmSim`, senza `Java.loadClass` (la mod porta un file
+`kubejs.bindings.txt`). Gli oggetti si possono passare come testo (`'16x minecraft:wheat'`).
+
+```js
+FarmSim.isSeasonKnown()                              // false nei menu, prima del mondo
+FarmSim.getSeasonName()                              // 'SPRING', 'SUMMER', 'AUTUMN', 'WINTER'
+FarmSim.getSubSeason()                               // EARLY_SPRING ... LATE_WINTER
+FarmSim.getProductSeasons('minecraft:wheat')         // dalla data map seasons
+FarmSim.isInSeason('minecraft:wheat')
+FarmSim.isSaturationEnabled()
+FarmSim.getBasePrice('minecraft:wheat')              // un pezzo, senza saturazione
+FarmSim.getSaturationMultiplier('minecraft:wheat')   // 1 = prezzo pieno
+FarmSim.getUnitSellPrice('minecraft:wheat')          // il prossimo pezzo
+FarmSim.getSellPrice('64x minecraft:wheat')          // tutto lo stack, pezzo per pezzo
+FarmSim.recordSale('16x minecraft:wheat')            // vendita fatta da uno script: registra e dice quanto paga
+FarmSim.recordSale('16x minecraft:wheat', 30)        // lo stesso, con un prezzo base scelto dallo script
+```
+
+- I prezzi sono nelle unità di Selling Bin (le stesse della sua data map).
+- `recordSale` registra la vendita sul mercato e restituisce quanto paga; togliere gli
+  oggetti e dare le monete lo fa lo script. Solo negli script server.
+- Sul server le risposte sono lo stato vero del mercato; sul client sono quello che il
+  server ha mandato (al massimo qualche secondo indietro).
+
+Cambio di stagione, da uno startup script (è un evento di NeoForge, sul thread del server):
+
+```js
+NativeEvents.onEvent(Java.loadClass('it.g4l1le07.farmsim.api.event.FarmSeasonChangedEvent'), e => {
+  if (e.isSeasonChange()) console.info(`Stagione: ${e.getOldSeason()} -> ${e.getNewSeason()}`)
+})
+```
+
+Da Java: `it.g4l1le07.farmsim.api.FarmSimAPI` (stessi metodi) e l'evento
+`FarmSeasonChangedEvent` su `NeoForge.EVENT_BUS`.
+
+## Agganci ad altre mod
+
+La mod usa due mixin, ognuno su un solo punto:
+
+- wd's Selling Bin, `SellingBinBlockEntity.sell`: la scrittura del valore incassato,
+  per applicare la saturazione pezzo per pezzo;
+- Farming for Blockheads, `MarketMenu.isReadyToBuy`: il controllo che sta dietro ogni
+  modo di prendere l'articolo dal cestino, per le licenze.
+
+Prima di applicarli la mod controlla che quel punto sia come se lo aspetta. Se una
+versione nuova di quelle mod lo cambia, il mixin resta fuori e il gioco parte: errore
+chiaro nel log e avviso in `/farmsim market`. Nel frattempo gli oggetti si vendono al
+prezzo base, e gli articoli con licenza si comprano anche senza.
+
+La riga di prezzo che Selling Bin mette nei tooltip viene tolta (mostrava il prezzo senza
+saturazione); al suo posto c'è quella di FarmSim Core.
+
+## Costruire la mod
+
+Serve Java 21. Un comando:
+
+```bash
+./gradlew build
+```
+
+Compila, esegue i test JUnit e produce `build/libs/farmsim_core-neoforge-1.21.1-1.0.0.jar`.
+La build è riproducibile: con gli stessi sorgenti il jar è identico byte per byte. Le
+versioni delle altre mod sono fissate in `gradle.properties` (Maven di Modrinth).
+
+Prove in gioco automatiche (server dedicato di sviluppo, Serene Seasons, Selling Bin e
+Farming for Blockheads veri):
+
+```bash
+./gradlew runGameTestServer
+```
+
+Varianti: `-Pwith_optional_mods=false` (senza Selling Bin e Farming for Blockheads),
+`-Pwith_serene_seasons=false` (il server non deve partire). Come è provata la mod:
+[docs/TEST.md](docs/TEST.md).
+
+## Documenti
+
+- [CHANGELOG.md](CHANGELOG.md): cosa cambia a ogni versione.
+- [docs/KUBEJS.md](docs/KUBEJS.md): righe per il pack *Farming Simulator*.
+- [docs/PAGINA.md](docs/PAGINA.md): descrizione per Modrinth e CurseForge.
+- [docs/RICERCA.md](docs/RICERCA.md), [docs/PIANO.md](docs/PIANO.md),
+  [docs/DIARIO.md](docs/DIARIO.md): ricerca, piano e diario dello sviluppo.
+
+## Licenza
+
+[MIT](LICENSE). Si può includere nei modpack, modificare e ridistribuire, citando
+l'autore. Le altre mod restano dei loro autori e con le loro licenze: FarmSim Core non ne
+contiene il codice. Farming for Blockheads è "All Rights Reserved" e la sua pagina dei
+permessi non parla di mixin: FarmSim Core ne cambia un metodo mentre il gioco gira, senza
+ridistribuirlo.
+
+Autore: G4l1le07.

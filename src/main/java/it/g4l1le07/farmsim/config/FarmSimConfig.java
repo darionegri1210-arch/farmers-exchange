@@ -4,7 +4,8 @@ import it.g4l1le07.farmsim.market.SaturationParams;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Server config ({@code config/farmsim_core-server.toml}), synced to clients by NeoForge.
+ * Server config ({@code config/farmsim_core-server.toml}; a copy in a world's
+ * {@code serverconfig} folder overrides it for that world), synced to clients by NeoForge.
  * Every accessor is safe before the config is loaded: it answers with the default.
  */
 public final class FarmSimConfig {
