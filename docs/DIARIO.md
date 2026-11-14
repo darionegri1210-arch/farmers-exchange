@@ -528,7 +528,7 @@ screenshot con lo `Screenshot` di Minecraft. Risultati, uguali nei due giri:
 - Licenza MIT (proposta nel piano, confermata).
 - Icona: covone di grano con moneta d'oro e freccia rossa in giù. Disegnata in pixel art
   32x32 da uno script (`tools/disegna_icona.py`) e ingrandita a 128x128 per la lista Mods
-  e a 512x512 per le pagine; da approvare o rifare.
+  e a 512x512 per le pagine. Approvata dall'utente il 14 nov 2026.
 - `docs/PAGINA.md` in inglese e italiano.
 - EULA di Minecraft accettata solo per il server di sviluppo della mod
   (`runs/server/eula.txt`, fuori dal repository), per provare un server dedicato vero.
