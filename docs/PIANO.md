@@ -448,3 +448,172 @@ Rimandate alla loro fase, ma ti anticipo la proposta:
   sempre visibile (prezzo attuale e percentuale se saturo), dettagli con Shift.
 - **Licenza della mod (fase 5)**: MIT. È la più semplice per i modpack ed è la stessa
   di Selling Bin.
+
+---
+
+## 12. Estensione: prezzo del vino con l'età (proposta del 15 nov 2026)
+
+**Contesto.** Il processore `wine_age_processor` di Selling Bin 1.6 cerca
+`net.satisfy.vinery.core.components.WineYearComponent`; Vinery 1.5.6 l'ha spostata in
+`core.component`, quindi `NoClassDefFoundError` appena si vende un vino con l'età o se ne
+guarda il tooltip. Il pack l'ha tolto: oggi ogni vino vale 4,62 ¤ qualunque età abbia.
+Richiesta: vino giovane al prezzo attuale, ×2,5 del costo a 1 anno, poi un po' di più ogni
+anno fino a un tetto; età e prezzo nel tooltip; Vinery facoltativa; se manca o cambia,
+nessun crash, errore chiaro nel log, vino al prezzo base. La mod resta 1.0.0 (non è
+ancora pubblicata).
+
+**Cosa offre Vinery 1.5.6** (javap sul jar di concept-dev):
+- `net.satisfy.vinery.core.wine.WineYears`, metodi pubblici statici con soli tipi di
+  Minecraft: `hasWineYear(ItemStack)`, `getWineAgeDays(ItemStack, Level)`,
+  `getWineAgeYears(ItemStack, Level)`.
+- Età in giorni = giorni di mondo (`Level.getGameTime() / 24000`) dal giorno in cui il vino
+  è nato, più il bonus della cantina (deposito senza luce del cielo: ×1,5, config
+  `cellarAgingMultiplier`). Anni = giorni / `daysPerYear` (24 nel pack; il valore è
+  scritto nel vino quando nasce, nel componente che si è appena spostato).
+- Il tooltip di Vinery mostra "Age: N" in anni interi.
+- `getGameTime` è lo stesso su client e server: il tooltip calcola la stessa età della cassa.
+
+### D9 - Dove entra l'età nel prezzo
+
+Un moltiplicatore dell'età sul prezzo base, prima della saturazione:
+`pagato = arrotonda(base × età) × saturazione` (con il riporto dei decimali di D6).
+Una sola funzione, chiamata in due punti:
+1. `SellingBinHooks`: la base del pezzo che manda la cassa (il prezzo del vino giovane,
+   dalla data map di Selling Bin) passa per l'età, poi va al mercato. Livello: quello della
+   cassa.
+2. `PriceSources.basePrice(stack)`: API, tooltip, `/farmsim market` e KubeJS vedono lo stesso
+   prezzo. Livello: l'overworld sul thread del server, quello del client sul client
+   (`ClientLevelAccess`).
+
+La saturazione resta per prodotto o gruppo: un vino di 3 anni e uno giovane dividono lo
+stesso mercato (`vino_rosso` nel pack) e contano un pezzo ciascuno.
+
+### D10 - Come leggere l'età senza dipendere da Vinery
+
+| | A. Riflessione (`MethodHandle`) | B. `compileOnly` + chiamate dirette |
+|---|---|---|
+| Classe o metodo spostato | lo so all'avvio: errore chiaro, prezzo base | lo scopro alla prima chiamata (`NoClassDefFoundError` da catturare) |
+| Riferimenti a Vinery nel jar | nessuno, solo nomi in stringhe in una classe | nel pacchetto `compat.vinery`, caricato solo con Vinery |
+| Firme controllate dal compilatore | no: le controllano l'avvio e i GameTest | sì |
+| Caso "Vinery cambiata" provabile con JUnit | sì, con classi finte | difficile |
+
+**Proposta: A.** È proprio il caso "la classe cambia" della richiesta. All'avvio cerco
+`WineYears` e i tre metodi con le firme attese. Se manca qualcosa: una riga ERROR ("Vinery
+1.5.6: non trovo `WineYears.getWineAgeYears(ItemStack, Level)`, i vini si vendono al prezzo
+base") e l'età vale 1. Anche le chiamate sono protette: un'eccezione dentro Vinery dà una
+riga ERROR una volta sola, prezzo base, il gioco continua.
+Senza Vinery ma con voci `aging` nei dati: una riga WARN all'avvio ("N voci di età, ma
+Vinery non c'è: prezzo base"). Senza Vinery e senza voci: nessuna riga.
+I GameTest compilano contro Vinery (solo nel loro source set) per creare vini con l'età:
+se Vinery cambia le firme, se ne accorgono loro.
+
+### D11 - I dati: data map `farmsim_core:aging`
+
+`data/<namespace>/data_maps/item/aging.json`, chiavi item o tag come le altre:
+
+```json
+{ "values": { "#vinery:red_wine": { "source": "vinery", "multipliers": [1.0, 1.6667, 1.8333, 2.0, 2.1667, 2.3333] } } }
+```
+
+- `multipliers[n]` = moltiplicatore del prezzo base a `n` anni interi; oltre l'ultimo vale
+  l'ultimo (il tetto). Da 1 a 100 valori, ognuno maggiore di 0.
+- `source`: chi dà l'età. Per ora solo `vinery` (facoltativo, è il default): lascia spazio
+  ad altre mod senza cambiare formato.
+- Età non leggibile (Vinery assente o cambiata, vino senza componente dell'età, per
+  esempio dalla modalità creativa): moltiplicatore 1, cioè prezzo base.
+- Sincronizzata ai client (serve al tooltip), non obbligatoria per entrare nel server.
+- Il pack la genera da KubeJS come saturazione e stagioni: la curva si cambia senza
+  ricompilare la mod.
+
+### D12 - Anni interi o giorno per giorno
+
+| | A. Anni interi | B. Giorno per giorno |
+|---|---|---|
+| Coerenza con Vinery | stesso numero del suo "Age: N" | il prezzo cambia ogni giorno, Vinery mostra anni interi |
+| Cosa leggo da Vinery | due metodi pubblici | anche `daysPerYear`, che sta solo nel componente appena spostato |
+| Gioco | un salto di prezzo a ogni anno | sale piano, senza salti |
+
+**Proposta: A.**
+
+### D13 - Tooltip e API
+
+```
+Sells for 7.70 Spur each · 1 year old · market saturated -10%       sempre
+  Full price: 7.70 Spur                                              con Shift, se saturo
+  Young wine: 4.62 Spur · at 2 years: 8.47 Spur                      con Shift
+  These 4 pieces: 27.72 Spur
+```
+
+- Vino di 0 anni: "· young"; al tetto la riga con Shift dice "price already at its peak".
+- Traduzioni in inglese e italiano ("1 anno", "3 anni", "giovane").
+- API: `getBasePrice` include l'età (documentato); in più `getAgeYears(ItemStack)` (−1 se
+  non si sa) e `getAgeMultiplier(ItemStack)`, raggiungibili da KubeJS come `FarmSim`.
+
+### D14 - Curva proposta
+
+In multipli del costo degli ingredienti, come le regole del pack (lavorato ×1,5,
+invecchiato ×2,5). Moltiplicatore della data map = multiplo / 1,5. Vino: costo 3,08 ¤
+(0,4 bottiglie di succo + zucchero), uva cruda equivalente 2,18 ¤ (1,2 uve + zucchero).
+
+| Anni | × costo | Data map | Prezzo vino | Rispetto all'uva cruda |
+|---|---|---|---|---|
+| 0 | 1,5 | 1,000 | 4,62 ¤ | ×2,1 |
+| 1 | 2,5 | 1,667 | 7,70 ¤ | ×3,5 |
+| 2 | 2,75 | 1,833 | 8,47 ¤ | ×3,9 |
+| 3 | 3,0 | 2,000 | 9,24 ¤ | ×4,2 |
+| 4 | 3,25 | 2,167 | 10,01 ¤ | ×4,6 |
+| 5 e oltre | 3,5 | 2,333 | 10,78 ¤ | ×5,0 |
+
+Tempo: 1 anno = 24 giorni = 8 ore di gioco (circa 5 ore e 20 in cantina). Tetto a 5 anni =
+40 ore (circa 27 in cantina). Confronto: oolong ×2,0 sulle foglie crude, formaggio ×2,5:
+da 1 anno in su il vino è il prodotto più redditizio del pack.
+
+### D15 - Test
+
+JUnit (Java puro):
+- curva: anno 0, anno n, oltre l'ultimo (tetto), età sconosciuta = 1, lista di un valore,
+  arrotondamento, prezzi vicini a `Integer.MAX_VALUE` senza overflow;
+- lettura dell'età con classi finte: tutto presente; classe assente; metodo con firma
+  diversa (il messaggio nomina il metodo); metodo che lancia (prezzo base, un solo log);
+- `ClassIsolationTest`: nessuna classe della mod nomina `net/satisfy/vinery`.
+
+GameTest con Vinery nell'ambiente di sviluppo:
+- vini di 0, 24, 48 e 240 giorni (`WineYears.setWineAgeDays`) venduti in una cassa vera:
+  `storedValue` = preventivo dell'API = base × curva (× saturazione);
+- righe del tooltip: età, prezzo, "young", tetto;
+- vino senza componente dell'età: prezzo base.
+
+GameTest senza Vinery (`-Pwith_vinery=false`, e nel giro "senza facoltative"): un item con
+voce `aging` nella data map di prova si vende al prezzo base; nel log la riga WARN, nessun
+errore.
+
+Poi prova in concept-dev con il jar nuovo e la data map scritta da KubeJS.
+
+### Cosa cambia
+
+- Mod: `compat.vinery` (lettura per riflessione e stato), curva in Java puro, data map
+  `aging`, D9 in `SellingBinHooks` e `PriceSources`, righe del tooltip, API, traduzioni,
+  `neoforge.mods.toml` (Vinery facoltativa), ambiente di sviluppo con Vinery 1.5.6 e
+  Architectury, test, README, `docs/KUBEJS.md`, CHANGELOG (sotto 1.0.0), DIARIO, TEST.
+- Pack: `fs_mercato.js` scrive `aging.json` per `#vinery:red_wine` e `#vinery:white_wine`.
+
+### Rischi
+
+| Rischio | Cosa faccio |
+|---|---|
+| Vinery cambia di nuovo nome o firma | controllo all'avvio, ERROR chiaro, prezzo base |
+| Il tempo del client arriva qualche tick dopo | al cambio d'anno il tooltip può restare indietro un attimo; la cassa usa sempre il server |
+| Foundation è dentro il jar di Vinery (jar-in-jar) | da verificare nell'ambiente di sviluppo; se non parte, la scarico a parte da Modrinth |
+| Arrotondamento di base × età | intero più vicino: meno di 0,005 ¤ a pezzo |
+
+### Decisioni che aspetto da te
+
+Se ti vanno tutte bene basta "ok al piano".
+
+| # | Decisione | Raccomandato | Alternativa |
+|---|---|---|---|
+| 1 | Curva (D14) | +0,25 l'anno dopo il primo, tetto a 5 anni (×3,5 del costo) | tetto più basso (3 anni, ×3,0) o più alto |
+| 2 | Lettura dell'età (D10) | riflessione, controllo all'avvio | `compileOnly` e chiamate dirette |
+| 3 | Passo del prezzo (D12) | anni interi, come Vinery | giorno per giorno |
+| 4 | Dove sta la curva (D11) | data map generata da KubeJS | config della mod |
+| 5 | API (D13) | aggiungo `getAgeYears` e `getAgeMultiplier` | solo `getBasePrice` con l'età |
