@@ -1,5 +1,6 @@
 package it.g4l1le07.farmsim.api;
 
+import it.g4l1le07.farmsim.aging.AgePricing;
 import it.g4l1le07.farmsim.config.FarmSimConfig;
 import it.g4l1le07.farmsim.data.FarmSimDataMaps;
 import it.g4l1le07.farmsim.market.ClientMarket;
@@ -125,11 +126,31 @@ public final class FarmSimAPI {
 
     /**
      * Base price of one piece, before market saturation. Already includes whatever the price
-     * source applies by itself (for the Selling Bin: processors and its global multiplier).
+     * source applies by itself (for the Selling Bin: processors and its global multiplier) and,
+     * for items in the {@code farmsim_core:aging} data map, the age of the stack.
      * 0 if the item cannot be sold or no selling mod is installed.
      */
     public static int getBasePrice(ItemStack stack) {
         return PriceSources.basePrice(stack);
+    }
+
+    // ------------------------------------------------------------------- aging
+
+    /**
+     * Age of the stack in whole years, for items in the {@code farmsim_core:aging} data map (wine
+     * of Vinery: the number its tooltip shows). -1 when the item's age does not matter or cannot
+     * be read (no data, Vinery missing, a wine never brewed).
+     */
+    public static int getAgeYears(ItemStack stack) {
+        return AgePricing.years(stack, AgePricing.currentLevel());
+    }
+
+    /**
+     * How much the age of the stack multiplies its base price: 1.0 when its age does not matter
+     * or cannot be read. Already included in {@link #getBasePrice}.
+     */
+    public static double getAgeMultiplier(ItemStack stack) {
+        return AgePricing.multiplier(stack, AgePricing.currentLevel());
     }
 
     /** What the next piece sold would pay: base price times the saturation multiplier. */

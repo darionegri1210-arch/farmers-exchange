@@ -1,11 +1,13 @@
 package it.g4l1le07.farmsim.market;
 
+import it.g4l1le07.farmsim.aging.AgePricing;
 import it.g4l1le07.farmsim.api.FarmSeason;
 import it.g4l1le07.farmsim.config.FarmSimConfig;
 import it.g4l1le07.farmsim.data.FarmSimDataMaps;
 import it.g4l1le07.farmsim.market.MarketDirectory.Market;
 import it.g4l1le07.farmsim.network.SyncedMarket;
 import it.g4l1le07.farmsim.price.PriceInfo;
+import it.g4l1le07.farmsim.price.PriceSources;
 import java.util.List;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -80,6 +82,7 @@ public final class ClientMarket {
                 stack.getCount(),
                 quote(stack, basePrice),
                 SaturationModel.daysUntil(volume, SaturationModel.ALMOST_FULL, params),
-                SaturationModel.daysUntil(volume, SaturationModel.FULL, params));
+                SaturationModel.daysUntil(volume, SaturationModel.FULL, params),
+                AgePricing.info(stack, AgePricing.currentLevel(), PriceSources.youngPrice(stack)));
     }
 }

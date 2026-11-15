@@ -79,6 +79,12 @@ class ClassIsolationTest {
     }
 
     @Test
+    void vineryIsNeverNamed() {
+        // Read by reflection only: a Vinery update that moves a class must not stop the game from starting.
+        assertOnlyIn(List.of("net/satisfy/"), List.of());
+    }
+
+    @Test
     void mixinPluginStaysFreeOfGameClasses() {
         // It runs before Minecraft is loaded.
         List<String> offenders = new ArrayList<>();

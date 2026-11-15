@@ -1,0 +1,27 @@
+{
+  "values": {
+    "#vinery:red_wine": {
+      "multipliers": [
+        1.0,
+        1.6666666666666667,
+        1.8333333333333333,
+        2.0,
+        2.1666666666666665,
+        2.3333333333333335
+      ]
+    },
+    "minecraft:honey_bottle": {
+      "source": "vinery",
+      "multipliers": [
+        1.0,
+        3.0
+      ]
+    },
+    "minecraft:dragon_breath": {
+      "source": "no_such_mod",
+      "multipliers": [
+        2.0
+      ]
+    }
+  }
+}

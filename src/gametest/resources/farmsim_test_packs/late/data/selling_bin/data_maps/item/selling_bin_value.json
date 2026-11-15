@@ -1,0 +1,16 @@
+{
+  "values": {
+    "minecraft:honey_bottle": {
+      "base_value": 100,
+      "processors": []
+    },
+    "minecraft:dragon_breath": {
+      "base_value": 50,
+      "processors": []
+    },
+    "#vinery:red_wine": {
+      "base_value": 462,
+      "processors": []
+    }
+  }
+}

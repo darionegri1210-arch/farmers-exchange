@@ -1,5 +1,6 @@
 package it.g4l1le07.farmsim.price;
 
+import it.g4l1le07.farmsim.aging.AgeInfo;
 import it.g4l1le07.farmsim.api.FarmSeason;
 import it.g4l1le07.farmsim.market.SaturationModel;
 import java.util.List;
@@ -8,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * What a product sells for right now, as shown to players. Plain data.
  *
- * @param basePrice  one piece before market saturation (season already included), price units
+ * @param basePrice  one piece before market saturation (season and age already included), price units
  * @param multiplier share of the base price the next piece gets
  * @param season     whether the product is in season now
  * @param seasons    seasons in which the product grows, calendar order; empty when unknown
@@ -16,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * @param stackPrice what those pieces would pay sold one by one now
  * @param daysTo95   in-game days until the market is back to 95%; 0 if it is, infinite if never
  * @param daysToFull in-game days until the market is back to the full price; infinite if never
+ * @param age        age of the stack and its prices, null when its age does not matter or is unknown
  */
 public record PriceInfo(
         int basePrice,
@@ -25,7 +27,14 @@ public record PriceInfo(
         int count,
         long stackPrice,
         double daysTo95,
-        double daysToFull) {
+        double daysToFull,
+        @Nullable AgeInfo age) {
+
+    /** A product whose age does not matter. */
+    public PriceInfo(int basePrice, double multiplier, SeasonState season, List<FarmSeason> seasons, int count,
+                     long stackPrice, double daysTo95, double daysToFull) {
+        this(basePrice, multiplier, season, seasons, count, stackPrice, daysTo95, daysToFull, null);
+    }
 
     /** Whether a product is in season, as far as the data packs say. */
     public enum SeasonState {

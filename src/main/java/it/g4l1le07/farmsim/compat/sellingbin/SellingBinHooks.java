@@ -1,6 +1,7 @@
 package it.g4l1le07.farmsim.compat.sellingbin;
 
 import com.wdiscute.sellingbin.bin.SellingBinBlockEntity;
+import it.g4l1le07.farmsim.aging.AgePricing;
 import it.g4l1le07.farmsim.bootstrap.HookStatus;
 import it.g4l1le07.farmsim.market.MarketManager;
 import net.minecraft.world.item.ItemStack;
@@ -36,7 +37,8 @@ public final class SellingBinHooks {
         if (selling.isEmpty()) {
             return requested;
         }
-        int paid = MarketManager.get().sellPiece(selling, basePrice);
+        // The bin's value is the young price: the age of the wine (if it ages) comes first.
+        int paid = MarketManager.get().sellPiece(selling, AgePricing.apply(selling, level, basePrice));
         return (int) Math.min((long) before + paid, Integer.MAX_VALUE);
     }
 }

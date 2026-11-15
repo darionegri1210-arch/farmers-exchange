@@ -20,6 +20,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 // Switches for the development runtime, see gradle.properties.
 def withOptionalMods = providers.gradleProperty('with_optional_mods').getOrElse('true').toBoolean()
 def withSereneSeasons = providers.gradleProperty('with_serene_seasons').getOrElse('true').toBoolean()
+def withVinery = withOptionalMods && providers.gradleProperty('with_vinery').getOrElse('true').toBoolean()
 
 sourceSets {
     // In-game tests. Part of the mod in development, never packed into the released jar.
@@ -131,6 +132,8 @@ dependencies {
     gametestCompileOnly "maven.modrinth:tiny-multiblock-lib:${tiny_multiblock_lib_modrinth}"
     gametestCompileOnly "maven.modrinth:farming-for-blockheads:${farmingforblockheads_modrinth}"
     gametestCompileOnly "maven.modrinth:balm:${balm_modrinth}"
+    // Only the game tests name Vinery classes, to brew wine of a given age. The mod reads it by reflection.
+    gametestCompileOnly "maven.modrinth:lets-do-vinery:${vinery_modrinth}"
 
     if (withSereneSeasons) {
         localRuntime "maven.modrinth:serene-seasons:${serene_seasons_modrinth}"
@@ -140,6 +143,10 @@ dependencies {
         localRuntime "maven.modrinth:wds-selling-bin:${selling_bin_modrinth}"
         localRuntime "maven.modrinth:farming-for-blockheads:${farmingforblockheads_modrinth}"
         localRuntime "maven.modrinth:balm:${balm_modrinth}"
+    }
+    if (withVinery) {
+        localRuntime "maven.modrinth:lets-do-vinery:${vinery_modrinth}"
+        localRuntime "maven.modrinth:architectury-api:${architectury_modrinth}"
     }
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
@@ -175,6 +182,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             selling_bin_version_range         : selling_bin_version_range,
             farmingforblockheads_version_range: farmingforblockheads_version_range,
             kubejs_version_range              : kubejs_version_range,
+            vinery_version_range              : vinery_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

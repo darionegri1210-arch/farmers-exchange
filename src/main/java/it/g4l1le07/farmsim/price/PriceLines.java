@@ -1,5 +1,7 @@
 package it.g4l1le07.farmsim.price;
 
+import it.g4l1le07.farmsim.aging.AgeInfo;
+import it.g4l1le07.farmsim.aging.AgingHint;
 import it.g4l1le07.farmsim.api.FarmSeason;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +21,15 @@ import org.jetbrains.annotations.Nullable;
  *   Grows in: Summer, Autumn
  *   Back to 95% in 3 days
  *   Market shared with: Tomato (Farm &amp; Charm)
+ * </pre>
+ *
+ * For an item whose age changes its price (wine):
+ *
+ * <pre>
+ * Sells for 7.70 Spur each · aged 1 year                                always
+ *   Young: 4.62 Spur · at 2 years: 8.47 Spur                              with Shift
+ *   Ages anywhere, even in a chest
+ *   1.5 times faster in wine storage without sky light (cellar)
  * </pre>
  */
 public final class PriceLines {
@@ -44,6 +55,11 @@ public final class PriceLines {
         }
         if (info.saturated()) {
             lines.add(detail("farmsim_core.tooltip.full_price", gold(format.price(info.basePrice()))));
+        }
+        AgeInfo age = info.age();
+        if (age != null) {
+            lines.add(agePrices(age, format));
+            lines.addAll(agingHint(age.hint(), format));
         }
         if (info.count() > 1) {
             lines.add(detail("farmsim_core.tooltip.stack", info.count(), gold(format.price(info.stackPrice()))));
@@ -71,12 +87,53 @@ public final class PriceLines {
             case UNKNOWN -> {
             }
         }
+        AgeInfo age = info.age();
+        if (age != null) {
+            Component text = age.years() == 0
+                    ? Component.translatable("farmsim_core.tooltip.age.young").withStyle(ChatFormatting.GRAY)
+                    : Component.translatable("farmsim_core.tooltip.age.aged", years(age.years())).withStyle(ChatFormatting.LIGHT_PURPLE);
+            line.append(separator()).append(text);
+        }
         if (info.saturated()) {
             ChatFormatting color = info.dropPercent() >= STRONG_DROP_PERCENT ? ChatFormatting.RED : ChatFormatting.YELLOW;
             line.append(separator())
                     .append(Component.translatable("farmsim_core.tooltip.saturated", info.dropPercent()).withStyle(color));
         }
         return line;
+    }
+
+    /** "Young: 4.62 Spur · at 2 years: 8.47 Spur", or "Young: 4.62 Spur · price already at its peak". */
+    private static Component agePrices(AgeInfo age, PriceFormat format) {
+        if (age.atPeak()) {
+            return detail("farmsim_core.tooltip.age.peak", gold(format.price(age.youngPrice())));
+        }
+        return detail("farmsim_core.tooltip.age.next", gold(format.price(age.youngPrice())), years(age.years() + 1),
+                gold(format.price(age.nextYearPrice())));
+    }
+
+    /** Where the item ages and how to make it age faster, as the mod that ages it is set up. */
+    private static List<Component> agingHint(@Nullable AgingHint hint, PriceFormat format) {
+        if (hint == null) {
+            return List.of();
+        }
+        List<Component> lines = new ArrayList<>();
+        switch (hint.where()) {
+            case ANYWHERE -> lines.add(detail("farmsim_core.tooltip.age.hint.anywhere"));
+            case STORAGE_ONLY -> lines.add(detail("farmsim_core.tooltip.age.hint.storage"));
+            case NOWHERE -> lines.add(detail("farmsim_core.tooltip.age.hint.off"));
+            case UNKNOWN -> lines.add(detail("farmsim_core.tooltip.age.hint.cellar"));
+        }
+        if (hint.cellarFaster()) {
+            lines.add(detail("farmsim_core.tooltip.age.hint.cellar_faster", format.number(hint.cellarMultiplier())));
+        }
+        return lines;
+    }
+
+    /** "1 year", "3 years". */
+    public static Component years(int years) {
+        return years == 1
+                ? Component.translatable("farmsim_core.age.years.one")
+                : Component.translatable("farmsim_core.age.years.other", years);
     }
 
     private static Component recovery(PriceInfo info) {

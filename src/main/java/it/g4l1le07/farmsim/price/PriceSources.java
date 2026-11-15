@@ -1,6 +1,7 @@
 package it.g4l1le07.farmsim.price;
 
 import it.g4l1le07.farmsim.FarmSimCore;
+import it.g4l1le07.farmsim.aging.AgePricing;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -27,8 +28,16 @@ public final class PriceSources {
         unit = supplier;
     }
 
-    /** Value of a single piece from the first source that buys it, 0 if nobody does. */
+    /**
+     * Base price of a single piece: the value from the first source that buys it, for the age
+     * of the stack (see {@link AgePricing}); 0 if nobody buys it.
+     */
     public static int basePrice(ItemStack stack) {
+        return AgePricing.apply(stack, AgePricing.currentLevel(), youngPrice(stack));
+    }
+
+    /** Value of a single piece from the first source that buys it, before age; 0 if nobody does. */
+    public static int youngPrice(ItemStack stack) {
         if (stack.isEmpty()) {
             return 0;
         }
@@ -36,9 +45,11 @@ public final class PriceSources {
             int price;
             try {
                 price = source.basePrice(stack);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError e) {
                 // Sources run code of other mods (and of their add-ons). Prices are asked from
-                // commands, scripts and tooltips: a failure there must not crash the game.
+                // commands, scripts and tooltips: a failure there must not crash the game. A
+                // LinkageError too: the wine age processor of Selling Bin 1.6 throws
+                // NoClassDefFoundError with Vinery 1.5.6, which moved the class it reads.
                 if (FAILED.add(source)) {
                     FarmSimCore.LOGGER.error("A price source failed for {}: the item is treated as not sellable."
                             + " Further failures of this source are not logged.", stack.getItem(), e);

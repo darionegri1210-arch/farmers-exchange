@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * any data pack; keys are items or item tags ({@code #namespace:tag}).
  *
  * <p>All maps are sent to clients that have the mod (not required to join): tooltips work out
- * prices and seasons on the client, and the market shows which offers are locked.
+ * prices, ages and seasons on the client, and the market shows which offers are locked.
  */
 public final class FarmSimDataMaps {
     /**
@@ -60,6 +60,15 @@ public final class FarmSimDataMaps {
             .synced(MarketLicense.CODEC, false)
             .build();
 
+    /**
+     * How the base price of each item changes with its age (wine of Vinery). When several entries
+     * reach the same item the later one wins (NeoForge default).
+     */
+    public static final DataMapType<Item, AgingEntry> AGING = DataMapType
+            .builder(id("aging"), Registries.ITEM, AgingEntry.CODEC)
+            .synced(AgingEntry.CODEC, false)
+            .build();
+
     private FarmSimDataMaps() {
     }
 
@@ -67,6 +76,18 @@ public final class FarmSimDataMaps {
         event.register(SATURATION);
         event.register(SEASONS);
         event.register(MARKET_LICENSE);
+        event.register(AGING);
+    }
+
+    /** How the item's price changes with age, or null when its age does not matter. */
+    @Nullable
+    public static AgingEntry agingOf(Item item) {
+        return BuiltInRegistries.ITEM.wrapAsHolder(item).getData(AGING);
+    }
+
+    /** Every aging entry, by item. */
+    public static Map<ResourceKey<Item>, AgingEntry> agingEntries() {
+        return BuiltInRegistries.ITEM.getDataMap(AGING);
     }
 
     /** License needed to buy the item on the market, or null when anyone may buy it. */

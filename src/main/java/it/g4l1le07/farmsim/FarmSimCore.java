@@ -1,9 +1,11 @@
 package it.g4l1le07.farmsim;
 
 import com.mojang.logging.LogUtils;
+import it.g4l1le07.farmsim.aging.AgePricing;
 import it.g4l1le07.farmsim.command.FarmSimCommands;
 import it.g4l1le07.farmsim.compat.ffb.FfbCompat;
 import it.g4l1le07.farmsim.compat.sellingbin.SellingBinCompat;
+import it.g4l1le07.farmsim.compat.vinery.VineryCompat;
 import it.g4l1le07.farmsim.config.FarmSimConfig;
 import it.g4l1le07.farmsim.data.FarmSimDataMaps;
 import it.g4l1le07.farmsim.market.ClientMarket;
@@ -21,6 +23,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.datamaps.DataMapsUpdatedEvent;
@@ -48,8 +51,12 @@ public final class FarmSimCore {
         NeoForge.EVENT_BUS.addListener(DataMapsUpdatedEvent.class, event -> {
             if (event.getRegistryKey() == Registries.ITEM) {
                 ClientMarket.invalidate();
+                if (event.getCause() == DataMapsUpdatedEvent.UpdateCause.SERVER_RELOAD) {
+                    AgePricing.reportUnusableEntries();
+                }
             }
         });
+        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, event -> AgePricing.reportUnusableEntries());
 
         // Classes under compat.* touch optional mods: only reach them when the mod is there.
         if (ModList.get().isLoaded(SellingBinCompat.MOD_ID)) {
@@ -57,6 +64,9 @@ public final class FarmSimCore {
         }
         if (ModList.get().isLoaded(FfbCompat.MOD_ID)) {
             FfbCompat.init();
+        }
+        if (ModList.get().isLoaded(VineryCompat.MOD_ID)) {
+            VineryCompat.init();
         }
     }
 
