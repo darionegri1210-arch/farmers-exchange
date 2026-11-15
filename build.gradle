@@ -27,6 +27,9 @@ sourceSets {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
+    // Empty: the classpath of a game without FarmSim Core, see the clientWithoutMod run.
+    withoutMod {
+    }
 }
 
 repositories {
@@ -53,12 +56,26 @@ neoForge {
     }
 
     addModdingDependenciesTo sourceSets.gametest
+    addModdingDependenciesTo sourceSets.withoutMod
 
     runs {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             // gradlew runClient -Pjoin=localhost:25565 joins that server straight away.
+            def join = providers.gradleProperty('join')
+            if (join.isPresent()) {
+                programArguments.addAll('--quickPlayMultiplayer', join.get())
+            }
+        }
+
+        // A client without FarmSim Core (the other mods stay), to check that it can still join
+        // a server that has it: gradlew runClientWithoutMod -Pjoin=localhost:25565
+        clientWithoutMod {
+            client()
+            sourceSet = sourceSets.withoutMod
+            gameDirectory = project.file('runs/client-without-mod')
+            loadedMods.set([])
             def join = providers.gradleProperty('join')
             if (join.isPresent()) {
                 programArguments.addAll('--quickPlayMultiplayer', join.get())
@@ -98,6 +115,7 @@ configurations {
     localRuntime
     runtimeClasspath.extendsFrom localRuntime
     gametestRuntimeClasspath.extendsFrom localRuntime
+    withoutModRuntimeClasspath.extendsFrom localRuntime
 }
 
 dependencies {

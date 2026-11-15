@@ -577,3 +577,37 @@ screenshot con lo `Screenshot` di Minecraft. Risultati, uguali nei due giri:
 - Un client senza la mod su un server con la mod: i canali di rete sono facoltativi e le
   data map non obbligatorie, ma non c'era un client senza la mod da provare.
 - Il passaggio del mouse su tooltip e lucchetti: prova a mano.
+
+## 15 nov 2026 - verifica finale prima di continuare lo sviluppo
+
+Richiesta dell'utente: eseguire i test necessari e dire quanto è pronta la mod.
+
+### Eseguito
+- `gradlew clean build --rerun-tasks`: nessun avviso del compilatore, JUnit 99/99.
+  Due build pulite: stesso SHA-256 (`ce9198d1…`), identico al jar installato in concept-dev.
+- GameTest: 30/30 con tutte le mod, 20/20 senza le facoltative; senza Serene Seasons il
+  server non parte ("requires sereneseasons 10.1 or above"). Nessun avviso della mod.
+- Server dedicato vero con un client con la mod (due processi): ingresso, comandi via RCON.
+- Nuovo: client **senza** la mod sullo stesso server. Prima prova fallita per l'ambiente:
+  con `loadedMods` vuoto ModDevGradle lascia le risorse della mod nel classpath, il gioco
+  trova `neoforge.mods.toml` senza le classi e si ferma ("ClassNotFoundException:
+  FarmSimMixinPlugin"). In un'installazione vera il jar semplicemente non c'è. Corretto con
+  un source set vuoto (`withoutMod`) che dà alla run un classpath senza la mod: il client
+  (lista mod senza farmsim_core) entra, resta collegato, nessun avviso o errore sui due
+  lati, i comandi della mod funzionano sul server. Il server non manda pacchetti a chi non
+  ha il canale.
+- concept-dev, jar 1.0.0, data map generate come in `docs/KUBEJS.md` (45 prodotti per
+  saturazione e stagioni, 11 articoli con licenza): aggancio di Selling Bin READY (APPLIED
+  alla prima vendita) e del mercato APPLIED; vendite di grano "vendi uno" (38, 37, 38),
+  "vendi tutto" 61 pezzi (2229 invece di 2318), poi tre stack (2191, 2076, 1985 su 2432),
+  ognuna uguale al preventivo; dopo 256 pezzi moltiplicatore 0,8; tooltip del client "Sells
+  for 0.3 Spur each · out of season · market saturated -20%"; `/farmsim market` "Wheat:
+  80% of the price, 95% in 7 days"; stack da 64: 19,12 Spur sul server, 1911 sul client;
+  dopo `time add 24000` volume 191,6, moltiplicatore 0,834 (-17%), tooltip aggiornato;
+  diamanti non venduti. Pulizia: cassa tolta, mercati azzerati, ora e stagione rimesse. Log
+  senza righe nuove di avviso o errore; gioco chiuso normalmente.
+
+### Esito
+Tutti i punti del "finito significa" del brief e i criteri di qualità sono verificati,
+tranne le prestazioni (non misurate, minime per costruzione) e il passaggio del mouse su
+tooltip e lucchetti (prova a mano).

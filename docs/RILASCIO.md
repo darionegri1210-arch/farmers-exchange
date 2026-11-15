@@ -22,6 +22,9 @@ Checklist da ripetere a ogni versione. Accanto a ogni voce, l'esito per la 1.0.0
 - [x] **Client su un server dedicato** (due processi, rete vera,
   `./gradlew runClient -Pjoin=localhost:25565`): ingresso, data map e pacchetti della mod
   ricevuti, uscita pulita alla chiusura del server.
+- [x] **Client senza la mod** sullo stesso server (`./gradlew runClientWithoutMod
+  -Pjoin=localhost:25565`): entra e resta collegato, nessun avviso o errore sui due lati
+  (verifica del 15 nov 2026).
 - [x] **Pack completo** (concept-dev, con KubeJS): avvio, mondo aperto, tooltip del grano
   con la riga del prezzo, lista Mods con icona, versione, licenza e descrizione. Log
   senza righe nuove della mod rispetto all'avvio precedente.

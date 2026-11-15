@@ -14,7 +14,7 @@ tabelle vanno controllate nell'anteprima.
 | Riassunto (IT) | Saturazione del mercato per modpack agricoli: il prezzo scende se una coltura inonda il mercato e risale giorno dopo giorno. Tooltip stagionali, articoli con licenza. |
 | Icona | `docs/icona-512.png` (512x512, pixel art) |
 | Licenza | MIT |
-| Ambiente | client: richiesta; server: richiesta |
+| Ambiente | server: richiesta; client: facoltativa (consigliata: senza, niente prezzi nei tooltip né lucchetti) |
 | Versioni | Minecraft 1.21.1, NeoForge 21.1.265+ |
 | Dipendenze | Serene Seasons (obbligatoria); wd's Selling Bin, Farming for Blockheads, KubeJS (facoltative) |
 | Categorie Modrinth | Economy, Game Mechanics (da confermare sul sito) |
@@ -97,7 +97,9 @@ and API: see the README in the source repository.
 | Farming for Blockheads 21.1+ | optional: licensed market offers |
 | KubeJS 2101+ | optional: `FarmSim` in every script |
 
-Install it on both the server and the clients.
+Install it on the server; on clients it is recommended. A client without the mod can still
+join: it buys and sells under the same rules, it just sees no prices in tooltips and no
+padlocks.
 
 ### Compatibility notes
 
@@ -186,7 +188,8 @@ Formato completo, config e API: README nel repository dei sorgenti.
 | Farming for Blockheads 21.1+ | facoltativa: articoli con licenza |
 | KubeJS 2101+ | facoltativa: `FarmSim` in ogni script |
 
-Va installata sul server e sui client.
+Va installata sul server; sui client è consigliata. Un client senza la mod entra lo
+stesso: compra e vende con le stesse regole, solo non vede prezzi nei tooltip né lucchetti.
 
 ### Compatibilità
 

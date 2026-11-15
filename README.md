@@ -42,8 +42,10 @@ vengono dai datapack, la mod non ne contiene.
 Provata con Serene Seasons 10.1.0.9, wd's Selling Bin 1.6, Farming for Blockheads
 21.1.14, KubeJS 2101.7.2.
 
-Va installata sul server e sui client: il server decide prezzi e acquisti, il client
-mostra tooltip e lucchetti.
+Va installata sul server; sui client è consigliata. Il server decide prezzi e acquisti;
+il client mostra tooltip e lucchetti. Un client senza la mod entra lo stesso in un server
+che ce l'ha (provato): vende e compra con le stesse regole, solo non vede prezzi nei
+tooltip né lucchetti.
 
 ## Come scende e risale il prezzo
 
@@ -246,6 +248,13 @@ Server e client di sviluppo, anche insieme:
 Il server usa la cartella `runs/server` (per avviarlo va accettata l'EULA di Minecraft in
 `runs/server/eula.txt`); il client usa `run/` ed entra subito nel server indicato con
 `-Pjoin`. Le stesse varianti `-Pwith_...` valgono anche qui.
+
+Un client con le altre mod ma **senza** FarmSim Core, per provare che entra in un server
+con la mod:
+
+```bash
+./gradlew runClientWithoutMod -Pjoin=localhost:25565
+```
 
 ## Documenti
 

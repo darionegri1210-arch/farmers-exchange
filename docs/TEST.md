@@ -170,5 +170,11 @@ Controlli prima di ogni versione, elencati in [RILASCIO.md](RILASCIO.md):
   vera. Copre quello che nelle fasi 2-4 restava "non verificato";
 - concept-dev con il pack: log, tooltip, lista Mods.
 
-Resta scoperto: un client senza la mod su un server con la mod; il passaggio del mouse sui
-tooltip e sui lucchetti (prova a mano).
+Verifica finale del 15 nov 2026: anche un client **senza** la mod
+(`gradlew runClientWithoutMod -Pjoin=localhost:25565`, classpath senza FarmSim Core) entra
+nel server con la mod; e nel pack, con il jar 1.0.0, lo scenario completo: vendite al
+Selling Bin, prezzo all'80% dopo 256 pezzi di grano, all'83% dopo un giorno, tooltip e
+comandi uguali sul client e sul server.
+
+Resta scoperto: il passaggio del mouse sui tooltip e sui lucchetti (prova a mano); le
+prestazioni su un server con molti giocatori (non misurate).
