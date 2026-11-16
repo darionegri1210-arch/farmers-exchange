@@ -611,3 +611,73 @@ Richiesta dell'utente: eseguire i test necessari e dire quanto è pronta la mod.
 Tutti i punti del "finito significa" del brief e i criteri di qualità sono verificati,
 tranne le prestazioni (non misurate, minime per costruzione) e il passaggio del mouse su
 tooltip e lucchetti (prova a mano).
+
+## 15 nov 2026 - prezzo del vino con l'età (estensione della 1.0.0)
+
+Richiesta: il vino di Vinery deve valere di più invecchiando (giovane = prezzo attuale, ×2,5
+del costo a un anno, poi un po' di più con un tetto); età e prezzo nel tooltip; Vinery
+facoltativa, senza crash se manca o cambia; la mod resta 1.0.0. Piano nella sezione 12 di
+`PIANO.md`, approvato con la curva D14 e le 5 scelte raccomandate. In più, richiesto
+all'approvazione: il tooltip con Shift dice dove invecchia il vino.
+
+### Ricerca (javap sul jar di Vinery 1.5.6)
+- Il processore dell'età di Selling Bin 1.6 cerca `core.components.WineYearComponent`;
+  Vinery 1.5.6 l'ha spostata in `core.component`: da qui il `NoClassDefFoundError`.
+- `WineYears.hasWineYear(ItemStack)`, `getWineAgeYears(ItemStack, Level)`: pubblici,
+  statici, solo tipi di Minecraft. Anni = giorni / `daysPerYear` (scritto nel vino).
+- Dove invecchia: con `ageOnlyInStorage = false` (default e pack) conta il tempo da quando il
+  vino è nato, ovunque, anche in una cassa normale. Il bonus della cantina viene da
+  `StorageBlockEntityMixin` di Vinery sui depositi di Foundation (portabottiglie, cassetta,
+  scaffali, bottiglia posata): `storageRate` = `cellarAgingMultiplier` (1,5) se nel punto
+  del deposito la luce del cielo è 0, altrimenti 100%. Le impostazioni si leggono da
+  `PlatformHelper` (`isWineAgingEnabled`, `shouldWineAgeOnlyInStorage`,
+  `getCellarAgingMultiplier`).
+
+### Fatto
+- Data map `farmsim_core:aging` (`AgingEntry`: `source`, `multipliers` da 1 a 100 valori
+  sopra 0), sincronizzata ai client.
+- `compat.vinery.VineryAgeAccess`: cerca per nome classi e metodi, in Java puro (tipi
+  passati da fuori, provabile con classi finte); `VineryCompat` la usa e registra la fonte
+  `vinery` in `AgePricing`. Nessuna classe della mod nomina Vinery (nuova regola in
+  `ClassIsolationTest`).
+- `AgePricing`: moltiplicatore dell'età prima della saturazione, in `SellingBinHooks`
+  (vendita vera) e in `PriceSources.basePrice` (API, tooltip, comandi); livello: quello
+  della cassa, l'overworld sul thread del server, quello del client sul client.
+- Tooltip: "giovane" / "invecchiato N anni" nella riga del prezzo; con Shift prezzo da
+  giovane e del prossimo anno (o "già al massimo"), dove invecchia, bonus della cantina.
+- API `getAgeYears`, `getAgeMultiplier`; Vinery facoltativa in `neoforge.mods.toml`
+  (`[1.5,)`); nell'ambiente di sviluppo Vinery 1.5.6 e Architectury 13.0.11
+  (`-Pwith_vinery=false` per toglierla).
+- `PriceSources` cattura anche `LinkageError`.
+
+### Problemi trovati e risolti
+- Primo giro di GameTest: 4 falliti. Il server dei GameTest attiva tutti i datapack
+  disponibili, anche quelli integrati di Selling Bin: "Foods" dà 18 al miele, "Vinery Wine"
+  dà 200 al vino con il processore rotto (`NoClassDefFoundError` dentro il test).
+  Corretto con un pack dei test (`farmsim_test_packs/late`, id `zz_farmsim_core_tests`)
+  che si applica dopo di loro (il server li abilita in ordine di id). Mai nel jar.
+- Il `NoClassDefFoundError` arrivava fino al chiamante perché `PriceSources` catturava solo
+  `RuntimeException`: ora anche `LinkageError` (tooltip e comandi non cadono se qualcuno
+  attiva quel pack di Selling Bin).
+
+### Test
+- JUnit 114/114 (`AgeCurveTest`, `VineryAgeAccessTest`, regola su `net/satisfy/`).
+- GameTest: 35/35 con tutte le mod, 32/32 senza Vinery, 22/22 senza le facoltative. Nel log
+  senza Vinery: "Data map farmsim_core:aging: 1 item(s) take their age from 'vinery', which
+  is not installed or could not be read. They sell at their base price."
+- Code review del diff: nessun problema bloccante. Note: il tooltip calcola due volte il
+  prezzo giovane (costo trascurabile); con config di Vinery diverse tra client e server il
+  tooltip può mostrare un'età diversa da quella pagata (come il tooltip di Vinery).
+- concept-dev, jar nuovo (SHA-256 `522dad36…`), data map generata da KubeJS: log "Vinery
+  1.5.6 found: wine prices follow their age"; nessuna voce di età inutilizzabile; vino rosso
+  di 0/23/24/48/72/96/120/240 giorni: anni 0/0/1/2/3/4/5/10, prezzo base
+  462/462/770/847/924/1001/1078/1078; un altro vino del tag (cristel, 30 giorni) 770; vino
+  mai fermentato -1 e 462. Vendite in una cassa vera: 462, 770, 1078 = preventivo; 16 vini
+  di un anno 11696 = preventivo (12320 senza saturazione), mercato del vino rosso poi a 0,9.
+  Righe del tooltip costruite sul server: giuste in tutti i casi, numeri col formato della
+  lingua. Nessun errore nuovo nel log.
+- Tooltip vero del client (script client temporaneo, `getTooltipLines` sul thread di render): sotto il nome "Sells for 4.62 Spur each · young", "7.7 ... · aged 1 year", "10.78 ... · aged 10 years", coerenti con "Age: 0/1/10" di Vinery. Le righe con Shift non si possono simulare da script: le ho controllate sul server.
+
+### Non verificato
+- Righe con Shift viste a schermo e testi in italiano a schermo (concept-dev è in inglese): prova a mano.
+- Vino in un deposito al buio: il bonus della cantina è di Vinery, il tooltip legge solo la sua config.

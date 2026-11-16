@@ -148,6 +148,43 @@ Note:
 - `/negozio` continua a funzionare come prima. Se gli articoli si comprano solo al
   mercato, `/negozio compra` si può togliere; `/negozio cambia` serve ancora alle quest.
 
+## 4. Età del vino (15 nov 2026)
+
+La data map `farmsim_core:aging` per i vini di Vinery. Nel pack è già fatto.
+
+### 4a. `kubejs/server_scripts/fs_tabella.js`, in `FS_VINI`
+
+```js
+const FS_VINI = {
+  eta: [1.5, 2.5, 2.75, 3.0, 3.25, 3.5],   // multipli del costo per anno, l'ultimo e' il tetto
+  tipi: [ ... ]
+}
+```
+
+e nel prezzo del vino giovane (`fs_mercato.js`, `fsPrezziCassa`) `costo * FS_VINI.eta[0]`
+al posto di `costo * 1.5`.
+
+### 4b. `kubejs/server_scripts/fs_mercato.js`, accanto alla saturazione
+
+```js
+function fsGeneraEtaVini() {
+  let mappa = { values: {} }
+  let moltiplicatori = FS_VINI.eta.map(m => m / FS_VINI.eta[0])
+  FS_VINI.tipi.forEach(v => {
+    mappa.values[v.prodotto] = { source: 'vinery', multipliers: moltiplicatori }
+  })
+  return mappa
+}
+```
+
+e in `ServerEvents.generateData('last', ...)`:
+
+```js
+event.text('farmsim_core:data_maps/item/aging.json', JSON.stringify(fsGeneraEtaVini(), null, 2))
+```
+
+Il processore `wine_age_processor` di Selling Bin non va usato (va in errore con Vinery 1.5.6).
+
 ## Usare la mod dagli script
 
 In ogni script esiste `FarmSim` (senza `Java.loadClass`):
@@ -157,6 +194,8 @@ FarmSim.getSeasonName()                              // 'SPRING', 'SUMMER', 'AUT
 FarmSim.isSeasonKnown()                              // false finche' il mondo non e' partito
 FarmSim.getBasePrice('minecraft:wheat')              // un pezzo, senza saturazione
 FarmSim.getSaturationMultiplier('minecraft:wheat')   // 1 = prezzo pieno
+FarmSim.getAgeYears(stack)                           // anni interi di un vino, -1 se non si sa
+FarmSim.getAgeMultiplier(stack)                      // quanto l'eta' moltiplica il prezzo base
 FarmSim.getUnitSellPrice('minecraft:wheat')          // prossimo pezzo
 FarmSim.getSellPrice('64x minecraft:wheat')          // tutto lo stack, pezzo per pezzo
 FarmSim.recordSale('16x minecraft:wheat')            // vendita fatta da uno script: registra e dice quanto paga

@@ -12,9 +12,11 @@ Regola: tutto ciò che si può dire con un numero sta nel livello Unità. I Game
 controllano che i pezzi siano collegati bene. Il gioco vero conferma.
 
 Varianti dei GameTest:
-- `gradlew runGameTestServer -Pwith_optional_mods=false`: senza Selling Bin e senza
-  Farming for Blockheads (i test della cassa e del mercato non vengono registrati, gli
-  altri devono passare con prezzi 0);
+- `gradlew runGameTestServer -Pwith_optional_mods=false`: senza Selling Bin, Farming for
+  Blockheads e Vinery (i test della cassa, del mercato e del vino non vengono registrati,
+  gli altri devono passare con prezzi 0);
+- `gradlew runGameTestServer -Pwith_vinery=false`: senza Vinery soltanto (le voci di età
+  restano al prezzo base, una riga di avviso nel log);
 - `gradlew runGameTestServer -Pwith_serene_seasons=false`: il server non deve partire e
   deve dire che manca Serene Seasons.
 
@@ -157,6 +159,36 @@ quello vero di FFB, con un giocatore finto.
 - Una FFB futura che cambia `MarketMenu`: provato solo sul bytecode costruito nei test
   JUnit (il mixin resta fuori, il gioco parte).
 - Client e server in due processi: come nelle fasi 2 e 3.
+
+## Età del vino (15 nov 2026)
+
+### Unità (`AgeCurveTest`, `VineryAgeAccessTest`, `ClassIsolationTest`)
+- Curva: moltiplicatore di ogni anno, tetto oltre l'ultimo valore, età sconosciuta = 1,
+  lista di un valore, prezzi del vino del pack (462, 770, 847, 924, 1001, 1078),
+  arrotondamento all'intero più vicino, niente overflow né prezzi negativi.
+- Lettura di Vinery con classi finte al posto di Vinery e Minecraft: tutto presente; vino
+  mai fermentato o livello sconosciuto (età -1); classe spostata (il problema la nomina,
+  nessun errore alle chiamate); metodo con firma diversa (il problema dice quale);
+  eccezione dentro Vinery (età -1, una sola riga nel log); config illeggibile (solo il
+  suggerimento del tooltip diventa generico); suggerimento per ogni config di Vinery.
+- Nessuna classe della mod nomina `net/satisfy/` (Vinery).
+
+### Integrazione (`WineAgingGameTests` con Vinery e Selling Bin, `AgingGameTests` sempre)
+- Vino rosso vero di 0, 23, 24, 48, 120, 240 giorni (`WineYears.setWineAgeDays`): anni,
+  prezzo base dell'API e incasso della cassa vera uguali alla curva (462 ... 1078); 16 vini
+  di un anno venduti insieme: incasso = preventivo, sotto 16 × 770 per la saturazione.
+- Vino mai fermentato: età -1, prezzo base, nessuna età nel tooltip.
+- Righe del tooltip: "giovane", "invecchiato", prezzo da giovane e del prossimo anno,
+  tetto, dove invecchia, bonus 1,5 della cantina; senza Shift solo la riga principale.
+- Data map: valori validi e non validi (lista vuota, zero, negativi, più di 100 anni).
+- Oggetti con l'età da una mod assente (`no_such_mod`) o da Vinery quando manca: prezzo
+  base; l'elenco delle voci inutilizzabili è quello scritto nel log.
+- Il server dei GameTest attiva tutti i datapack, anche quelli integrati di Selling Bin
+  ("Foods", "Vinery Wine" con il processore rotto): un pack dei test applicato dopo di loro
+  (`farmsim_test_packs/late`, id `zz_farmsim_core_tests`) rimette i valori di prova.
+
+Risultati: JUnit 114/114; GameTest 35/35 con tutte le mod, 32/32 senza Vinery, 22/22
+senza le facoltative.
 
 ## Rilascio (fase 5)
 

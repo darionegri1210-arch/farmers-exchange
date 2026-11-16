@@ -25,6 +25,9 @@ vengono dai datapack, la mod non ne contiene.
   lo stack in mano, stagioni in cui cresce, giorni per tornare al 95%.
 - **Licenze sul mercato di Farming for Blockheads.** Gli articoli legati a una licenza
   hanno un lucchetto e non si comprano senza: il blocco è sul server.
+- **Vino che invecchia.** Con [Let's Do] Vinery il prezzo di un vino sale con i suoi anni,
+  fino a un tetto deciso dal pack; il tooltip dice l'età, il prezzo del prossimo anno e
+  come farlo invecchiare più in fretta.
 - **API per KubeJS e per altre mod**: stagione, prezzi, saturazione, vendite fatte dagli
   script.
 
@@ -38,9 +41,10 @@ vengono dai datapack, la mod non ne contiene.
 | [wd's Selling Bin](https://modrinth.com/mod/wds-selling-bin) | 1.6 o più nuova | facoltativa: prezzi e saturazione |
 | [Farming for Blockheads](https://modrinth.com/mod/farming-for-blockheads) | 21.1 o più nuova | facoltativa: licenze sul mercato |
 | [KubeJS](https://modrinth.com/mod/kubejs) | 2101 o più nuova | facoltativa: l'API negli script come `FarmSim` |
+| [[Let's Do] Vinery](https://modrinth.com/mod/lets-do-vinery) | 1.5 o più nuova | facoltativa: prezzo del vino con l'età |
 
 Provata con Serene Seasons 10.1.0.9, wd's Selling Bin 1.6, Farming for Blockheads
-21.1.14, KubeJS 2101.7.2.
+21.1.14, KubeJS 2101.7.2, Vinery 1.5.6.
 
 Va installata sul server; sui client è consigliata. Il server decide prezzi e acquisti;
 il client mostra tooltip e lucchetti. Un client senza la mod entra lo stesso in un server
@@ -128,6 +132,27 @@ La licenza segue l'oggetto: vale per ogni offerta del mercato che lo vende. Senz
 l'offerta si vede, si seleziona e mostra il prezzo, ma l'articolo resta nel cestino.
 Se la licenza arriva con il mercato aperto, il lucchetto sparisce entro un secondo.
 
+### `aging`: prezzo con l'età (vino di Vinery)
+
+```json
+{ "values": { "#vinery:red_wine": { "source": "vinery", "multipliers": [1.0, 1.667, 1.833, 2.0, 2.167, 2.333] } } }
+```
+
+- `multipliers`: moltiplicatore del prezzo base a 0, 1, 2... anni interi (gli anni del
+  tooltip di Vinery, "Age"); l'ultimo vale per tutti gli anni dopo. Da 1 a 100 valori,
+  ognuno maggiore di 0. Il prezzo base resta quello di Selling Bin: è il prezzo del vino
+  giovane.
+- `source` (facoltativo, default `vinery`): la mod che sa l'età. Per ora solo Vinery.
+- Se l'età non si può leggere (Vinery assente o cambiata, vino mai fermentato) vale il
+  prezzo base.
+- L'età moltiplica il prezzo prima della saturazione; il mercato del prodotto resta uno.
+
+Vinery si legge per riflessione (`WineYears.hasWineYear`, `WineYears.getWineAgeYears` e,
+per il tooltip, la config). Con Vinery 1.5.6 e la config di default il vino invecchia
+ovunque, anche in una cassa normale, e 1,5 volte più in fretta nei suoi depositi
+(portabottiglie, cassetta, scaffali, bottiglia posata) senza luce del cielo. Il tooltip
+legge queste impostazioni dalla config di Vinery.
+
 Le righe usate dal pack *Farming Simulator* per generare queste data map da KubeJS sono in
 [docs/KUBEJS.md](docs/KUBEJS.md).
 
@@ -170,8 +195,10 @@ FarmSim.getSubSeason()                               // EARLY_SPRING ... LATE_WI
 FarmSim.getProductSeasons('minecraft:wheat')         // dalla data map seasons
 FarmSim.isInSeason('minecraft:wheat')
 FarmSim.isSaturationEnabled()
-FarmSim.getBasePrice('minecraft:wheat')              // un pezzo, senza saturazione
+FarmSim.getBasePrice('minecraft:wheat')              // un pezzo, senza saturazione (con l'età, se conta)
 FarmSim.getSaturationMultiplier('minecraft:wheat')   // 1 = prezzo pieno
+FarmSim.getAgeYears(stack)                           // anni interi di un vino, -1 se non si sa
+FarmSim.getAgeMultiplier(stack)                      // quanto l'età moltiplica il prezzo base
 FarmSim.getUnitSellPrice('minecraft:wheat')          // il prossimo pezzo
 FarmSim.getSellPrice('64x minecraft:wheat')          // tutto lo stack, pezzo per pezzo
 FarmSim.recordSale('16x minecraft:wheat')            // vendita fatta da uno script: registra e dice quanto paga
@@ -211,6 +238,11 @@ prezzo base, e gli articoli con licenza si comprano anche senza.
 
 La riga di prezzo che Selling Bin mette nei tooltip viene tolta (mostrava il prezzo senza
 saturazione); al suo posto c'è quella di FarmSim Core.
+
+Vinery non ha mixin: la mod cerca i suoi metodi per nome all'avvio. Se non li trova scrive
+nel log quale manca e i vini restano al prezzo base. Con questa mod non usare il pack
+integrato "Selling Bin - Vinery Wine": il suo processore dell'età cerca una classe che
+Vinery 1.5.6 ha spostato e va in errore vendendo il vino.
 
 ## Costruire la mod
 

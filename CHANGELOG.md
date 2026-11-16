@@ -23,6 +23,24 @@ Prima versione pubblica, per Minecraft 1.21.1 e NeoForge 21.1.265 o più nuova.
   descrizione tradotta nella lista Mods, build riproducibile (stesso jar byte per byte da
   `gradlew build`), README e bozza della pagina per Modrinth e CurseForge
   (`docs/PAGINA.md`).
+- Aggiunto il 15 nov 2026, prima della pubblicazione (la versione resta 1.0.0): prezzo del
+  vino di [Let's Do] Vinery in base all'età.
+  - Nuova data map `farmsim_core:aging` (item o tag → `source`, `multipliers`): un
+    moltiplicatore del prezzo base per ogni anno intero, l'ultimo vale per sempre (tetto).
+  - L'età si legge da Vinery (facoltativa) per riflessione: nessuna classe della mod
+    nomina Vinery. Se una versione di Vinery sposta i metodi, il gioco parte, il log dice
+    quale metodo manca e i vini si vendono al prezzo base. Senza Vinery, con voci di età
+    nei dati, una riga di avviso.
+  - L'età entra prima della saturazione, nella cassa e in tutto il resto (API, tooltip,
+    comandi). Il mercato del prodotto resta uno: vini giovani e vecchi lo dividono.
+  - Tooltip: "invecchiato 2 anni" (o "giovane") nella riga del prezzo; con Shift il prezzo
+    da giovane, quello del prossimo anno o "prezzo già al massimo", dove invecchia il vino
+    (ovunque, solo nei depositi, o spento) e quanto più in fretta in cantina, dalla config
+    di Vinery.
+  - API: `getAgeYears`, `getAgeMultiplier`; `getBasePrice` include l'età.
+  - Un errore di linkage dentro il prezzo di Selling Bin (il suo processore dell'età del
+    vino con Vinery 1.5.6) non fa più cadere tooltip e comandi: oggetto "non vendibile" e
+    una riga nel log.
 
 ## Storia dello sviluppo
 

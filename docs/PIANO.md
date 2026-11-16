@@ -453,6 +453,9 @@ Rimandate alla loro fase, ma ti anticipo la proposta:
 
 ## 12. Estensione: prezzo del vino con l'età (proposta del 15 nov 2026)
 
+**Approvata il 15 nov 2026**: curva della tabella D14 e le 5 scelte raccomandate. In più:
+il tooltip con Shift dice dove invecchia il vino e quanto più in fretta in cantina.
+
 **Contesto.** Il processore `wine_age_processor` di Selling Bin 1.6 cerca
 `net.satisfy.vinery.core.components.WineYearComponent`; Vinery 1.5.6 l'ha spostata in
 `core.component`, quindi `NoClassDefFoundError` appena si vende un vino con l'età o se ne
