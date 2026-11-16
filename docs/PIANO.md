@@ -620,3 +620,168 @@ Se ti vanno tutte bene basta "ok al piano".
 | 3 | Passo del prezzo (D12) | anni interi, come Vinery | giorno per giorno |
 | 4 | Dove sta la curva (D11) | data map generata da KubeJS | config della mod |
 | 5 | API (D13) | aggiungo `getAgeYears` e `getAgeMultiplier` | solo `getBasePrice` con l'età |
+
+## 13. Revisione dopo la prova in gioco del 16 nov 2026 (proposta)
+
+Richiesta in 9 punti dopo la prova in gioco (screen in `farming-simulator/screens`, 16 nov):
+solo inglese, prezzi interi, tooltip da rifare, stagione applicata dalla mod senza
+`/reload`, pagamento a valore nel mercato di FFB, licenze come articoli del mercato, tooltip
+della cassa di Selling Bin, due possibili bug, documenti. La mod resta 1.0.0 (non è
+pubblicata).
+
+### 13.1 Cosa ho verificato
+
+- **Screen.**
+  - I vini con Shift mostrano 8-10 righe: "Market shared with" elenca 12 vini con il nome della mod.
+  - Il gruppo della lana in `/farmsim market` si chiama "Chambray Wool, Jacquard Wool, Linen, ...".
+  - Le percentuali hanno un decimale ("99.2% of the price, 95% now").
+  - La cassa mostra "Currencies: 0.78 Spurs, 0.1 Bevels, ...".
+- **Bug (a), vini senza prezzo alle 16:19.**
+  - In concept-dev il gioco è partito alle 16:20:29 (prima riga del log) e la sessione precedente era finita il 15 nov alle 23:50. Quindi gli screen 161908 e 161911 vengono da un'altra istanza, che non ho guardato (la concept è intoccabile).
+  - In concept-dev i vini hanno il prezzo dal primo screen (16:22, entrato nel mondo alle 16:21:58).
+  - Ipotesi: nell'altra istanza c'erano un jar o script del pack più vecchi, senza i prezzi del vino del 15 nov.
+- **Bug (b), tè senza prezzo.** Non è della mod:
+  - "Green Tea" è `herbalbrews:green_tea_block`, le tazze sono di Bountiful Fares (`bountifulfares:*_tea_bottle`);
+  - nessuno dei due è in `fs_tabella.js`, quindi Selling Bin non dà loro nessun valore;
+  - del tè il pack prezza solo foglie e tè essiccati.
+- **Numismatics 1.1.0** (licenza LGPL):
+  - monete `spur` 1, `bevel` 8, `sprocket` 16, `cog` 64, `crown` 512, `sun` 4096 (enum `Coin`, campo `value`);
+  - aggiunge al font normale di Minecraft le icone delle 6 monete, caratteri ``-`` (`assets/minecraft/font/default.json`). Le icone delle monete si possono quindi scrivere in qualunque testo (tooltip, chat, prezzo del mercato) senza codice di disegno, se Numismatics c'è sul client;
+  - banca: `Numismatics.BANK.getAccount(player)` → `BankAccount.getBalance()` e `deduct(int, ...)`, in spur, lato server.
+- **Farming for Blockheads:**
+  - un'offerta costa `count` pezzi di un ingrediente;
+  - il testo del prezzo viene da `FarmingForBlockheads.getDefaultPaymentComponent(Payment)`, usato dallo schermo del mercato, dal tooltip dell'offerta e da JEI (oppure dal campo `tooltip` del pagamento nella ricetta);
+  - l'acquisto: `isReadyToBuy()` (già agganciato) poi `onItemBought()`, che toglie `count` pezzi dal riquadro del pagamento.
+- **Selling Bin:** il tooltip "Currencies" sulla freccia della cassa viene da `Currency.getListOfCurrenciesFromValue(valute, valore in cassa, true)`, chiamato da `SellingBinScreen.render`.
+- **Vinery:** la riga "Age: N" è la chiave `tooltip.vinery.age`; quella "Days Left to Improve Quality" è sua anche lei.
+- **KubeJS** (`TagWrapperStages`): uno stage è un tag del giocatore; `Stages.add()` lo manda ai client e lancia gli eventi degli stage (li usano FTB Quests e XMod).
+- **Pack:**
+  - il `/reload` a ogni cambio di stagione (`fs_stagione.js`) rigenera i prezzi di Selling Bin (`fs_mercato.js`) **e anche i contratti di Bountiful** (`fs_contratti.js`: obiettivi di stagione comuni, fuori stagione rari e pagati di più);
+  - se la mod applica la stagione ai prezzi, il reload serve ancora ai contratti.
+
+### 13.2 Proposta, punto per punto
+
+**1. Solo inglese.** `it_it.json` resta nel repository ma non va nel jar (escluso nel build). I
+testi che oggi mostra il gioco sono già in inglese; README e documenti restano in italiano.
+
+**2. Prezzi interi.**
+- Nei conti restano i decimali; a schermo il prezzo si arrotonda all'intero più vicino, con il separatore delle migliaia ("2,759").
+- Valgono anche per le percentuali ("90%", non "90.1%"), per la cassa e per i comandi.
+- Per le cifre grandi due formati, da vedere a schermo (punto 3):
+  - **A, un numero** con l'icona dello spur: `43 ●`, `2,759 ●`. Dove Numismatics manca, il nome della moneta più piccola ("43 Spur");
+  - **B, monete miste** con le icone: `5 ◉ 3 ◎ 7 ●` (crown, cog, spur), dalla più grande, senza gli zeri.
+
+**3. Tooltip.**
+- Senza Shift una riga: prezzo · stagione oppure età · calo del mercato se c'è.
+- Con Shift al massimo tre righe corte, scelte in quest'ordine:
+  1. prezzo pieno e recupero ("Full 49 · 95% in 3 days") se il mercato è saturo, altrimenti per il vino il prezzo dell'anno dopo ("Next year 47");
+  2. lo stack in mano ("64 pieces: 2,560"), se più di 1;
+  3. il mercato del gruppo ("Market: Red wines").
+- Spariscono "Ages anywhere, even in a chest" e l'elenco dei prodotti del gruppo. Il bonus della cantina diventa "Ages faster in a dark cellar" solo se non c'è altro da dire.
+- **Nome del gruppo**: nuovo campo `group_name` nella data map `saturation` (testo o componente), per esempio `"group": "wool", "group_name": "Wool"`. Basta su una voce del gruppo. Se manca: la chiave di traduzione `farmsim_core.market_group.<id>`, poi l'id. Lo usano anche `/farmsim market` e `/farmsim market <item>`.
+- **Doppioni:** "Fertile Seasons" di Serene Seasons resta suo (noi diciamo solo "in season / out of season", come oggi). Per l'età del vino c'è una scelta da fare (sotto).
+- **Due varianti grafiche:** dopo il tuo ok costruisco le due (A e B qui sotto) dietro un'opzione temporanea della config client. Faccio uno screen vero di ognuna in concept-dev (grano saturo con Shift, vino invecchiato con Shift, stack, cassa, mercato FFB); scegli tu, l'altra la tolgo.
+
+  ```
+  Variante A (numero)                         Variante B (monete)
+  Sells for 43 ● · out of season · -12%       Sells 5◎ 3● · out of season · ▼12%
+    Full 49 ● · 95% in 3 days                   Full 6◎ 1● · 95% in 3 days
+    64 pieces: 2,560 ●                          64 pcs: 5◉
+    Market: Red wines                           Market: Red wines
+  ```
+
+**4. Stagione in tempo reale.**
+- Nuovo moltiplicatore "fuori stagione": config server `season.out_of_season_multiplier` (default 1,5) e, per prodotto, campo facoltativo `out_of_season_multiplier` nella data map `seasons`.
+- La mod lo applica al prezzo base (vendita vera alla cassa, tooltip, comandi, API) prima di età e saturazione, leggendo la stagione ogni secondo come oggi. Prodotti senza stagioni nella data map: nessun cambio.
+- Nel pack i prezzi di Selling Bin diventano fissi (sempre "di stagione"). Il `/reload` per i prezzi non serve più.
+- Contratti (scelta dell'utente): il pack li gestisce in KubeJS con quattro decreti stagionali generati una volta sola, senza reload e senza mixin su Bountiful. Alla mod servono solo la stagione attuale e l'evento di cambio stagione leggibili da KubeJS: verificato in gioco il 16 nov e documentato in `docs/KUBEJS.md` ("Contratti stagionali senza /reload").
+- La pagina dei valori di Selling Bin in JEI/EMI mostra il prezzo fisso: è sua, non la tocco.
+
+**5. Pagamento a valore nel mercato di FFB.**
+- Un'offerta pagata in monete vale `count × valore della moneta`. I valori delle monete si leggono dalla data map `selling_bin_currencies` che il pack già scrive, o da Numismatics: niente doppioni.
+- "Pronto a comprare" se le monete nel riquadro del pagamento e in tasca (e in banca, se scelto) bastano. Si estende il mixin che c'è già su `isReadyToBuy`.
+- All'acquisto un nuovo mixin su `onItemBought` addebita il valore al posto dei `count` pezzi FFB:
+  - prima il riquadro del pagamento, poi le monete in tasca dalla più piccola, poi la banca;
+  - il resto in monete grandi in tasca (a terra se è piena).
+- Sicurezza e niente duplicazioni:
+  - addebito solo sul server, nello stesso clic in cui il server ha appena verificato che i soldi bastano (stesso tick, stesso thread);
+  - l'oggetto esce solo se l'addebito riesce;
+  - Shift+clic passa dallo stesso punto.
+- Il client fa lo stesso conto solo per non mostrare acquisti che il server rifiuterebbe. Il saldo della banca gli arriva con il pacchetto delle licenze, ogni secondo con il mercato aperto.
+- Prezzo a schermo come valore, nel formato scelto al punto 2. Lo fa un mixin su `getDefaultPaymentComponent`, che copre schermo, tooltip e JEI; in alternativa, senza mixin, il pack scrive il testo nel campo `tooltip` del pagamento.
+- `/negozio cambia` non servirà più.
+
+**6. Licenze come articoli** (scelta sotto). Proposta consigliata, **voce di data map**:
+- il pack registra con KubeJS un oggetto per licenza (`farmingsim:licenza_agricoltore`, ...), con la sua icona;
+- la data map `farmsim_core:license_grant` dice quale stage dà, e se ne richiede un altro prima (`requires`);
+- comprato al mercato: lo stage arriva subito (con l'API di KubeJS se c'è, così FTB Quests se ne accorge; altrimenti come tag) e l'oggetto sparisce;
+- se arriva in altro modo (premio di una quest), tasto destro per attivarlo;
+- chi ha già la licenza vede l'offerta con il lucchetto "Already owned" e il server rifiuta l'acquisto.
+
+**7. Cassa di Selling Bin** (scelta sotto). Proposta consigliata: al posto delle 6 righe una sola, "Stored: 78 ●" (formato del punto 2). Un mixin piccolo su `getListOfCurrenciesFromValue`, solo sul client.
+
+**8. I due bug.**
+- (a) Chiuso: gli screen delle 16:19 erano di un'altra istanza, usata per errore (risposta dell'utente). Nessun lavoro.
+- (b) È un dato del pack: in `docs/KUBEJS.md` elenco gli oggetti di tè e caffè senza prezzo (`herbalbrews:*_tea_block`, `coffee_block`, `milk_coffee_block`, `bountifulfares:*_tea_bottle`), da aggiungere a `FS_LAVORATI` se vuoi che si vendano.
+
+**9. Documenti e prove.**
+- `docs/KUBEJS.md` con tutto quello che il pack deve cambiare: prezzi fissi, ×4, `group_name`, valori delle monete, articoli-licenza, riga del pagamento, tè.
+- Test, `CHANGELOG.md` (sotto 1.0.0) e alla fine l'elenco delle prove da fare a schermo.
+
+### 13.3 Ordine dei lavori
+
+Un commit per passo; dopo ogni passo build e test.
+1. Solo inglese, prezzi interi, nome dei gruppi, comandi (`/farmsim market`) ripuliti.
+2. Le due varianti del tooltip e della cassa → screen veri → la tua scelta → tolgo l'altra.
+3. Stagione in tempo reale.
+4. Pagamento a valore nel mercato (con la banca, se scelto).
+5. Licenze come articoli.
+6. Verifica dei bug, `docs/KUBEJS.md`, prova completa in concept-dev, code review, CHANGELOG, diario, elenco delle prove a schermo.
+
+### 13.4 Mixin
+
+Oggi due: Selling Bin `sell` e FFB `isReadyToBuy`. Dopo, fino a quattro di più, tutti
+controllati dal plugin prima di applicarli (se la mod di destinazione cambia: il gioco parte,
+la funzione si spegne, errore nel log):
+- FFB `onItemBought` (addebito a valore);
+- FFB `getDefaultPaymentComponent` (testo del prezzo; evitabile se lo scrive il pack);
+- Selling Bin `Currency.getListOfCurrenciesFromValue` (cassa; solo se non scegli di lasciarla com'è).
+
+### 13.5 Test
+
+- **JUnit:**
+  - arrotondamento e formati A/B, con le icone e senza;
+  - scomposizione in monete e resto (casi limite: 0, prezzo esatto, solo monete grandi, tasca piena);
+  - moltiplicatore di stagione;
+  - nome del gruppo.
+- **GameTest** (FFB e Selling Bin veri, monete di prova nella data map delle valute):
+  - acquisto con monete miste e resto giusto;
+  - soldi che non bastano, nessuna perdita;
+  - Shift+clic;
+  - licenza comprata una volta sola, prerequisito;
+  - prezzo fuori stagione in vendita vera alla cassa;
+  - righe del tooltip (al massimo 3 con Shift).
+- **La banca di Numismatics** non si può provare nei GameTest senza portare Create nell'ambiente di sviluppo: la provo in concept-dev.
+- **concept-dev:** prova completa con gli script del pack aggiornati in una copia temporanea.
+
+### 13.6 Rischi
+
+| Rischio | Cosa faccio |
+|---|---|
+| Duplicazione di monete o articoli | addebito solo sul server nello stesso clic; GameTest su ogni modo di prendere dal cestino |
+| Icone delle monete senza Numismatics sul client | uso le icone solo se Numismatics è caricata; altrimenti il nome della moneta |
+| Addebito in banca non annullabile | solo se lo scegli; prima la tasca, poi la banca |
+| Arrotondare prezzi piccoli (0,6 → 1) | dopo il ×4 il minimo è 1; i conti restano esatti |
+
+### 13.7 Scelte
+
+Decise dall'utente il 16 nov 2026:
+
+| # | Scelta | Motivo dato dall'utente |
+|---|---|---|
+| 1 | Licenze: data map `license_grant` + oggetti registrati dal pack | ogni licenza ha la sua icona; la mod non si lega al pack e resta riutilizzabile |
+| 2 | Età del vino nella nostra riga; tolgo la riga "Age" di Vinery | una riga sola con prezzo ed età, senza doppioni |
+| 3 | Banca di Numismatics: sì, dopo le monete in tasca, con interruttore nella config del server | chi ha messo i soldi in banca si aspetta di pagare senza ritirarli; se dà problemi si spegne |
+| 4 | Cassa di Selling Bin: una riga "Stored: 78" nel formato dei tooltip | pulita; le monete miste sarebbero un altro elenco da leggere |
+| 5 | Contratti: niente `/reload` e niente mixin su Bountiful; li gestisce il pack in KubeJS (quattro decreti stagionali generati una volta, quello giusto messo all'apertura della bacheca) | alla mod basta che stagione ed evento siano leggibili da KubeJS: verificato e documentato |
+| 6 | Bug (a), vini senza prezzo alle 16:19: chiuso | screen fatti per errore in un'altra istanza |

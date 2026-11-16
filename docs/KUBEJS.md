@@ -207,10 +207,46 @@ I prezzi sono nelle unità di Selling Bin (nel pack 100 = 1 ¤).
 `recordSale` non toglie gli oggetti e non dà le monete: lo fa lo script. Funziona solo
 negli script server.
 
-L'evento di cambio stagione si ascolta da uno startup script:
+L'evento di cambio stagione si ascolta da uno script server o da uno startup script:
 
 ```js
 NativeEvents.onEvent(Java.loadClass('it.g4l1le07.farmsim.api.event.FarmSeasonChangedEvent'), e => {
   if (e.isSeasonChange()) console.info(`Stagione: ${e.getOldSeason()} -> ${e.getNewSeason()}`)
 })
 ```
+
+## Contratti stagionali senza `/reload`
+
+Il pack gestisce i contratti di Bountiful da sé: quattro decreti stagionali generati una
+volta sola; quando un giocatore apre la bacheca, lo script mette il decreto della stagione
+corrente e toglie i contratti vecchi non presi. Dalla mod servono solo la stagione attuale
+e l'evento di cambio stagione, entrambi leggibili da uno script server.
+
+```js
+// kubejs/server_scripts/...: stagione attuale, per esempio quando si apre la bacheca
+let stagione = FarmSim.isSeasonKnown() ? FarmSim.getSeasonName() : null   // 'SPRING' ... 'WINTER'
+
+// Cambio di stagione (facoltativo: per esempio un annuncio in chat)
+NativeEvents.onEvent(Java.loadClass('it.g4l1le07.farmsim.api.event.FarmSeasonChangedEvent'), e => {
+  if (!e.isSeasonChange()) return               // cambio di sottostagione: niente
+  let nuova = String(e.getNewSeason())          // 'SUMMER'
+  e.getServer().tell(Text.green(`Season: ${nuova}`))
+})
+```
+
+Cosa garantisce la mod (verificato in concept-dev il 16 nov 2026, script server temporaneo):
+- l'evento arriva sul thread del server entro un secondo dal cambio (la mod legge la
+  stagione ogni 20 tick, config `season.check_interval_ticks`), anche con `/season set`;
+- arriva **una volta sola** per cambio anche dopo uno o più `/reload`: KubeJS toglie gli
+  ascoltatori `NativeEvents` di uno script quando lo ricarica (`ScriptType.unload`);
+- dentro l'evento `FarmSim.getSeasonName()` dice già la stagione nuova;
+- `isSeasonChange()` è falso quando cambia solo la sottostagione (per esempio da inizio a
+  metà estate); `getOldSubSeason()` / `getNewSubSeason()` danno la sottostagione;
+- l'evento **non** parte all'apertura di un mondo: a quel punto la stagione si legge con
+  `FarmSim.getSeasonName()` (`isSeasonKnown()` è falso prima che il mondo parta, per esempio
+  dentro `ServerEvents.generateData`).
+
+Risultato della prova: `MID_SPRING -> EARLY_SUMMER` (cambio di stagione, letta `SUMMER`),
+poi un `/reload` del pack, poi `EARLY_SUMMER -> MID_SUMMER` (solo sottostagione) e
+`MID_SUMMER -> EARLY_AUTUMN` (letta `AUTUMN`): una riga per evento, mai doppia. Nello stesso
+log un `/reload` del pack durava circa 17 secondi.
