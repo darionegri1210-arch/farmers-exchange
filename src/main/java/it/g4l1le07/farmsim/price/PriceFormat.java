@@ -1,6 +1,5 @@
 package it.g4l1le07.farmsim.price;
 
-import it.g4l1le07.farmsim.config.FarmSimClientConfig;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -48,15 +47,21 @@ public record PriceFormat(Locale locale) {
     }
 
     /**
-     * A price in whole coins of the selling mod when it has any, in the style of the client
-     * config ("43" with the coin icon, or mixed coins); as a plain whole number otherwise.
+     * A price as one whole number in the smallest coin of the selling mod ("43" with the coin
+     * icon, or "43 Spur"); as a plain whole number when the selling mod has no coins.
      */
     public MutableComponent price(double units) {
         List<CurrencyUnit> coins = PriceSources.coins();
         if (coins.isEmpty()) {
             return Component.literal(whole(units));
         }
-        return CoinText.of(coins, units, FarmSimClientConfig.priceStyle(), this);
+        return CoinText.of(whole(shownAmount(units)), coins.getFirst());
+    }
+
+    /** The whole number a price is shown with: counted in the smallest coin, or in units without coins. */
+    public static long shownAmount(double units) {
+        List<CurrencyUnit> coins = PriceSources.coins();
+        return Math.round(coins.isEmpty() ? units : units / coins.getFirst().value());
     }
 
     /** In-game days from now, rounded up: "now", "in 1 day", "in 5 days", "never". */

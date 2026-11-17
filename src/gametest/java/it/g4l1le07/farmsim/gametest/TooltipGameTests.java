@@ -139,8 +139,9 @@ public final class TooltipGameTests {
 
     @GameTest(template = "empty", batch = "tooltip_details")
     public static void shiftAddsTheDetails(GameTestHelper helper) {
-        PriceInfo info = new PriceInfo(100, 0.7, SeasonState.OUT_OF_SEASON,
-                List.of(FarmSeason.SUMMER, FarmSeason.AUTUMN), 16, 1000, 3.2, 11);
+        // prices high enough for the full price to look different with any coin of the test server
+        PriceInfo info = new PriceInfo(10000, 0.7, SeasonState.OUT_OF_SEASON,
+                List.of(FarmSeason.SUMMER, FarmSeason.AUTUMN), 16, 100000, 3.2, 11);
         List<Component> lines = PriceLines.build(info, true, PriceFormat.ROOT, Component.literal("Root vegetables"));
         helper.assertTrue(firstKeys(lines).equals(List.of(
                         "farmsim_core.tooltip.sells_for",
@@ -154,9 +155,9 @@ public final class TooltipGameTests {
         helper.assertTrue(lines.get(3).getString().equals("  Market: Root vegetables"), "market line: " + lines.get(3).getString());
 
         // above 95% the next goal is the full price; without recovery it never comes back
-        PriceInfo almost = new PriceInfo(100, 0.97, SeasonState.UNKNOWN, List.of(), 1, 97, 0, 2.5);
+        PriceInfo almost = new PriceInfo(10000, 0.97, SeasonState.UNKNOWN, List.of(), 1, 9700, 0, 2.5);
         helper.assertTrue(lastLine(almost).endsWith(" · full price in 3 days"), "almost recovered: " + lastLine(almost));
-        PriceInfo never = new PriceInfo(100, 0.8, SeasonState.UNKNOWN, List.of(), 1, 80, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
+        PriceInfo never = new PriceInfo(10000, 0.8, SeasonState.UNKNOWN, List.of(), 1, 8000, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
         helper.assertTrue(lastLine(never).endsWith(" · no recovery"), "no recovery: " + lastLine(never));
 
         // the seasons are in the main line and in the line of Serene Seasons: never again with Shift

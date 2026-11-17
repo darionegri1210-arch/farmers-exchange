@@ -30,8 +30,10 @@
   "farmsim_core.tooltip.in_season": "in season",
   "farmsim_core.tooltip.out_of_season": "out of season",
   "farmsim_core.tooltip.drop": "-%s%%",
-  "farmsim_core.tooltip.drop.arrow": "▼%s%%",
   "farmsim_core.tooltip.full": "Full price %1$s · %2$s",
+  "farmsim_core.tooltip.recovers.to_almost": "Market recovers to 95%% %s",
+  "farmsim_core.tooltip.recovers.to_full": "Market recovers fully %s",
+  "farmsim_core.tooltip.recovers.never": "Market does not recover",
   "farmsim_core.tooltip.next_year": "Next year %s",
   "farmsim_core.tooltip.peak": "Price at its peak",
   "farmsim_core.tooltip.stack": "%1$s pieces: %2$s",
@@ -79,6 +81,5 @@
   "farmsim_core.configuration.saturation.defaults.recovery_per_day": "Default recovery per day",
   "farmsim_core.configuration.tooltip": "Tooltips",
   "farmsim_core.configuration.tooltip.mode": "Price in item tooltips",
-  "farmsim_core.configuration.tooltip.price_style": "Price style",
   "farmsim_core.bin.stored": "Stored: %s"
 }

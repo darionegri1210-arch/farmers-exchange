@@ -27,12 +27,6 @@ public final class PriceTooltip {
     /** The "Age: N" line of Vinery: our price line already says the age. */
     private static final String VINERY_AGE_KEY = "tooltip.vinery.age";
 
-    /**
-     * Temporary, for the screenshots of the two price styles (plan, section 13): shows the Shift
-     * lines without Shift. Set from a test script only; goes away with the style option.
-     */
-    public static volatile boolean previewDetails;
-
     private static boolean failureLogged;
 
     private PriceTooltip() {
@@ -61,7 +55,7 @@ public final class PriceTooltip {
         if (stack.isEmpty()) {
             return;
         }
-        boolean details = Screen.hasShiftDown() || previewDetails;
+        boolean details = Screen.hasShiftDown();
         if (!details && FarmSimClientConfig.tooltipMode() == FarmSimClientConfig.TooltipMode.SHIFT) {
             return;
         }
@@ -88,13 +82,19 @@ public final class PriceTooltip {
         tooltip.addAll(Math.min(1, tooltip.size()), PriceLines.build(info, details, format, sharedWith));
     }
 
-    /** Takes out "Age: N" of Vinery, and one of the two blank lines around it if both are there. */
+    /**
+     * Takes out "Age: N" of Vinery with the blank lines Vinery puts around it (effect, blank, age,
+     * blank, days left): the effect is then followed by "Days Left to Improve Quality".
+     */
     private static void removeVineryAge(List<Component> tooltip) {
         for (int i = 0; i < tooltip.size(); i++) {
             if (tooltip.get(i).getContents() instanceof TranslatableContents translatable && translatable.getKey().equals(VINERY_AGE_KEY)) {
                 tooltip.remove(i);
-                if (i > 0 && i < tooltip.size() && tooltip.get(i - 1).getString().isEmpty() && tooltip.get(i).getString().isEmpty()) {
+                if (i < tooltip.size() && tooltip.get(i).getString().isEmpty()) {
                     tooltip.remove(i);
+                }
+                if (i > 0 && tooltip.get(i - 1).getString().isEmpty()) {
+                    tooltip.remove(i - 1);
                 }
                 return;
             }

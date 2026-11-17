@@ -7,8 +7,6 @@ import com.wdiscute.sellingbin.registry.SBBlocks;
 import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.api.FarmSimAPI;
 import it.g4l1le07.farmsim.bootstrap.HookStatus;
-import it.g4l1le07.farmsim.config.FarmSimClientConfig;
-import it.g4l1le07.farmsim.config.FarmSimClientConfig.PriceStyle;
 import it.g4l1le07.farmsim.market.MarketManager;
 import it.g4l1le07.farmsim.price.CurrencyUnit;
 import it.g4l1le07.farmsim.price.PriceFormat;
@@ -203,35 +201,49 @@ public final class SellingBinGameTests {
         helper.succeed();
     }
 
-    @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "price_style")
-    public static void bothPriceStylesWriteTheSameValue(GameTestHelper helper) {
+    @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "price_text")
+    public static void pricesAreOneNumberInTheSmallestCoin(GameTestHelper helper) {
         emeraldCoins(helper);
-        PriceStyle before = FarmSimClientConfig.previewStyle;
-        try {
-            FarmSimClientConfig.previewStyle = PriceStyle.NUMBER;
-            expectPrice(helper, 4300, "43 Emerald");
-            expectPrice(helper, 1234500, "12,345 Emerald");
-            expectPrice(helper, 20, "0 Emerald");
-            PriceInfo dropped = new PriceInfo(100, 0.7, PriceInfo.SeasonState.UNKNOWN, List.of(), 1, 70, 1, 2);
-            String numberLine = PriceLines.build(dropped, false, PriceFormat.PLAYERS, null).getFirst().getString();
-            helper.assertTrue(numberLine.equals("Sells for 1 Emerald each · -30%"), "NUMBER line: " + numberLine);
+        expectPrice(helper, 4300, "43 Emerald");
+        expectPrice(helper, 1234500, "12,345 Emerald");
+        expectPrice(helper, 20, "0 Emerald");
+        expectPrice(helper, 50, "1 Emerald");
+        PriceInfo dropped = new PriceInfo(100, 0.7, PriceInfo.SeasonState.UNKNOWN, List.of(), 1, 70, 1, 2);
+        String line = PriceLines.build(dropped, false, PriceFormat.PLAYERS, null).getFirst().getString();
+        helper.assertTrue(line.equals("Sells for 1 Emerald each · -30%"), "main line: " + line);
+        helper.succeed();
+    }
 
-            FarmSimClientConfig.previewStyle = PriceStyle.COINS;
-            // 43 emeralds: 4 blocks of 9, and 7 left, the biggest coin first
-            expectPrice(helper, 4300, "4 Block of Emerald, 7 Emerald");
-            expectPrice(helper, 900, "1 Block of Emerald");
-            expectPrice(helper, 20, "0 Emerald");
-            String coinsLine = PriceLines.build(dropped, false, PriceFormat.PLAYERS, null).getFirst().getString();
-            helper.assertTrue(coinsLine.equals("Sells for 1 Emerald each · ▼30%"), "COINS line: " + coinsLine);
-        } finally {
-            FarmSimClientConfig.previewStyle = before;
-        }
+    @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "price_text")
+    public static void theFullPriceIsLeftOutWhenItLooksTheSame(GameTestHelper helper) {
+        emeraldCoins(helper);
+        // wheat at 2 emeralds, 20% down: sells for 1.6, shown as 2 like the full price
+        PriceInfo wheat = new PriceInfo(200, 0.8, PriceInfo.SeasonState.OUT_OF_SEASON, List.of(), 64, 10100, 6.5, 20);
+        List<String> lines = PriceLines.build(wheat, true, PriceFormat.PLAYERS, null).stream().map(Component::getString).toList();
+        helper.assertTrue(lines.equals(List.of(
+                        "Sells for 2 Emerald each · out of season · -20%",
+                        "  Market recovers to 95% in 7 days",
+                        "  64 pieces: 101 Emerald")),
+                "wheat: " + lines);
+
+        // above 95%, and a market that never recovers
+        PriceInfo almost = new PriceInfo(200, 0.97, PriceInfo.SeasonState.UNKNOWN, List.of(), 1, 194, 0, 2.5);
+        String almostLine = PriceLines.build(almost, true, PriceFormat.PLAYERS, null).get(1).getString();
+        helper.assertTrue(almostLine.equals("  Market recovers fully in 3 days"), "almost: " + almostLine);
+        PriceInfo never = new PriceInfo(200, 0.8, PriceInfo.SeasonState.UNKNOWN, List.of(), 1, 160, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
+        String neverLine = PriceLines.build(never, true, PriceFormat.PLAYERS, null).get(1).getString();
+        helper.assertTrue(neverLine.equals("  Market does not recover"), "never: " + neverLine);
+
+        // 8 against 10: the full price says something
+        PriceInfo dearer = new PriceInfo(1000, 0.8, PriceInfo.SeasonState.UNKNOWN, List.of(), 1, 800, 6.5, 20);
+        String fullLine = PriceLines.build(dearer, true, PriceFormat.PLAYERS, null).get(1).getString();
+        helper.assertTrue(fullLine.equals("  Full price 10 Emerald · back to 95% in 7 days"), "full price: " + fullLine);
         helper.succeed();
     }
 
     private static void expectPrice(GameTestHelper helper, double units, String expected) {
         String shown = PriceFormat.PLAYERS.price(units).getString();
-        helper.assertTrue(shown.equals(expected), units + " units in " + FarmSimClientConfig.priceStyle() + ": " + shown);
+        helper.assertTrue(shown.equals(expected), units + " units: " + shown);
     }
 
     private static SellingBinBlockEntity placeBin(GameTestHelper helper) {

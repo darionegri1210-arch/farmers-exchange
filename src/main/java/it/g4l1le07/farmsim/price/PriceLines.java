@@ -2,8 +2,6 @@ package it.g4l1le07.farmsim.price;
 
 import it.g4l1le07.farmsim.aging.AgeInfo;
 import it.g4l1le07.farmsim.api.FarmSeason;
-import it.g4l1le07.farmsim.config.FarmSimClientConfig;
-import it.g4l1le07.farmsim.config.FarmSimClientConfig.PriceStyle;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -24,6 +22,10 @@ import org.jetbrains.annotations.Nullable;
  *
  * The age of a wine takes the place of the season ("aged 7 years"); with Shift, when the market
  * is not saturated, the first line gives the price of next year.
+ *
+ * <p>With small prices the drop can vanish in the rounding: wheat at 2 sells for 1.6, shown as
+ * 2. "Sells for 2" next to "Full price 2" would read as a mistake, so then the first Shift line
+ * only says when the market recovers; the stack line still gives the real value.
  */
 public final class PriceLines {
     /** From this drop on, the market state is red instead of yellow. */
@@ -48,7 +50,9 @@ public final class PriceLines {
         List<Component> extra = new ArrayList<>();
         AgeInfo age = info.age();
         if (info.saturated()) {
-            extra.add(detail("farmsim_core.tooltip.full", gold(format.price(info.basePrice())), recovery(info)));
+            extra.add(PriceFormat.shownAmount(info.unitPrice()) == PriceFormat.shownAmount(info.basePrice())
+                    ? marketRecovery(info)
+                    : detail("farmsim_core.tooltip.full", gold(format.price(info.basePrice())), recovery(info)));
         } else if (age != null) {
             extra.add(age.atPeak()
                     ? detail("farmsim_core.tooltip.peak")
@@ -88,8 +92,7 @@ public final class PriceLines {
         }
         if (info.saturated()) {
             ChatFormatting color = info.dropPercent() >= STRONG_DROP_PERCENT ? ChatFormatting.RED : ChatFormatting.YELLOW;
-            String key = FarmSimClientConfig.priceStyle() == PriceStyle.COINS ? "farmsim_core.tooltip.drop.arrow" : "farmsim_core.tooltip.drop";
-            line.append(separator()).append(Component.translatable(key, info.dropPercent()).withStyle(color));
+            line.append(separator()).append(Component.translatable("farmsim_core.tooltip.drop", info.dropPercent()).withStyle(color));
         }
         return line;
     }
@@ -110,6 +113,17 @@ public final class PriceLines {
             return Component.translatable("farmsim_core.recovery.to_almost", PriceFormat.inDays(info.daysTo95()));
         }
         return Component.translatable("farmsim_core.recovery.to_full", PriceFormat.inDays(info.daysToFull()));
+    }
+
+    /** The Shift line when the full price would look the same: "Market recovers to 95% in 7 days". */
+    private static Component marketRecovery(PriceInfo info) {
+        if (Double.isInfinite(info.daysToFull())) {
+            return detail("farmsim_core.tooltip.recovers.never");
+        }
+        if (info.belowAlmostFull()) {
+            return detail("farmsim_core.tooltip.recovers.to_almost", PriceFormat.inDays(info.daysTo95()));
+        }
+        return detail("farmsim_core.tooltip.recovers.to_full", PriceFormat.inDays(info.daysToFull()));
     }
 
     /** Season names joined with commas: "Summer, Autumn". */
