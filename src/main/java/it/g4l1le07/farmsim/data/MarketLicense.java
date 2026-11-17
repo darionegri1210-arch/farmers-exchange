@@ -12,7 +12,7 @@ import net.minecraft.network.chat.ComponentSerialization;
  * to buy the item on the Farming for Blockheads market.
  *
  * <pre>{@code
- * "bountifulfares:lemon_sapling": { "stage": "licenza_agricoltore", "name": "Agricoltore" }
+ * "bountifulfares:lemon_sapling": { "stage": "license_farmer", "name": "Farmer" }
  * }</pre>
  *
  * @param stage the player tag that grants the license. KubeJS stages are player tags, so a stage

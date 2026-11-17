@@ -116,15 +116,15 @@ Stagioni: `spring`, `summer`, `autumn`, `winter` (anche in maiuscolo).
 ```json
 {
   "values": {
-    "bountifulfares:lemon_sapling": { "stage": "licenza_agricoltore", "name": "Agricoltore" },
-    "#c:ingots/brass": { "stage": "licenza_meccanizzato", "name": { "text": "Meccanizzato", "color": "gold" } }
+    "bountifulfares:lemon_sapling": { "stage": "license_farmer", "name": "Farmer" },
+    "#c:ingots/brass": { "stage": "license_mechanized", "name": { "translate": "farmingsim.license.mechanized", "color": "gold" } }
   }
 }
 ```
 
 - `stage`: il tag del giocatore che dà la licenza. Gli stage di KubeJS (e di FTB Quests
   tramite KubeJS) sono tag del giocatore; per le prove basta
-  `/tag <giocatore> add licenza_agricoltore`.
+  `/tag <giocatore> add license_farmer`.
 - `name` (facoltativo): testo o componente di testo. Senza, il nome viene dalla chiave di
   traduzione `farmsim_core.license.<stage>` o, se manca, dallo stage stesso.
 

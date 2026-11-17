@@ -692,6 +692,7 @@ testi che oggi mostra il gioco sono già in inglese; README e documenti restano 
 
 **4. Stagione in tempo reale.**
 - Nuovo moltiplicatore "fuori stagione": config server `season.out_of_season_multiplier` (default 1,5) e, per prodotto, campo facoltativo `out_of_season_multiplier` nella data map `seasons`.
+- Il pack ha prezzi interi fissi di stagione e fuori stagione (base 1→2, ortaggi 2→3, frutta 4→6, premium 16→25): in `docs/KUBEJS.md` scrivo che il pack deve mettere per ogni prodotto `out_of_season_multiplier` = prezzo fuori stagione / prezzo di stagione (2 per la fascia base, 1,5 per gli ortaggi e la frutta, 1,5625 per i premium), così tooltip e cassa danno esattamente quei numeri. Un test lo verifica (GameTest: vendita vera alla cassa fuori stagione dei quattro casi, e prezzo del tooltip).
 - La mod lo applica al prezzo base (vendita vera alla cassa, tooltip, comandi, API) prima di età e saturazione, leggendo la stagione ogni secondo come oggi. Prodotti senza stagioni nella data map: nessun cambio.
 - Nel pack i prezzi di Selling Bin diventano fissi (sempre "di stagione"). Il `/reload` per i prezzi non serve più.
 - Contratti (scelta dell'utente): il pack li gestisce in KubeJS con quattro decreti stagionali generati una volta sola, senza reload e senza mixin su Bountiful. Alla mod servono solo la stagione attuale e l'evento di cambio stagione leggibili da KubeJS: verificato in gioco il 16 nov e documentato in `docs/KUBEJS.md` ("Contratti stagionali senza /reload").
@@ -712,7 +713,7 @@ testi che oggi mostra il gioco sono già in inglese; README e documenti restano 
 - `/negozio cambia` non servirà più.
 
 **6. Licenze come articoli** (scelta sotto). Proposta consigliata, **voce di data map**:
-- il pack registra con KubeJS un oggetto per licenza (`farmingsim:licenza_agricoltore`, ...), con la sua icona;
+- il pack registra con KubeJS un oggetto per licenza (`farmingsim:license_farmer`, `farmingsim:license_mechanized`, `farmingsim:license_enterprise`), con la sua icona; gli stage hanno gli stessi nomi (`license_farmer`, ...);
 - la data map `farmsim_core:license_grant` dice quale stage dà, e se ne richiede un altro prima (`requires`);
 - comprato al mercato: lo stage arriva subito (con l'API di KubeJS se c'è, così FTB Quests se ne accorge; altrimenti come tag) e l'oggetto sparisce;
 - se arriva in altro modo (premio di una quest), tasto destro per attivarlo;
@@ -785,3 +786,7 @@ Decise dall'utente il 16 nov 2026:
 | 4 | Cassa di Selling Bin: una riga "Stored: 78" nel formato dei tooltip | pulita; le monete miste sarebbero un altro elenco da leggere |
 | 5 | Contratti: niente `/reload` e niente mixin su Bountiful; li gestisce il pack in KubeJS (quattro decreti stagionali generati una volta, quello giusto messo all'apertura della bacheca) | alla mod basta che stagione ed evento siano leggibili da KubeJS: verificato e documentato |
 | 6 | Bug (a), vini senza prezzo alle 16:19: chiuso | screen fatti per errore in un'altra istanza |
+
+Piano approvato il 17 nov 2026 con due correzioni (già riportate sopra): ID e stage delle
+licenze in inglese (`license_farmer`, `license_mechanized`, `license_enterprise`); regola
+del moltiplicatore fuori stagione per i prezzi interi del pack, con un test.

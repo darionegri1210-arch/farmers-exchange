@@ -164,11 +164,11 @@ da KubeJS):
 { "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"] } } }
 
 // data/farmsim_core/data_maps/item/market_license.json
-{ "values": { "bountifulfares:lemon_sapling": { "stage": "licenza_agricoltore", "name": "Agricoltore" } } }
+{ "values": { "bountifulfares:lemon_sapling": { "stage": "license_farmer", "name": "Farmer" } } }
 ```
 
 Le licenze sono tag del giocatore: gli stage di KubeJS (e i premi "stage" di FTB Quests
-tramite KubeJS) funzionano subito, e anche `/tag <giocatore> add licenza_agricoltore`.
+tramite KubeJS) funzionano subito, e anche `/tag <giocatore> add license_farmer`.
 Formato completo, config e API: README nel repository dei sorgenti.
 
 ### Comandi

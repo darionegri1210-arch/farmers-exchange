@@ -134,11 +134,11 @@ In `ServerEvents.generateData('after_mods', ...)`, dopo la scheda "Animali":
 
 Note:
 - Il file generato è `data/farmsim_core/data_maps/item/market_license.json`, una voce per
-  oggetto (`"bountifulfares:lemon_sapling": { "stage": "licenza_agricoltore", "name":
-  "Agricoltore" }`). La licenza segue l'oggetto: se lo stesso oggetto fosse in vendita
+  oggetto (`"bountifulfares:lemon_sapling": { "stage": "license_farmer", "name":
+  { "translate": "farmingsim.license.farmer" } }`). La licenza segue l'oggetto: se lo stesso oggetto fosse in vendita
   anche in un'altra scheda, avrebbe il lucchetto anche lì.
 - Lo stage è un tag del giocatore: va bene quello dato da FTB Quests tramite KubeJS, e
-  per le prove anche `/tag <giocatore> add licenza_agricoltore`.
+  per le prove anche `/tag <giocatore> add license_farmer`.
 - Il prezzo nel mercato è quello di `FS_ARTICOLI_LICENZA`, pagato con un solo tipo di
   moneta come gli altri articoli (`fsPagamento`): 128 ¤ = 2 cog, 64 ¤ = 1 cog, 8 ¤ = 1
   bevel, 16 ¤ = 1 sprocket, 256 ¤ = 4 cog.
