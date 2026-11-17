@@ -43,7 +43,8 @@ public final class FarmSimDataMaps {
 
     /**
      * Seasons in which each product grows, for the "in season / out of season" of tooltips and
-     * commands. When several entries reach the same item the later one wins (NeoForge default).
+     * commands, and the price multiplier out of season. When several entries reach the same item
+     * the later one wins (NeoForge default).
      */
     public static final DataMapType<Item, SeasonsEntry> SEASONS = DataMapType
             .builder(id("seasons"), Registries.ITEM, SeasonsEntry.CODEC)
@@ -103,8 +104,14 @@ public final class FarmSimDataMaps {
 
     /** Seasons in which the item grows, in calendar order; empty when no data pack says. */
     public static List<FarmSeason> seasonsOf(Item item) {
-        SeasonsEntry entry = BuiltInRegistries.ITEM.wrapAsHolder(item).getData(SEASONS);
+        SeasonsEntry entry = seasonsEntryOf(item);
         return entry == null ? List.of() : entry.seasons();
+    }
+
+    /** The seasons entry of the item, null when no data pack has one. */
+    @Nullable
+    public static SeasonsEntry seasonsEntryOf(Item item) {
+        return BuiltInRegistries.ITEM.wrapAsHolder(item).getData(SEASONS);
     }
 
     private static ResourceLocation id(String path) {

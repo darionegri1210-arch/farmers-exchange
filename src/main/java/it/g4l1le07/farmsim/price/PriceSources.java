@@ -2,6 +2,7 @@ package it.g4l1le07.farmsim.price;
 
 import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.aging.AgePricing;
+import it.g4l1le07.farmsim.season.SeasonPricing;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -32,14 +33,20 @@ public final class PriceSources {
     }
 
     /**
-     * Base price of a single piece: the value from the first source that buys it, for the age
-     * of the stack (see {@link AgePricing}); 0 if nobody buys it.
+     * Base price of a single piece: the value from the first source that buys it, for the season
+     * now (see {@link SeasonPricing}) and the age of the stack (see {@link AgePricing}); 0 if
+     * nobody buys it.
      */
     public static int basePrice(ItemStack stack) {
-        return AgePricing.apply(stack, AgePricing.currentLevel(), youngPrice(stack));
+        return AgePricing.apply(stack, AgePricing.currentLevel(), seasonalPrice(stack));
     }
 
-    /** Value of a single piece from the first source that buys it, before age; 0 if nobody does. */
+    /** Value of a single piece for the season now, before age; 0 if nobody buys it. */
+    public static int seasonalPrice(ItemStack stack) {
+        return SeasonPricing.apply(stack, youngPrice(stack));
+    }
+
+    /** Value of a single piece from the first source that buys it, before season and age; 0 if nobody does. */
     public static int youngPrice(ItemStack stack) {
         if (stack.isEmpty()) {
             return 0;

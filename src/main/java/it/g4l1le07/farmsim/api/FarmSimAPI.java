@@ -9,6 +9,7 @@ import it.g4l1le07.farmsim.price.PriceSources;
 import it.g4l1le07.farmsim.season.SeasonSnapshot;
 import it.g4l1le07.farmsim.season.SeasonTracker;
 import it.g4l1le07.farmsim.util.ClientLevelAccess;
+import it.g4l1le07.farmsim.season.SeasonPricing;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -100,6 +101,15 @@ public final class FarmSimAPI {
      */
     public static boolean isInSeason(ItemStack stack) {
         return isSeasonKnown() && getProductSeasons(stack).contains(getSeason());
+    }
+
+    /**
+     * Price multiplier of the season now: 1 in season and for products without seasons; out of
+     * season the {@code out_of_season_multiplier} of the product, or the one of the server config.
+     * Already part of {@link #getBasePrice(ItemStack)}.
+     */
+    public static double getSeasonMultiplier(ItemStack stack) {
+        return SeasonPricing.multiplier(stack);
     }
 
     // ----------------------------------------------------------------- market

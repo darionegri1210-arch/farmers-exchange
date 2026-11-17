@@ -105,11 +105,18 @@ minimo 0,4. Il moltiplicatore non scende mai sotto `global_min_multiplier` della
 ### `seasons`: quando cresce un prodotto
 
 ```json
-{ "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"] } } }
+{ "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"], "out_of_season_multiplier": 2 } } }
 ```
 
 Serve a "di stagione / fuori stagione" nel tooltip e in `/farmsim market <oggetto>`.
 Stagioni: `spring`, `summer`, `autumn`, `winter` (anche in maiuscolo).
+
+Fuori stagione il prezzo base si moltiplica per `out_of_season_multiplier` (facoltativo,
+sopra 0 e al massimo 100); senza, vale `season.out_of_season_multiplier` della config. La
+mod lo applica quando il prezzo serve (cassa, tooltip, comandi, API), prima di età e
+saturazione: il nuovo prezzo vale appena cambia la stagione, senza `/reload`. Con prezzi
+interi in monete, `out_of_season_multiplier` = prezzo fuori stagione / prezzo di stagione dà
+esattamente quei numeri (16 → 25: 1.5625).
 
 ### `market_license`: licenze sul mercato di Farming for Blockheads
 
@@ -165,6 +172,7 @@ gioco: Mods → FarmSim Core → Config.
 | Voce | Default | |
 |---|---|---|
 | `season.check_interval_ticks` | 20 | ogni quanto si legge la stagione |
+| `season.out_of_season_multiplier` | 1.5 | prezzo fuori stagione dei prodotti senza un moltiplicatore loro |
 | `saturation.enabled` | true | spenta: tutto si vende a prezzo base |
 | `saturation.global_min_multiplier` | 0.25 | pavimento per tutti i prodotti |
 | `saturation.recovery_interval_ticks` | 1000 | ogni quanto i mercati recuperano (il recupero di un giorno non cambia) |
@@ -194,8 +202,9 @@ FarmSim.getSeasonName()                              // 'SPRING', 'SUMMER', 'AUT
 FarmSim.getSubSeason()                               // EARLY_SPRING ... LATE_WINTER
 FarmSim.getProductSeasons('minecraft:wheat')         // dalla data map seasons
 FarmSim.isInSeason('minecraft:wheat')
+FarmSim.getSeasonMultiplier('minecraft:wheat')       // 1 di stagione, altrimenti quello fuori stagione
 FarmSim.isSaturationEnabled()
-FarmSim.getBasePrice('minecraft:wheat')              // un pezzo, senza saturazione (con l'età, se conta)
+FarmSim.getBasePrice('minecraft:wheat')              // un pezzo, senza saturazione (con stagione ed età)
 FarmSim.getSaturationMultiplier('minecraft:wheat')   // 1 = prezzo pieno
 FarmSim.getAgeYears(stack)                           // anni interi di un vino, -1 se non si sa
 FarmSim.getAgeMultiplier(stack)                      // quanto l'età moltiplica il prezzo base

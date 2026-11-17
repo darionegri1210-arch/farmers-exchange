@@ -69,6 +69,15 @@ public final class TooltipGameTests {
         helper.assertTrue(SeasonsEntry.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"seasons\": []}")).isError(),
                 "empty list accepted");
         helper.assertTrue(SeasonsEntry.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).isError(), "missing field accepted");
+
+        // the price multiplier out of season: optional, above 0
+        helper.assertTrue(FarmSimDataMaps.seasonsEntryOf(Items.WHEAT).outOfSeasonMultiplier().equals(java.util.Optional.of(1.0)),
+                "wheat: " + FarmSimDataMaps.seasonsEntryOf(Items.WHEAT));
+        helper.assertTrue(FarmSimDataMaps.seasonsEntryOf(Items.BREAD).outOfSeasonMultiplier().isEmpty(), "bread takes the config");
+        helper.assertTrue(SeasonsEntry.CODEC.parse(JsonOps.INSTANCE,
+                JsonParser.parseString("{\"seasons\": [\"summer\"], \"out_of_season_multiplier\": 1.5625}")).isSuccess(), "1.5625 refused");
+        helper.assertTrue(SeasonsEntry.CODEC.parse(JsonOps.INSTANCE,
+                JsonParser.parseString("{\"seasons\": [\"summer\"], \"out_of_season_multiplier\": 0}")).isError(), "0 accepted");
         helper.succeed();
     }
 

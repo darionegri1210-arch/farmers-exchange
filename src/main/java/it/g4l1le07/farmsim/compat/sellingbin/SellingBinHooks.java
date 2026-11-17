@@ -5,6 +5,7 @@ import it.g4l1le07.farmsim.aging.AgePricing;
 import it.g4l1le07.farmsim.bootstrap.HookStatus;
 import it.g4l1le07.farmsim.market.MarketManager;
 import it.g4l1le07.farmsim.price.PriceFormat;
+import it.g4l1le07.farmsim.season.SeasonPricing;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -42,8 +43,8 @@ public final class SellingBinHooks {
         if (selling.isEmpty()) {
             return requested;
         }
-        // The bin's value is the young price: the age of the wine (if it ages) comes first.
-        int paid = MarketManager.get().sellPiece(selling, AgePricing.apply(selling, level, basePrice));
+        // The bin's value is the in-season price of a young piece: season and age come first.
+        int paid = MarketManager.get().sellPiece(selling, AgePricing.apply(selling, level, SeasonPricing.apply(selling, basePrice)));
         return (int) Math.min((long) before + paid, Integer.MAX_VALUE);
     }
 

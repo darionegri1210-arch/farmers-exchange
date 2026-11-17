@@ -6,7 +6,9 @@ import com.wdiscute.sellingbin.bin.SellingBinBlockEntity;
 import com.wdiscute.sellingbin.registry.SBBlocks;
 import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.api.FarmSimAPI;
+import it.g4l1le07.farmsim.api.FarmSubSeason;
 import it.g4l1le07.farmsim.bootstrap.HookStatus;
+import it.g4l1le07.farmsim.market.ClientMarket;
 import it.g4l1le07.farmsim.market.MarketManager;
 import it.g4l1le07.farmsim.price.CurrencyUnit;
 import it.g4l1le07.farmsim.price.PriceFormat;
@@ -22,6 +24,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -199,6 +202,61 @@ public final class SellingBinGameTests {
         List<String> text = lines.stream().map(Component::getString).toList();
         helper.assertTrue(text.equals(List.of("Stored: 78 Emerald")), "stored lines: " + text);
         helper.succeed();
+    }
+
+    /**
+     * The rule of docs/KUBEJS.md: the pack gives each product out_of_season_multiplier = price out
+     * of season / price in season, and the bin pays its whole prices exactly. The four tiers of the
+     * pack in the test data (summer products, 100 units = 1 emerald): 1 to 2, 2 to 3, 4 to 6 (with
+     * the multiplier of the config, 1.5) and 16 to 25.
+     */
+    @GameTest(templateNamespace = NAMESPACE, template = "market", batch = "season_prices", timeoutTicks = 400)
+    public static void outOfSeasonTheBinPaysThePricesOfThePack(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Item[] items = {Items.COOKIE, Items.BAKED_POTATO, Items.BREAD, Items.PUMPKIN_PIE};
+        int[] inSeason = {100, 200, 400, 1600};
+        int[] outOfSeason = {200, 300, 600, 2500};
+        String[] shown = {"Sells for 2 Emerald each · out of season", "Sells for 3 Emerald each · out of season",
+                "Sells for 6 Emerald each · out of season", "Sells for 25 Emerald each · out of season"};
+        helper.startSequence()
+                .thenExecute(() -> server.getCommands().performPrefixedCommand(
+                        server.createCommandSourceStack().withSuppressedOutput(), "season set mid_spring"))
+                .thenWaitUntil(() -> helper.assertTrue(FarmSimAPI.getSubSeason() == FarmSubSeason.MID_SPRING, "still not spring"))
+                .thenExecute(() -> {
+                    emeraldCoins(helper);
+                    for (int i = 0; i < items.length; i++) {
+                        expectSale(helper, items[i], outOfSeason[i], "out of season");
+                        PriceInfo info = ClientMarket.priceInfo(new ItemStack(items[i]), FarmSimAPI.getBasePrice(new ItemStack(items[i])),
+                                FarmSimAPI.getSeason());
+                        String line = PriceLines.build(info, false, PriceFormat.PLAYERS, null).getFirst().getString();
+                        helper.assertTrue(line.equals(shown[i]), items[i] + " tooltip: " + line);
+                    }
+                    helper.assertTrue(FarmSimAPI.getSeasonMultiplier(new ItemStack(Items.BREAD)) == 1.5, "bread takes the config");
+                })
+                .thenExecute(() -> server.getCommands().performPrefixedCommand(
+                        server.createCommandSourceStack().withSuppressedOutput(), "season set mid_summer"))
+                .thenWaitUntil(() -> helper.assertTrue(FarmSimAPI.getSubSeason() == FarmSubSeason.MID_SUMMER, "still not summer"))
+                .thenExecute(() -> {
+                    for (int i = 0; i < items.length; i++) {
+                        expectSale(helper, items[i], inSeason[i], "in season");
+                    }
+                    helper.assertTrue(FarmSimAPI.getSeasonMultiplier(new ItemStack(Items.BREAD)) == 1, "bread in summer");
+                    MarketManager.get().resetAll();
+                })
+                .thenSucceed();
+    }
+
+    /** One piece in a real bin at a fresh market: the bin must store exactly the expected price. */
+    private static void expectSale(GameTestHelper helper, Item item, int expected, String when) {
+        MarketManager.get().resetAll();
+        SellingBinBlockEntity bin = placeBin(helper);
+        ItemStack stack = new ItemStack(item);
+        helper.assertTrue(FarmSimAPI.getBasePrice(stack) == expected, item + " " + when + ": base price " + FarmSimAPI.getBasePrice(stack));
+        bin.setItem(0, stack.copy());
+        int before = bin.getProgressAvailable();
+        bin.sell(false);
+        int paid = bin.getProgressAvailable() - before;
+        helper.assertTrue(paid == expected, item + " " + when + ": paid " + paid + ", expected " + expected);
     }
 
     @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "price_text")

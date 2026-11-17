@@ -185,6 +185,70 @@ event.text('farmsim_core:data_maps/item/aging.json', JSON.stringify(fsGeneraEtaV
 
 Il processore `wine_age_processor` di Selling Bin non va usato (va in errore con Vinery 1.5.6).
 
+## 5. Prezzo fuori stagione senza `/reload` (17 nov 2026)
+
+Da qui la stagione la applica la mod, nel momento in cui il prezzo serve: vendita alla
+cassa, tooltip, `/farmsim market`, API. Il pack non deve più rigenerare i prezzi di Selling
+Bin a ogni cambio di stagione.
+
+Il conto della mod: prezzo di Selling Bin × moltiplicatore fuori stagione, arrotondato
+all'unità; poi età (vino) e saturazione. Di stagione il moltiplicatore è 1.
+
+### 5a. `kubejs/server_scripts/fs_market.js`, prezzi fissi
+
+In `fsGeneraMercato` il valore di ogni coltura è sempre quello di stagione:
+
+```js
+  fsColture().forEach(riga => {
+    valori.values[riga.prodotto] = { base_value: Math.round(fsPrezzoBase(riga) * FS_MERCATO.unitaPerMoneta), processors: [] }
+  })
+```
+
+### 5b. `kubejs/server_scripts/fs_market.js`, il moltiplicatore nella data map delle stagioni
+
+**Regola:** per ogni prodotto `out_of_season_multiplier` = prezzo fuori stagione / prezzo di
+stagione. Così tooltip e cassa danno esattamente i prezzi interi del pack.
+
+```js
+function fsGeneraStagioniProdotti() {
+  let mappa = { values: {} }
+  FS_TABELLA.forEach(riga => {
+    mappa.values[riga.prodotto] = {
+      seasons: riga.stagioni.map(s => s.toLowerCase()),
+      out_of_season_multiplier: fsPrezzoFuoriStagione(riga) / fsPrezzoBase(riga)
+    }
+  })
+  return mappa
+}
+```
+
+Con le fasce di oggi (`FS_FASCE`):
+
+| Fascia | Di stagione | Fuori stagione | `out_of_season_multiplier` | Nella data map di Selling Bin |
+|---|---|---|---|---|
+| base | 1 ¤ | 2 ¤ | 2 | 100 → la cassa paga 200 |
+| ortaggi | 2 ¤ | 3 ¤ | 1.5 | 200 → 300 |
+| frutta | 4 ¤ | 6 ¤ | 1.5 | 400 → 600 |
+| premium | 16 ¤ | 25 ¤ | 1.5625 | 1600 → 2500 |
+
+Note:
+- Una riga con il suo `fuoriStagione` ha il suo moltiplicatore, calcolato dalla stessa
+  formula. Anche una frazione periodica (5 / 3) va bene: la mod arrotonda all'unità e il
+  risultato è il prezzo intero giusto.
+- Un prodotto senza `out_of_season_multiplier` usa quello della config del server
+  (`season.out_of_season_multiplier`, 1,5). Un prodotto senza voce in `seasons.json` non
+  cambia mai prezzo.
+- Il moltiplicatore deve stare tra 0 (escluso) e 100: fuori da lì la voce viene scartata con
+  un errore nel log.
+- Il test `SellingBinGameTests.outOfSeasonTheBinPaysThePricesOfThePack` della mod vende alla
+  cassa vera un pezzo di ognuna delle quattro fasce, di stagione e fuori stagione, e controlla
+  prezzo pagato e riga del tooltip.
+- Il `/reload` automatico di `fs_season.js` serviva ai prezzi e ai contratti. Per i prezzi non
+  serve più; quando anche i contratti passano ai decreti stagionali (sezione "Contratti
+  stagionali senza `/reload`" qui sotto) si può togliere.
+- Da uno script: `FarmSim.getSeasonMultiplier('minecraft:wheat')` dice il moltiplicatore di
+  adesso; `FarmSim.getBasePrice(...)` lo comprende già.
+
 ## Usare la mod dagli script
 
 In ogni script esiste `FarmSim` (senza `Java.loadClass`):
@@ -192,7 +256,8 @@ In ogni script esiste `FarmSim` (senza `Java.loadClass`):
 ```js
 FarmSim.getSeasonName()                              // 'SPRING', 'SUMMER', 'AUTUMN', 'WINTER'
 FarmSim.isSeasonKnown()                              // false finche' il mondo non e' partito
-FarmSim.getBasePrice('minecraft:wheat')              // un pezzo, senza saturazione
+FarmSim.getBasePrice('minecraft:wheat')              // un pezzo, con stagione ed eta', senza saturazione
+FarmSim.getSeasonMultiplier('minecraft:wheat')       // 1 di stagione, fuori stagione quello della data map o della config
 FarmSim.getSaturationMultiplier('minecraft:wheat')   // 1 = prezzo pieno
 FarmSim.getAgeYears(stack)                           // anni interi di un vino, -1 se non si sa
 FarmSim.getAgeMultiplier(stack)                      // quanto l'eta' moltiplica il prezzo base

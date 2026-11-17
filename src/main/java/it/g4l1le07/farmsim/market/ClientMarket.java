@@ -83,6 +83,6 @@ public final class ClientMarket {
                 quote(stack, basePrice),
                 SaturationModel.daysUntil(volume, SaturationModel.ALMOST_FULL, params),
                 SaturationModel.daysUntil(volume, SaturationModel.FULL, params),
-                AgePricing.info(stack, AgePricing.currentLevel(), PriceSources.youngPrice(stack)));
+                AgePricing.info(stack, AgePricing.currentLevel(), PriceSources.seasonalPrice(stack)));
     }
 }

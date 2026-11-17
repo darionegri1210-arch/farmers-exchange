@@ -70,6 +70,7 @@
   "commands.farmsim_core.market.reset.all": "Markets brought back to the full price: %s",
   "farmsim_core.configuration.season": "Season",
   "farmsim_core.configuration.season.check_interval_ticks": "Season check interval (ticks)",
+  "farmsim_core.configuration.season.out_of_season_multiplier": "Out of season price multiplier",
   "farmsim_core.configuration.saturation": "Market saturation",
   "farmsim_core.configuration.saturation.enabled": "Saturation enabled",
   "farmsim_core.configuration.saturation.global_min_multiplier": "Lowest multiplier allowed",

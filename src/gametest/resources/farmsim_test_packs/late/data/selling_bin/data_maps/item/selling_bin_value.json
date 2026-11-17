@@ -11,6 +11,22 @@
     "#vinery:red_wine": {
       "base_value": 462,
       "processors": []
+    },
+    "minecraft:cookie": {
+      "base_value": 100,
+      "processors": []
+    },
+    "minecraft:baked_potato": {
+      "base_value": 200,
+      "processors": []
+    },
+    "minecraft:bread": {
+      "base_value": 400,
+      "processors": []
+    },
+    "minecraft:pumpkin_pie": {
+      "base_value": 1600,
+      "processors": []
     }
   }
 }

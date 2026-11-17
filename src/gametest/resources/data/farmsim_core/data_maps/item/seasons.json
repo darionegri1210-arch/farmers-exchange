@@ -4,25 +4,52 @@
       "seasons": [
         "summer",
         "autumn"
-      ]
+      ],
+      "out_of_season_multiplier": 1
     },
     "minecraft:carrot": {
       "seasons": [
         "SPRING",
         "autumn"
-      ]
+      ],
+      "out_of_season_multiplier": 1
     },
     "minecraft:potato": {
       "seasons": [
         "spring",
         "spring"
-      ]
+      ],
+      "out_of_season_multiplier": 1
     },
     "minecraft:sugar_cane": {
       "seasons": [
         "winter",
         "summer"
+      ],
+      "out_of_season_multiplier": 1
+    },
+    "minecraft:cookie": {
+      "seasons": [
+        "summer"
+      ],
+      "out_of_season_multiplier": 2
+    },
+    "minecraft:baked_potato": {
+      "seasons": [
+        "summer"
+      ],
+      "out_of_season_multiplier": 1.5
+    },
+    "minecraft:bread": {
+      "seasons": [
+        "summer"
       ]
+    },
+    "minecraft:pumpkin_pie": {
+      "seasons": [
+        "summer"
+      ],
+      "out_of_season_multiplier": 1.5625
     }
   }
 }

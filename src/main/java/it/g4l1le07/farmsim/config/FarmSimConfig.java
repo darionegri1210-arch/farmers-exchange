@@ -10,6 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 public final class FarmSimConfig {
     private static final int DEFAULT_SEASON_CHECK_INTERVAL = 20;
+    private static final double DEFAULT_OUT_OF_SEASON = 1.5;
     private static final boolean DEFAULT_SATURATION_ENABLED = true;
     private static final double DEFAULT_GLOBAL_MIN = 0.25;
     private static final int DEFAULT_RECOVERY_INTERVAL = 1000;
@@ -20,6 +21,7 @@ public final class FarmSimConfig {
 
     public static final ModConfigSpec SERVER_SPEC;
     private static final ModConfigSpec.IntValue SEASON_CHECK_INTERVAL;
+    private static final ModConfigSpec.DoubleValue OUT_OF_SEASON;
     private static final ModConfigSpec.BooleanValue SATURATION_ENABLED;
     private static final ModConfigSpec.DoubleValue GLOBAL_MIN;
     private static final ModConfigSpec.IntValue RECOVERY_INTERVAL;
@@ -36,6 +38,11 @@ public final class FarmSimConfig {
                 .comment("How often the season is read from Serene Seasons, in ticks (20 = once a second).")
                 .translation("farmsim_core.configuration.season.check_interval_ticks")
                 .defineInRange("check_interval_ticks", DEFAULT_SEASON_CHECK_INTERVAL, 1, 1200);
+        OUT_OF_SEASON = builder
+                .comment("Price multiplier of a product sold out of its season (farmsim_core:seasons data map).",
+                        "An entry of the data map can set its own with out_of_season_multiplier. 1 = no change.")
+                .translation("farmsim_core.configuration.season.out_of_season_multiplier")
+                .defineInRange("out_of_season_multiplier", DEFAULT_OUT_OF_SEASON, 0.01, 100);
         builder.pop();
 
         builder.comment("Market saturation: selling a lot of the same product lowers its price, time brings it back.")
@@ -83,6 +90,11 @@ public final class FarmSimConfig {
 
     public static int seasonCheckInterval() {
         return SERVER_SPEC.isLoaded() ? SEASON_CHECK_INTERVAL.get() : DEFAULT_SEASON_CHECK_INTERVAL;
+    }
+
+    /** For products of the seasons data map without their own multiplier. */
+    public static double outOfSeasonMultiplier() {
+        return SERVER_SPEC.isLoaded() ? OUT_OF_SEASON.get() : DEFAULT_OUT_OF_SEASON;
     }
 
     public static boolean saturationEnabled() {

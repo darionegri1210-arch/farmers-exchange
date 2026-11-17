@@ -50,7 +50,8 @@ public final class GameTestRegistration {
      * The game test server enables every available data pack, the optional built-in packs of the
      * Selling Bin too. Two of them would change the values the tests rely on: "Foods" prices the
      * honey bottle, "Vinery Wine" prices wine with the Selling Bin's wine age processor, which fails
-     * with Vinery 1.5.6. This pack, applied after them, sets those values back.
+     * with Vinery 1.5.6. This pack, applied after them, sets those values back, and prices the four
+ * products of the out-of-season test (a built-in pack prices the cookie).
      */
     @SubscribeEvent
     public static void addLatePack(AddPackFindersEvent event) {
