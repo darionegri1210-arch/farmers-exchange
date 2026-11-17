@@ -10,21 +10,30 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Server to client, when the player opens the market: the licenses the player owns among those
- * the market asks for. Only used to draw the locks: the server checks every purchase by itself.
+ * Server to client, when the player opens the market and while it stays open: the licenses the
+ * player owns among those the market asks for, and the money in the bank the market may take.
+ * Only used to draw the locks and the "cannot buy" mark: the server checks every purchase by itself.
  *
- * @param owned stages, as written in the {@code farmsim_core:market_license} data map
+ * @param owned       stages, as written in the {@code farmsim_core:market_license} data map
+ * @param bankBalance units of the selling mod in the player's bank, 0 when the market cannot use it
  */
-public record LicenseSyncPayload(Set<String> owned) implements CustomPacketPayload {
+public record LicenseSyncPayload(Set<String> owned, long bankBalance) implements CustomPacketPayload {
     public static final Type<LicenseSyncPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(FarmSimCore.MOD_ID, "license_sync"));
 
     public static final StreamCodec<FriendlyByteBuf, LicenseSyncPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.collection(HashSet::new)), LicenseSyncPayload::owned,
+            ByteBufCodecs.VAR_LONG, LicenseSyncPayload::bankBalance,
             LicenseSyncPayload::new);
 
     public LicenseSyncPayload {
         owned = Set.copyOf(owned);
+        bankBalance = Math.max(0, bankBalance);
+    }
+
+    /** Licenses only, with no bank. */
+    public LicenseSyncPayload(Set<String> owned) {
+        this(owned, 0);
     }
 
     @Override

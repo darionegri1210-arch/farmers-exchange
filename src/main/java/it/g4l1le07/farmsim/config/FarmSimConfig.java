@@ -18,6 +18,7 @@ public final class FarmSimConfig {
     private static final double DEFAULT_THRESHOLD = 256;
     private static final double DEFAULT_MIN = 0.5;
     private static final double DEFAULT_RECOVERY_PER_DAY = 0.25;
+    private static final boolean DEFAULT_PAY_FROM_BANK = true;
 
     public static final ModConfigSpec SERVER_SPEC;
     private static final ModConfigSpec.IntValue SEASON_CHECK_INTERVAL;
@@ -29,6 +30,7 @@ public final class FarmSimConfig {
     private static final ModConfigSpec.DoubleValue THRESHOLD;
     private static final ModConfigSpec.DoubleValue MIN;
     private static final ModConfigSpec.DoubleValue RECOVERY_PER_DAY;
+    private static final ModConfigSpec.BooleanValue PAY_FROM_BANK;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -82,6 +84,15 @@ public final class FarmSimConfig {
         builder.pop();
         builder.pop();
 
+        builder.comment("The market of Farming for Blockheads: offers paid in coins take any coins worth as much, and give change.")
+                .push("market");
+        PAY_FROM_BANK = builder
+                .comment("When the coins in the payment slot and in the inventory are not enough, the rest comes from",
+                        "the player's bank account of Numismatics. false: coins only.")
+                .translation("farmsim_core.configuration.market.pay_from_bank")
+                .define("pay_from_bank", DEFAULT_PAY_FROM_BANK);
+        builder.pop();
+
         SERVER_SPEC = builder.build();
     }
 
@@ -95,6 +106,10 @@ public final class FarmSimConfig {
     /** For products of the seasons data map without their own multiplier. */
     public static double outOfSeasonMultiplier() {
         return SERVER_SPEC.isLoaded() ? OUT_OF_SEASON.get() : DEFAULT_OUT_OF_SEASON;
+    }
+
+    public static boolean payFromBank() {
+        return SERVER_SPEC.isLoaded() ? PAY_FROM_BANK.get() : DEFAULT_PAY_FROM_BANK;
     }
 
     public static boolean saturationEnabled() {
@@ -137,6 +152,11 @@ public final class FarmSimConfig {
     /** The fallback parameters, with the global floor already applied. */
     public static SaturationParams defaultParams() {
         return new SaturationParams(defaultThreshold(), Math.max(defaultMin(), globalMinMultiplier()), defaultRecoveryPerDay());
+    }
+
+    /** Lets the market take money from the bank, or not, for the running game. The config file is not rewritten. */
+    public static void setPayFromBank(boolean allowed) {
+        PAY_FROM_BANK.set(allowed);
     }
 
     /** Switches saturation on or off for the running game. The config file is not rewritten. */

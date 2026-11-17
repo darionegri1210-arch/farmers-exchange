@@ -14,13 +14,25 @@ public final class SyncedLicenses {
     /** Null until the server says something: a server without the mod never does. */
     @Nullable
     private static volatile Set<String> owned;
+    private static volatile long bankBalance;
 
     private SyncedLicenses() {
     }
 
-    /** Applies a packet from the server: the new set replaces the old one. */
+    /** Applies a packet from the server without a bank: the new set replaces the old one. */
     public static void accept(Set<String> licenses) {
+        accept(licenses, 0);
+    }
+
+    /** Applies a packet from the server: licenses and bank balance replace the old ones. */
+    public static void accept(Set<String> licenses, long bank) {
         owned = Set.copyOf(licenses);
+        bankBalance = Math.max(0, bank);
+    }
+
+    /** The money in the bank the market may take, in units of the selling mod, as the server last said; 0 if unknown. */
+    public static long bankBalance() {
+        return bankBalance;
     }
 
     /** True once this server has said which licenses the player owns. */
@@ -37,5 +49,6 @@ public final class SyncedLicenses {
     /** Forgets everything, when leaving a server. */
     public static void clear() {
         owned = null;
+        bankBalance = 0;
     }
 }

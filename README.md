@@ -20,11 +20,17 @@ vengono dai datapack, la mod non ne contiene.
   colpo. Vale per "vendi uno", "vendi tutto" e auto-vendita (anche con una tramoggia).
 - **Recupero.** Ogni giorno di gioco sparisce una quota del volume venduto (25% di
   default): il prezzo torna verso il pieno.
-- **Tooltip.** Sotto il nome di ogni oggetto vendibile: prezzo attuale al pezzo, "di
-  stagione" o "fuori stagione", calo del mercato. Con Shift: prezzo pieno, quanto rende
-  lo stack in mano, stagioni in cui cresce, giorni per tornare al 95%.
-- **Licenze sul mercato di Farming for Blockheads.** Gli articoli legati a una licenza
-  hanno un lucchetto e non si comprano senza: il blocco è sul server.
+- **Stagione.** Fuori stagione un prodotto vale di più (moltiplicatore della data map o
+  della config), subito, senza `/reload`.
+- **Tooltip.** Sotto il nome di ogni oggetto vendibile una riga: prezzo al pezzo (un
+  numero intero con l'icona della moneta), "di stagione" o "fuori stagione" (o l'età del
+  vino), calo del mercato. Con Shift al massimo tre righe: prezzo pieno e quando il
+  mercato si riprende, quanto rende lo stack in mano, il mercato condiviso.
+- **Mercato di Farming for Blockheads.** Le offerte pagate in monete si pagano a valore:
+  qualunque moneta va bene, il resto torna in monete, e se in tasca non basta paga la
+  banca di Numismatics (si spegne dalla config). Gli articoli legati a una licenza hanno
+  un lucchetto e non si comprano senza. Tutti i controlli sono sul server.
+- **Cassa di Selling Bin.** Sulla freccia una riga sola, "Stored: 452".
 - **Vino che invecchia.** Con [Let's Do] Vinery il prezzo di un vino sale con i suoi anni,
   fino a un tetto deciso dal pack; il tooltip dice l'età, il prezzo del prossimo anno e
   come farlo invecchiare più in fretta.
@@ -178,6 +184,7 @@ gioco: Mods → FarmSim Core → Config.
 | `saturation.recovery_interval_ticks` | 1000 | ogni quanto i mercati recuperano (il recupero di un giorno non cambia) |
 | `saturation.sync_interval_ticks` | 100 | tempo minimo tra due aggiornamenti dei prezzi ai giocatori |
 | `saturation.defaults.threshold` / `min` / `recovery_per_day` | 256 / 0.5 / 0.25 | valori per i prodotti senza voce nella data map |
+| `market.pay_from_bank` | true | nel mercato di FFB, se le monete non bastano paga la banca di Numismatics |
 
 Config del client, `config/farmsim_core-client.toml`: `tooltip.mode` = `ALWAYS` (riga
 sempre, dettagli con Shift) oppure `SHIFT` (tutto solo con Shift).
@@ -233,17 +240,24 @@ Da Java: `it.g4l1le07.farmsim.api.FarmSimAPI` (stessi metodi) e l'evento
 
 ## Agganci ad altre mod
 
-La mod usa due mixin, ognuno su un solo punto:
+La mod usa cinque mixin, ognuno su un solo punto:
 
 - wd's Selling Bin, `SellingBinBlockEntity.sell`: la scrittura del valore incassato,
-  per applicare la saturazione pezzo per pezzo;
+  per applicare stagione e saturazione pezzo per pezzo;
+- wd's Selling Bin, `Currency.getListOfCurrenciesFromValue`: il tooltip della freccia
+  della cassa, una riga sola (solo grafica);
 - Farming for Blockheads, `MarketMenu.isReadyToBuy`: il controllo che sta dietro ogni
-  modo di prendere l'articolo dal cestino, per le licenze.
+  modo di prendere l'articolo dal cestino, per licenze e pagamento a valore;
+- Farming for Blockheads, `MarketMenu.onItemBought`: dove il mercato prende il
+  pagamento, per prenderlo a valore e dare il resto;
+- Farming for Blockheads, `FarmingForBlockheads.getDefaultPaymentComponent`: il testo
+  del prezzo delle offerte (solo grafica).
 
 Prima di applicarli la mod controlla che quel punto sia come se lo aspetta. Se una
-versione nuova di quelle mod lo cambia, il mixin resta fuori e il gioco parte: errore
-chiaro nel log e avviso in `/farmsim market`. Nel frattempo gli oggetti si vendono al
-prezzo base, e gli articoli con licenza si comprano anche senza.
+versione nuova di quelle mod lo cambia, il mixin resta fuori e il gioco parte: errore o
+avviso chiaro nel log. Nel frattempo gli oggetti si vendono al prezzo base, gli articoli
+con licenza si comprano anche senza, le offerte in monete tornano alla regola di FFB
+(le monete esatte nel riquadro del pagamento) e i testi tornano quelli originali.
 
 La riga di prezzo che Selling Bin mette nei tooltip viene tolta (mostrava il prezzo senza
 saturazione); al suo posto c'è quella di FarmSim Core.

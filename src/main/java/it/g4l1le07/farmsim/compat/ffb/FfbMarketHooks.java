@@ -21,24 +21,68 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class FfbMarketHooks {
     private static volatile boolean failureLogged;
+    private static volatile boolean chargeFailureLogged;
 
     private FfbMarketHooks() {
     }
 
     /**
      * Called by the market mixin from {@code MarketMenu.isReadyToBuy()}: false when the player
-     * lacks the license the selected offer asks for.
+     * lacks the license the selected offer asks for; for an offer paid in coins, whether the money
+     * at hand pays its value; otherwise what the market says.
+     *
+     * @param marketSays the answer of the market itself
      */
-    public static boolean mayBuySelected(MarketMenu menu, Player player) {
+    public static boolean readyToBuy(MarketMenu menu, Player player, boolean marketSays) {
         try {
-            return missingLicense(player, menu.getSelectedRecipe()) == null;
+            if (missingLicense(player, menu.getSelectedRecipe()) != null) {
+                return false;
+            }
+            long price = MarketPayment.price(menu);
+            return price < 0 ? marketSays : MarketPayment.canPay(menu, player, price);
         } catch (RuntimeException | LinkageError e) {
-            // Better a market that refuses a purchase than one that hands out locked items.
+            // Better a market that refuses a purchase than one that hands out locked or unpaid items.
             if (!failureLogged) {
                 failureLogged = true;
-                FarmSimCore.LOGGER.error("License check on the Farming for Blockheads market failed: purchases are refused", e);
+                FarmSimCore.LOGGER.error("Purchase check on the Farming for Blockheads market failed: purchases are refused", e);
             }
             return false;
+        }
+    }
+
+    /**
+     * Called by the payment mixin from {@code MarketMenu.onItemBought()}: for an offer paid in
+     * coins, takes its value from the player (server side) and refills the basket. True when the
+     * market must not take the coins of the offer itself.
+     */
+    public static boolean chargeSelected(MarketMenu menu, Player player) {
+        long price;
+        try {
+            price = MarketPayment.price(menu);
+        } catch (RuntimeException | LinkageError e) {
+            logChargeFailure(e);
+            return false;
+        }
+        if (price < 0) {
+            return false;
+        }
+        try {
+            if (!player.level().isClientSide()) {
+                MarketPayment.charge(menu, player, price);
+            }
+            menu.slotsChanged(menu.getSlot(MarketPayment.PAYMENT_SLOT).container);
+        } catch (RuntimeException | LinkageError e) {
+            // The item is already out of the basket: letting the market take its coins too could
+            // take them twice.
+            logChargeFailure(e);
+        }
+        return true;
+    }
+
+    private static void logChargeFailure(Throwable e) {
+        if (!chargeFailureLogged) {
+            chargeFailureLogged = true;
+            FarmSimCore.LOGGER.error("Payment by value on the Farming for Blockheads market failed", e);
         }
     }
 

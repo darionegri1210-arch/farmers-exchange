@@ -81,7 +81,7 @@ public final class FarmSimCore {
         registrar.playToClient(
                 LicenseSyncPayload.TYPE,
                 LicenseSyncPayload.STREAM_CODEC,
-                (payload, context) -> SyncedLicenses.accept(payload.owned()));
+                (payload, context) -> SyncedLicenses.accept(payload.owned(), payload.bankBalance()));
     }
 
     private static void onConfigChanged(ModConfigEvent event) {

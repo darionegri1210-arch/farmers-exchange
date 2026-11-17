@@ -43,12 +43,19 @@ public final class FarmSimMixinPlugin implements IMixinConfigPlugin {
                     "sell", "(Z)V",
                     "com/wdiscute/sellingbin/bin/SellingBinBlockEntity", "storedValue", "I",
                     "farmsim$applySaturation"),
+            "ffb.MarketMenuPaymentMixin", new ReturnValueHook(
+                    HookStatus.FFB_PAYMENT_CHARGE,
+                    "onItemBought", "()V",
+                    List.of(Member.field("player", "Lnet/minecraft/world/entity/player/Player;"),
+                            Member.method("getSelectedRecipe", "()Lnet/minecraft/world/item/crafting/RecipeHolder;"),
+                            Member.method("slotsChanged", "(Lnet/minecraft/world/Container;)V")),
+                    "farmsim$chargeByValue"),
             "ffb.MarketMenuMixin", new ReturnValueHook(
                     HookStatus.FFB_MARKET_LICENSE,
                     "isReadyToBuy", "()Z",
                     List.of(Member.field("player", "Lnet/minecraft/world/entity/player/Player;"),
                             Member.method("getSelectedRecipe", "()Lnet/minecraft/world/item/crafting/RecipeHolder;")),
-                    "farmsim$requireLicense"));
+                    "farmsim$readyToBuy"));
 
     private String mixinPackage = "";
 

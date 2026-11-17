@@ -16,6 +16,8 @@ public final class HookStatus {
     public static final String FFB_PAYMENT_TEXT = "farmingforblockheads.payment_text";
     /** The one-line "Stored" tooltip of the Selling Bin. Only a display. */
     public static final String SELLING_BIN_STORED = "selling_bin.stored_tooltip";
+    /** The market of Farming for Blockheads takes offers paid in coins by value (onItemBought). */
+    public static final String FFB_PAYMENT_CHARGE = "farmingforblockheads.payment_charge";
 
     public enum State {
         /** The target mod is not installed, or its class was never looked at. */

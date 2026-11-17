@@ -7,6 +7,7 @@
   "mixins": [
     "ffb.FarmingForBlockheadsMixin",
     "ffb.MarketMenuMixin",
+    "ffb.MarketMenuPaymentMixin",
     "sellingbin.CurrencyMixin",
     "sellingbin.SellingBinBlockEntityMixin"
   ],

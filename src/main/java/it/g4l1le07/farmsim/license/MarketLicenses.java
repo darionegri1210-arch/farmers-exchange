@@ -61,10 +61,10 @@ public final class MarketLicenses {
     }
 
     /** Tells the player's client which licenses it owns, so that it can draw the locks. */
-    public static void sendOwned(ServerPlayer player, Set<String> owned) {
+    public static void sendOwned(ServerPlayer player, Set<String> owned, long bankBalance) {
         // A client without the mod has no channel: it just sees no locks.
         if (player.connection.hasChannel(LicenseSyncPayload.TYPE)) {
-            PacketDistributor.sendToPlayer(player, new LicenseSyncPayload(owned));
+            PacketDistributor.sendToPlayer(player, new LicenseSyncPayload(owned, bankBalance));
         }
     }
 }

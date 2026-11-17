@@ -80,6 +80,8 @@
   "farmsim_core.configuration.saturation.defaults.threshold": "Default threshold (pieces)",
   "farmsim_core.configuration.saturation.defaults.min": "Default lowest multiplier",
   "farmsim_core.configuration.saturation.defaults.recovery_per_day": "Default recovery per day",
+  "farmsim_core.configuration.market": "Market",
+  "farmsim_core.configuration.market.pay_from_bank": "Pay from the bank",
   "farmsim_core.configuration.tooltip": "Tooltips",
   "farmsim_core.configuration.tooltip.mode": "Price in item tooltips",
   "farmsim_core.bin.stored": "Stored: %s"

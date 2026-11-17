@@ -34,7 +34,8 @@ final class HookInspector {
     }
 
     /**
-     * A hook that changes what a method returns.
+     * A hook whose handler is called from inside the method: a return value modifier, or an
+     * inject at the head that may cancel the method.
      *
      * @param id          key in {@link HookStatus}
      * @param method      name of the method

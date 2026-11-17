@@ -2,6 +2,7 @@ package it.g4l1le07.farmsim.compat.ffb;
 
 import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.bootstrap.HookStatus;
+import it.g4l1le07.farmsim.compat.numismatics.NumismaticsBank;
 import it.g4l1le07.farmsim.data.FarmSimDataMaps;
 import it.g4l1le07.farmsim.data.MarketLicense;
 import it.g4l1le07.farmsim.license.MarketLicenses;
@@ -31,7 +32,8 @@ public final class FfbCompat {
     private static final int RESYNC_TICKS = 20;
 
     /** What each open market was last told, server thread only. Closed menus drop out by themselves. */
-    private static final Map<AbstractContainerMenu, Set<String>> SENT = new WeakHashMap<>();
+    private static final Map<AbstractContainerMenu, Sent> SENT = new WeakHashMap<>();
+    private static boolean chargeProblemLogged;
     private static boolean hookProblemLogged;
     private static boolean textProblemLogged;
 
@@ -43,19 +45,25 @@ public final class FfbCompat {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, FfbCompat::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, event -> checkLicenseHook());
         NeoForge.EVENT_BUS.addListener(DataMapsUpdatedEvent.class, FfbCompat::onDataMapsUpdated);
-        FarmSimCore.LOGGER.info("Farming for Blockheads found: market offers can require a license");
+        MarketPayment.setBank(NumismaticsBank.create());
+        FarmSimCore.LOGGER.info("Farming for Blockheads found: market offers can require a license and are paid by value");
+    }
+
+    /** Licenses and bank balance last sent to an open market. */
+    private record Sent(Set<String> owned, long bankBalance) {
     }
 
     /** The client draws the locks from what the server says when the market opens. */
     private static void onContainerOpen(PlayerContainerEvent.Open event) {
         if (event.getContainer() instanceof MarketMenu menu && event.getEntity() instanceof ServerPlayer player) {
-            send(player, menu, MarketLicenses.ownedStages(player));
+            send(player, menu, now(player));
         }
     }
 
     /**
-     * A license can come or go while the market is open (a quest reward, a command): the locks
-     * follow within a second. Only players with the market open are looked at.
+     * A license can come or go while the market is open (a quest reward, a command), and so can
+     * money in the bank: the client knows within a second. Only players with the market open are
+     * looked at.
      */
     private static void onServerTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % RESYNC_TICKS != 0) {
@@ -63,17 +71,21 @@ public final class FfbCompat {
         }
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             if (player.containerMenu instanceof MarketMenu menu) {
-                Set<String> owned = MarketLicenses.ownedStages(player);
-                if (!owned.equals(SENT.get(menu))) {
-                    send(player, menu, owned);
+                Sent now = now(player);
+                if (!now.equals(SENT.get(menu))) {
+                    send(player, menu, now);
                 }
             }
         }
     }
 
-    private static void send(ServerPlayer player, MarketMenu menu, Set<String> owned) {
-        MarketLicenses.sendOwned(player, owned);
-        SENT.put(menu, owned);
+    private static Sent now(ServerPlayer player) {
+        return new Sent(MarketLicenses.ownedStages(player), MarketPayment.bankBalanceForClient(player));
+    }
+
+    private static void send(ServerPlayer player, MarketMenu menu, Sent now) {
+        MarketLicenses.sendOwned(player, now.owned(), now.bankBalance());
+        SENT.put(menu, now);
     }
 
     private static void onDataMapsUpdated(DataMapsUpdatedEvent event) {
@@ -108,6 +120,12 @@ public final class FfbCompat {
         if (!text.usable() && !textProblemLogged) {
             textProblemLogged = true;
             FarmSimCore.LOGGER.warn("Market offers keep the price text of Farming for Blockheads ({}: {})", mainClass, text);
+        }
+        HookStatus.State charge = HookStatus.get(HookStatus.FFB_PAYMENT_CHARGE);
+        if (!charge.usable() && !chargeProblemLogged) {
+            chargeProblemLogged = true;
+            FarmSimCore.LOGGER.warn("Market offers paid in coins keep the rule of Farming for Blockheads: the exact coins"
+                    + " in the payment slot ({}: {})", menuClass, charge);
         }
     }
 }

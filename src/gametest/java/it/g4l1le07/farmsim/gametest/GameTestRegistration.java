@@ -40,6 +40,9 @@ public final class GameTestRegistration {
         }
         if (ModList.get().isLoaded("farmingforblockheads")) {
             event.register(MarketLicenseGameTests.class);
+            if (ModList.get().isLoaded("selling_bin")) {
+                event.register(MarketPaymentGameTests.class);
+            }
         }
         if (ModList.get().isLoaded("vinery") && ModList.get().isLoaded("selling_bin")) {
             event.register(WineAgingGameTests.class);

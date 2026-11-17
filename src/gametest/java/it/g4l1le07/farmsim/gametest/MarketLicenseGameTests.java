@@ -182,6 +182,8 @@ public final class MarketLicenseGameTests {
 
         // the market's own rule still holds: a license does not make up for the price
         player.addTag(COMPANY);
+        // selecting an offer put the emeralds of the previous one back in the inventory
+        player.getInventory().clearContent();
         menu.getSlot(PAYMENT).set(new ItemStack(Items.EMERALD, 1));
         helper.assertTrue(!menu.isReadyToBuy(), "1 emerald for a price of 2");
         helper.succeed();
@@ -195,16 +197,17 @@ public final class MarketLicenseGameTests {
         Set<String> owned = MarketLicenses.ownedStages(player);
         helper.assertTrue(owned.equals(Set.of(FARMER)), "only the licenses the market asks for: " + owned);
 
-        LicenseSyncPayload decoded = roundTrip(new LicenseSyncPayload(owned));
-        helper.assertTrue(decoded.owned().equals(owned), "after the network: " + decoded);
+        LicenseSyncPayload decoded = roundTrip(new LicenseSyncPayload(owned, 4200));
+        helper.assertTrue(decoded.owned().equals(owned) && decoded.bankBalance() == 4200, "after the network: " + decoded);
         try {
             SyncedLicenses.clear();
             helper.assertTrue(!SyncedLicenses.known(), "nothing known before the server speaks");
-            SyncedLicenses.accept(decoded.owned());
+            SyncedLicenses.accept(decoded.owned(), decoded.bankBalance());
             helper.assertTrue(SyncedLicenses.known(), "known once the server spoke");
+            helper.assertTrue(SyncedLicenses.bankBalance() == 4200, "bank: " + SyncedLicenses.bankBalance());
             helper.assertTrue(SyncedLicenses.owns(FARMER) && !SyncedLicenses.owns(COMPANY), "what the client knows");
             SyncedLicenses.accept(roundTrip(new LicenseSyncPayload(Set.of())).owned());
-            helper.assertTrue(!SyncedLicenses.owns(FARMER), "a new packet replaces the old one");
+            helper.assertTrue(!SyncedLicenses.owns(FARMER) && SyncedLicenses.bankBalance() == 0, "a new packet replaces the old one");
         } finally {
             SyncedLicenses.clear();
         }
