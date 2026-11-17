@@ -1,191 +1,43 @@
-# Righe da aggiungere al pack (KubeJS)
+# Cosa deve fare il pack (KubeJS)
 
-La mod non contiene prezzi né fasce: li prende dal pack. Perché ogni coltura abbia la
-saturazione della sua fascia, KubeJS deve generare la data map `farmsim_core:saturation`
-dalla tabella delle colture, come fa già per i prezzi di Selling Bin.
+La mod non contiene prezzi, fasce né licenze: li prende dal pack, che li genera con KubeJS
+dalle sue tabelle. Qui c'è quello che il pack deve scrivere, file per file. I nomi sono
+quelli del pack al 17 nov 2026 (`kubejs/server_scripts/fs_table.js`, `fs_market.js`,
+`fs_licenses.js`, `fs_shop.js`, `fs_season.js`; `kubejs/startup_scripts/fs_blocks.js`).
 
-Senza queste righe la mod funziona lo stesso: usa per tutto i valori di riserva della
-config (`threshold` 256, `min` 0,5, `recovery_per_day` 0,25).
+Senza queste righe la mod funziona lo stesso: usa i valori di riserva della config del server
+(saturazione 256 / 0,5 / 0,25, fuori stagione ×1,5) e non mette lucchetti.
 
-Sono due modifiche, in due file del pack. Le ho provate in concept-dev l'11 nov 2026
-dentro uno script temporaneo (stesso codice, nomi diversi).
+| Sezione | Cosa | Stato nel pack |
+|---|---|---|
+| 1 | Saturazione, stagioni, licenze del mercato, età del vino | fatto |
+| 2 | Prezzi fissi in Selling Bin, moltiplicatore fuori stagione | da fare |
+| 3 | Nome dei mercati condivisi (`group_name`) | da fare |
+| 4 | Mercato di FFB pagato a valore | niente da cambiare; `/exchange` si può togliere dopo la sezione 5 |
+| 5 | Licenze come articoli del mercato | da fare (oggetti, data map, offerte, quest) |
+| 6 | Tè e caffè senza prezzo | da decidere |
 
-## 1. `kubejs/server_scripts/fs_tabella.js`
+## 1. Già nel pack
 
-In `FS_FASCE` ogni fascia riceve i suoi parametri di saturazione:
+Le quattro data map che la mod legge, generate in `ServerEvents.generateData('last', ...)`:
 
-```js
-// Prezzi da contratti/PREZZI-PROPOSTA.md, sezione 2 (¤ per pezzo).
-// saturazione: parametri del mercato per FarmSim Core (docs/PIANO.md della mod, cap. 9).
-//   threshold        pezzi venduti a cui il prezzo ha perso meta' del calo massimo
-//   min              moltiplicatore minimo (0,5 = mai sotto meta' prezzo)
-//   recovery_per_day quota di volume che sparisce ogni giorno di gioco
-const FS_FASCE = {
-  base: { nome: 'Base', prezzo: 0.25, saturazione: { threshold: 384, min: 0.5, recovery_per_day: 0.25 } },
-  ortaggi: { nome: 'Ortaggi', prezzo: 0.5, saturazione: { threshold: 256, min: 0.5, recovery_per_day: 0.25 } },
-  frutta: { nome: 'Frutta', prezzo: 1, saturazione: { threshold: 192, min: 0.5, recovery_per_day: 0.25 } },
-  premium: { nome: 'Premium', prezzo: 4, saturazione: { threshold: 128, min: 0.5, recovery_per_day: 0.25 } }
-}
-```
+| Data map | Funzione | File |
+|---|---|---|
+| `farmsim_core:saturation` | `fsGeneraSaturazione()`: i parametri della fascia (`FS_FASCE[...].saturazione`) per ogni prodotto, `group` per i prodotti con lo stesso nome | `fs_market.js` |
+| `farmsim_core:seasons` | `fsGeneraStagioniProdotti()`: le stagioni della tabella | `fs_market.js` |
+| `farmsim_core:aging` | `fsGeneraEtaVini()`: i moltiplicatori del vino per anno, da `FS_VINI.prezzi` | `fs_market.js` |
+| `farmsim_core:market_license` | `fsGeneraLicenzeMercato()`: lo stage di ogni articolo di `FS_ARTICOLI_LICENZA` | `fs_licenses.js` |
 
-## 2. `kubejs/server_scripts/fs_mercato.js`
+Note che valgono ancora:
+- Le data map arrivano anche ai giocatori (servono ai tooltip e ai lucchetti). I volumi
+  venduti non stanno nelle data map ma nel salvataggio del mondo: un `/reload` non li tocca.
+- Il processore `wine_age_processor` di Selling Bin non va usato (va in errore con Vinery 1.5.6).
+- Una licenza del mercato segue l'oggetto: se lo stesso oggetto fosse in vendita anche in
+  un'altra scheda, avrebbe il lucchetto anche lì.
+- Lo stage di una licenza è un tag del giocatore: va bene quello dato da FTB Quests tramite
+  KubeJS, e per le prove anche `/tag <giocatore> add license_farmer`.
 
-In fondo al file:
-
-```js
-// Saturazione del mercato (mod FarmSim Core): una voce per prodotto, con i parametri
-// della sua fascia. I prodotti con lo stesso nome (pomodori, cipolle e mais esistono in
-// due mod) dividono un solo mercato: altrimenti basterebbe alternarli.
-function fsGeneraSaturazione() {
-  let quanti = {}
-  FS_TABELLA.forEach(riga => { quanti[riga.nome] = (quanti[riga.nome] || 0) + 1 })
-  let mappa = { values: {} }
-  FS_TABELLA.forEach(riga => {
-    let s = FS_FASCE[riga.fascia].saturazione
-    let voce = { threshold: s.threshold, min: s.min, recovery_per_day: s.recovery_per_day }
-    if (quanti[riga.nome] > 1) voce.group = riga.nome.toLowerCase().replace(/[^a-z0-9]+/g, '_')
-    mappa.values[riga.prodotto] = voce
-  })
-  return mappa
-}
-
-// Stagioni dei prodotti (mod FarmSim Core): il tooltip e /farmsim market dicono se un
-// prodotto e' di stagione o fuori stagione. Le stagioni sono quelle della tabella.
-function fsGeneraStagioniProdotti() {
-  let mappa = { values: {} }
-  FS_TABELLA.forEach(riga => {
-    mappa.values[riga.prodotto] = { seasons: riga.stagioni.map(s => s.toLowerCase()) }
-  })
-  return mappa
-}
-
-ServerEvents.generateData('last', event => {
-  let mappa = fsGeneraSaturazione()
-  event.text('farmsim_core:data_maps/item/saturation.json', JSON.stringify(mappa, null, 2))
-  let stagioni = fsGeneraStagioniProdotti()
-  event.text('farmsim_core:data_maps/item/seasons.json', JSON.stringify(stagioni, null, 2))
-  console.info(`[FS] FarmSim Core: saturazione e stagioni per ${Object.keys(mappa.values).length} prodotti`)
-})
-```
-
-Note:
-- I file generati sono `data/farmsim_core/data_maps/item/saturation.json` e `seasons.json`.
-  Si rigenerano a ogni `/reload`, quindi anche a ogni cambio di stagione; la mod se ne
-  accorge e rilegge i parametri. I volumi venduti non si toccano: stanno nel salvataggio
-  del mondo. Entrambe le data map arrivano anche ai giocatori (servono ai tooltip).
-- Senza `seasons.json` il tooltip mostra prezzo e mercato ma non "di stagione / fuori stagione".
-- I gruppi che nascono dalla tabella di oggi: `pomodori`, `cipolle`, `mais`.
-- Un parametro diverso per una sola coltura: aggiungi alla riga della tabella un campo
-  (per esempio `saturazione: { threshold: 64 }`) e usalo nella funzione al posto di
-  quello della fascia. Per ora non serve.
-
-## 3. Licenze nel mercato di Farming for Blockheads (fase 4)
-
-Gli articoli di `FS_ARTICOLI_LICENZA` entrano nel mercato di FFB, in una scheda "Con
-licenza". Tutti li vedono; chi non ha lo stage vede il lucchetto e non può prendere
-l'articolo dal cestino (il blocco è sul server). Prezzi e licenze restano dove sono oggi,
-in `fs_licenze.js`: il mercato e la data map si generano da lì.
-
-### 3a. `kubejs/server_scripts/fs_licenze.js`, in fondo al file
-
-```js
-// Licenze nel mercato di Farming for Blockheads (mod FarmSim Core): la data map dice quale
-// stage serve per ogni articolo. Il lucchetto e il blocco dell'acquisto li mette la mod.
-function fsGeneraLicenzeMercato() {
-  let mappa = { values: {} }
-  FS_ARTICOLI_LICENZA.forEach(a => {
-    let licenza = FS_LICENZE[a.licenza]
-    mappa.values[a.item] = { stage: licenza.stage, name: licenza.nome }
-  })
-  return mappa
-}
-
-ServerEvents.generateData('last', event => {
-  let mappa = fsGeneraLicenzeMercato()
-  event.text('farmsim_core:data_maps/item/market_license.json', JSON.stringify(mappa, null, 2))
-  console.info(`[FS] FarmSim Core: ${Object.keys(mappa.values).length} articoli con licenza nel mercato`)
-})
-```
-
-### 3b. `kubejs/server_scripts/fs_negozio.js`, tre aggiunte
-
-In `FS_NEGOZIO.presetPrezzo` il preset delle licenze:
-
-```js
-  presetPrezzo: { semi: 8, alberelli: 64, concime: 16, serra: 16, animali: 64, licenze: 64 }
-```
-
-In `fsArticoliNegozio()`, subito prima di `return articoli`:
-
-```js
-  // Articoli con licenza (fs_licenze.js): il lucchetto lo mette FarmSim Core
-  FS_ARTICOLI_LICENZA.forEach(a => aggiungi({
-    preset: 'licenze', categoria: `${FS_NEGOZIO.namespace}:licenze`, item: a.item,
-    quantita: a.quantita, prezzo: a.prezzo
-  }))
-```
-
-In `ServerEvents.generateData('after_mods', ...)`, dopo la scheda "Animali":
-
-```js
-  let licenze = { tooltip: { text: 'Con licenza' }, icon: { id: 'minecraft:paper' }, sortIndex: 40 }
-  event.text(`${ns}:market_categories/licenze.json`, JSON.stringify(licenze, null, 2))
-```
-
-Note:
-- Il file generato è `data/farmsim_core/data_maps/item/market_license.json`, una voce per
-  oggetto (`"bountifulfares:lemon_sapling": { "stage": "license_farmer", "name":
-  { "translate": "farmingsim.license.farmer" } }`). La licenza segue l'oggetto: se lo stesso oggetto fosse in vendita
-  anche in un'altra scheda, avrebbe il lucchetto anche lì.
-- Lo stage è un tag del giocatore: va bene quello dato da FTB Quests tramite KubeJS, e
-  per le prove anche `/tag <giocatore> add license_farmer`.
-- Il prezzo nel mercato è quello di `FS_ARTICOLI_LICENZA`, pagato con un solo tipo di
-  moneta come gli altri articoli (`fsPagamento`): 128 ¤ = 2 cog, 64 ¤ = 1 cog, 8 ¤ = 1
-  bevel, 16 ¤ = 1 sprocket, 256 ¤ = 4 cog.
-- Nel mercato di FFB un clic su un'offerta mette nel riquadro del pagamento una moneta
-  sola; per un prezzo di 2 o più monete serve Shift+clic (o metterle a mano). È il
-  comportamento normale di FFB, uguale per tutti gli articoli.
-- `/negozio` continua a funzionare come prima. Se gli articoli si comprano solo al
-  mercato, `/negozio compra` si può togliere; `/negozio cambia` serve ancora alle quest.
-
-## 4. Età del vino (15 nov 2026)
-
-La data map `farmsim_core:aging` per i vini di Vinery. Nel pack è già fatto.
-
-### 4a. `kubejs/server_scripts/fs_tabella.js`, in `FS_VINI`
-
-```js
-const FS_VINI = {
-  eta: [1.5, 2.5, 2.75, 3.0, 3.25, 3.5],   // multipli del costo per anno, l'ultimo e' il tetto
-  tipi: [ ... ]
-}
-```
-
-e nel prezzo del vino giovane (`fs_mercato.js`, `fsPrezziCassa`) `costo * FS_VINI.eta[0]`
-al posto di `costo * 1.5`.
-
-### 4b. `kubejs/server_scripts/fs_mercato.js`, accanto alla saturazione
-
-```js
-function fsGeneraEtaVini() {
-  let mappa = { values: {} }
-  let moltiplicatori = FS_VINI.eta.map(m => m / FS_VINI.eta[0])
-  FS_VINI.tipi.forEach(v => {
-    mappa.values[v.prodotto] = { source: 'vinery', multipliers: moltiplicatori }
-  })
-  return mappa
-}
-```
-
-e in `ServerEvents.generateData('last', ...)`:
-
-```js
-event.text('farmsim_core:data_maps/item/aging.json', JSON.stringify(fsGeneraEtaVini(), null, 2))
-```
-
-Il processore `wine_age_processor` di Selling Bin non va usato (va in errore con Vinery 1.5.6).
-
-## 5. Prezzo fuori stagione senza `/reload` (17 nov 2026)
+## 2. Prezzo fuori stagione senza `/reload` (17 nov 2026)
 
 Da qui la stagione la applica la mod, nel momento in cui il prezzo serve: vendita alla
 cassa, tooltip, `/farmsim market`, API. Il pack non deve più rigenerare i prezzi di Selling
@@ -194,7 +46,7 @@ Bin a ogni cambio di stagione.
 Il conto della mod: prezzo di Selling Bin × moltiplicatore fuori stagione, arrotondato
 all'unità; poi età (vino) e saturazione. Di stagione il moltiplicatore è 1.
 
-### 5a. `kubejs/server_scripts/fs_market.js`, prezzi fissi
+### 2a. `kubejs/server_scripts/fs_market.js`, prezzi fissi
 
 In `fsGeneraMercato` il valore di ogni coltura è sempre quello di stagione:
 
@@ -204,7 +56,7 @@ In `fsGeneraMercato` il valore di ogni coltura è sempre quello di stagione:
   })
 ```
 
-### 5b. `kubejs/server_scripts/fs_market.js`, il moltiplicatore nella data map delle stagioni
+### 2b. `kubejs/server_scripts/fs_market.js`, il moltiplicatore nella data map delle stagioni
 
 **Regola:** per ogni prodotto `out_of_season_multiplier` = prezzo fuori stagione / prezzo di
 stagione. Così tooltip e cassa danno esattamente i prezzi interi del pack.
@@ -248,6 +100,167 @@ Note:
   stagionali senza `/reload`" qui sotto) si può togliere.
 - Da uno script: `FarmSim.getSeasonMultiplier('minecraft:wheat')` dice il moltiplicatore di
   adesso; `FarmSim.getBasePrice(...)` lo comprende già.
+
+## 3. Nome dei mercati condivisi (17 nov 2026)
+
+Prodotti con lo stesso `group` dividono un mercato. Il tooltip (con Shift) e `/farmsim market`
+lo chiamano con il campo `group_name` della data map `saturation`; senza, con la chiave
+`farmsim_core.market_group.<group>` o l'id del gruppo scritto per esteso ("Red wine" da
+`red_wine`). Basta il nome su una voce del gruppo.
+
+In `fs_market.js`, `fsGeneraSaturazione()`, dove si mette `group`:
+
+```js
+    if (quanti[riga.nome] > 1) {
+      voce.group = riga.nome.toLowerCase().replace(/[^a-z0-9]+/g, '_')
+      voce.group_name = riga.nome
+    }
+```
+
+I prodotti della cassa fuori tabella hanno nomi diversi nello stesso gruppo ("Goat Cheese
+Wheel", "Sheep Cheese Wheel"): il nome del gruppo va scritto a parte. In `fs_table.js`:
+
+```js
+// Nomi dei mercati condivisi della cassa (mod FarmSim Core, campo group_name)
+const FS_NOMI_GRUPPI = {
+  wool: 'Wool', red_wine: 'Red Wine', white_wine: 'White Wine',
+  cheese: 'Cheese Wheels', cheese_slice: 'Cheese Slices', grape_juice: 'Grape Juice'
+}
+```
+
+e in `fsGeneraSaturazione()`, per i prodotti della cassa:
+
+```js
+    if (v.gruppo) {
+      voce.group = v.gruppo
+      if (FS_NOMI_GRUPPI[v.gruppo]) voce.group_name = FS_NOMI_GRUPPI[v.gruppo]
+    }
+```
+
+Note:
+- Se due voci dello stesso gruppo hanno nomi diversi, la mod tiene quello della voce con
+  l'id più basso e lo scrive nel log (WARN "Saturation group 'cheese': ... the group keeps
+  ..."): è il segnale che un nome va sistemato.
+- Un gruppo senza nome in `FS_NOMI_GRUPPI` si chiama con il suo id scritto per esteso
+  ("Grape juice").
+- `group_name` può essere anche un componente di testo (`{ translate: '...' }`).
+
+## 4. Mercato di Farming for Blockheads pagato a valore (17 nov 2026)
+
+Non serve cambiare niente: le offerte di `fs_shop.js` restano `payment: { ingredient: { item:
+'numismatics:spur' }, count: N }` (`fsPagamento`). La mod:
+- legge il valore di un'offerta come `count` × valore della moneta, dalla data map
+  `selling_bin_currencies` che `fs_market.js` genera già da `FS_MONETE` (100 = 1 spur);
+- mostra il prezzo come valore nel formato dei tooltip ("512" con l'icona dello spur), nel
+  mercato, nel tooltip dell'offerta e in JEI;
+- accetta qualunque moneta per quel valore: prima il riquadro del pagamento, poi la tasca
+  dalla moneta più piccola, poi la banca di Numismatics. Il resto torna in monete grandi;
+- tutto sul server, nello stesso clic: niente duplicazioni (provato in GameTest con ogni modo
+  di prendere dal cestino).
+
+Note:
+- La banca si spegne dalla config del server: `market.pay_from_bank = false` in
+  `config/farmsim_core-server.toml` (o nella copia in `serverconfig/` del mondo).
+- Le offerte pagate con qualcosa che non è una moneta restano come le fa FFB (le cose esatte
+  nel riquadro del pagamento).
+- Il commento in testa a `fs_licenses.js` ("quelle nel conto in banca di Numismatics NON
+  contano") vale solo per `/exchange` e per le quest, non più per il mercato.
+- `/exchange` serve oggi alle quest delle licenze, che vogliono un solo tipo di moneta.
+  Quando le licenze passano al mercato (sezione 5) si può togliere (`PIANO-USCITA.md`, punto 4).
+
+## 5. Licenze come articoli del mercato (17 nov 2026)
+
+Ogni licenza diventa un oggetto del pack con la sua icona, in vendita nel mercato. Comprato,
+dà lo stage subito e sparisce; arrivato in un altro modo (premio di una quest), si attiva con
+il tasto destro. Chi ha già la licenza vede l'offerta con il lucchetto e "Already owned"; chi
+non ha quella prima vede "Requires the license: …". Lo stage passa da `Stages.add` di KubeJS:
+scattano gli eventi degli stage e FTB Quests se ne accorge.
+
+### 5a. `kubejs/startup_scripts/fs_blocks.js`, i tre oggetti
+
+```js
+StartupEvents.registry('item', event => {
+  ;['farmer', 'mechanized', 'enterprise'].forEach(nome => {
+    event.create(`farmingsim:license_${nome}`)
+      .texture(`farmingsim:item/license_${nome}`)
+      .maxStackSize(1)
+  })
+})
+```
+
+Nomi in `kubejs/assets/farmingsim/lang/en_us.json` (`"item.farmingsim.license_farmer":
+"Farmer License"`, ...), icone 16×16 in `kubejs/assets/farmingsim/textures/item/`. Gli oggetti
+nuovi richiedono il riavvio del gioco, non basta `/reload`.
+
+### 5b. `kubejs/server_scripts/fs_licenses.js`, oggetto, prezzo, licenza richiesta
+
+In `FS_LICENZE` (i prezzi sono quelli delle quest di oggi, 6 crown, 20 crown, 10 sun: da
+confermare):
+
+```js
+const FS_LICENZE = {
+  farmer: { stage: 'license_farmer', nome: 'farmingsim.license.farmer', item: 'farmingsim:license_farmer', prezzo: 3072 },
+  mechanized: { stage: 'license_mechanized', nome: 'farmingsim.license.mechanized', item: 'farmingsim:license_mechanized', prezzo: 10240, richiede: 'farmer' },
+  enterprise: { stage: 'license_enterprise', nome: 'farmingsim.license.enterprise', item: 'farmingsim:license_enterprise', prezzo: 40960, richiede: 'mechanized' }
+}
+```
+
+In fondo al file, accanto a `fsGeneraLicenzeMercato()`:
+
+```js
+// Licenze come oggetti (mod FarmSim Core, data map farmsim_core:license_grant): quale stage
+// da' l'oggetto e quale serve prima.
+function fsGeneraLicenzeOggetto() {
+  let mappa = { values: {} }
+  Object.keys(FS_LICENZE).forEach(k => {
+    let l = FS_LICENZE[k]
+    let voce = { stage: l.stage }
+    if (l.richiede) voce.requires = FS_LICENZE[l.richiede].stage
+    mappa.values[l.item] = voce
+  })
+  return mappa
+}
+```
+
+e nel `ServerEvents.generateData('last', ...)` che c'è già:
+
+```js
+  event.text('farmsim_core:data_maps/item/license_grant.json', JSON.stringify(fsGeneraLicenzeOggetto(), null, 2))
+```
+
+### 5c. `kubejs/server_scripts/fs_shop.js`, le offerte
+
+In `fsArticoliNegozio()`, accanto agli articoli con licenza:
+
+```js
+  // Le licenze stesse (fs_licenses.js): lucchetto "Already owned" e prerequisiti li mette FarmSim Core
+  Object.keys(FS_LICENZE).forEach(k => aggiungi({
+    preset: 'licensed', categoria: `${FS_NEGOZIO.namespace}:licensed`, item: FS_LICENZE[k].item,
+    quantita: 1, prezzo: FS_LICENZE[k].prezzo
+  }))
+```
+
+### 5d. FTB Quests
+
+Le quest delle licenze (capitolo "Licenses") possono:
+- sparire: le licenze si comprano al mercato;
+- oppure dare l'oggetto della licenza come premio al posto dello stage (si attiva con il
+  tasto destro).
+
+Un premio "stage" continua a funzionare come prima. Le quest che controllano uno stage se ne
+accorgono anche quando la licenza arriva dal mercato.
+
+## 6. Tè e caffè senza prezzo
+
+Il bug (b) del 16 nov è un dato del pack: queste bevande non sono in `fs_table.js`, quindi
+Selling Bin non dà loro un valore. Il pack prezza solo foglie e tè essiccati. Da aggiungere a
+`FS_LAVORATI` se devono vendersi (id verificati nei jar di concept-dev):
+- Let's Do HerbalBrews: `herbalbrews:green_tea_block`, `black_tea_block`,
+  `oolong_tea_block`, `hibiscus_tea_block`, `lavender_tea_block`, `rooibos_tea_block`,
+  `yerba_mate_tea_block`, `coffee_block`, `milk_coffee_block`;
+- Bountiful Fares: `bountifulfares:green_tea_bottle`, `black_tea_bottle`,
+  `chamomile_tea_bottle`, `bellflower_tea_bottle`, `honeysuckle_tea_bottle`,
+  `torchflower_tea_bottle`.
 
 ## Usare la mod dagli script
 

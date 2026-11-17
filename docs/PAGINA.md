@@ -40,13 +40,19 @@ from data packs, the mod ships none.
   Works with "sell one", "sell all" and auto-sell, hoppers included.
 - **Recovery over time**: every in-game day a share of the sold volume fades away (25% by
   default). Sleeping counts, a frozen daylight cycle freezes the market too.
-- **Price in every tooltip**: current price per piece, *in season* / *out of season*
-  (from *Serene Seasons*) and how saturated the market is. Hold Shift for the full price,
-  what the stack in your hand would pay, the growing seasons and the days until the price
-  recovers.
-- **Licensed offers on the *Farming for Blockheads* market**: items tied to a license show
-  a padlock and cannot be bought without it. The check runs on the server; the padlocks
-  update within a second when a license is granted.
+- **Seasonal prices**: out of its season a product sells for more (a multiplier per
+  product, or one for all), from the moment the season changes: no `/reload`.
+- **Price in every tooltip**: one line with the price per piece (a whole number with the
+  coin icon of *Numismatics*), *in season* / *out of season* or the age of a wine, and how
+  saturated the market is. Hold Shift for at most three more: full price and recovery, what
+  the stack in your hand would pay, the shared market.
+- **The *Farming for Blockheads* market paid by value**: an offer priced in coins takes any
+  coins worth as much (payment slot, then inventory, then the *Numismatics* bank if the
+  server allows it) and gives change. Everything happens on the server, in the same click.
+- **Licenses**: items tied to a license show a padlock and cannot be bought without it.
+  Licenses can be items themselves: bought at the market they are granted at once (KubeJS
+  stage events fire, so FTB Quests notices), obtained elsewhere they work with a right
+  click. "Already owned" and "Requires the license" on the padlock.
 - **Shared markets**: products in the same group (say, two tomatoes from two mods) share
   one market, so alternating them does not dodge saturation.
 - **API for KubeJS and Java**: season, prices, saturation, sales made by scripts
@@ -63,22 +69,26 @@ after 768 pieces 62.5%, never below 50%. Each in-game day 25% of the volume fade
 
 ### For modpack makers
 
-Three item data maps, by item or tag, in any data pack (KubeJS can generate them):
+Item data maps, by item or tag, in any data pack (KubeJS can generate them):
 
 ```json
 // data/farmsim_core/data_maps/item/saturation.json
 { "values": { "minecraft:wheat": { "threshold": 384, "min": 0.5, "recovery_per_day": 0.25 } } }
 
 // data/farmsim_core/data_maps/item/seasons.json
-{ "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"] } } }
+{ "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"], "out_of_season_multiplier": 2 } } }
 
 // data/farmsim_core/data_maps/item/market_license.json
-{ "values": { "bountifulfares:lemon_sapling": { "stage": "farmer_license", "name": "Farmer" } } }
+{ "values": { "bountifulfares:lemon_sapling": { "stage": "license_farmer", "name": "Farmer" } } }
+
+// data/farmsim_core/data_maps/item/license_grant.json
+{ "values": { "mypack:license_mechanized": { "stage": "license_mechanized", "requires": "license_farmer" } } }
 ```
 
 Licenses are player tags, so KubeJS stages (and FTB Quests stage rewards through KubeJS)
-work out of the box; `/tag <player> add farmer_license` works too. Full format, config
-and API: see the README in the source repository.
+work out of the box; `/tag <player> add license_farmer` works too. A fifth data map,
+`aging`, prices wine of *[Let's Do] Vinery* by its age. Full format, config and API: see
+the README in the source repository.
 
 ### Commands
 
@@ -94,7 +104,8 @@ and API: see the README in the source repository.
 | NeoForge 21.1.265+ for Minecraft 1.21.1 | required |
 | Serene Seasons 10.1+ | required (the game tells you clearly when it is missing) |
 | wd's Selling Bin 1.6+ | optional: prices and saturation |
-| Farming for Blockheads 21.1+ | optional: licensed market offers |
+| Farming for Blockheads 21.1+ | optional: market paid by value, licenses |
+| Create: Numismatics 1.1+ | optional: coin icons in prices, the bank pays at the market |
 | KubeJS 2101+ | optional: `FarmSim` in every script |
 
 Install it on the server; on clients it is recommended. A client without the mod can still
@@ -103,10 +114,11 @@ padlocks.
 
 ### Compatibility notes
 
-FarmSim Core uses two small mixins, each on one spot: the sell loop of *wd's Selling Bin*
-and the purchase check of the *Farming for Blockheads* market. Before applying them it
-checks that the spot looks as expected: if a future version of those mods changes it,
-the game still starts, the feature is switched off and the log says so clearly.
+FarmSim Core uses five small mixins, each on one spot: the sell loop and the stored value
+tooltip of *wd's Selling Bin*; the purchase check, the payment and the price text of the
+*Farming for Blockheads* market. Before applying them it checks that the spot looks as
+expected: if a future version of those mods changes it, the game still starts, that
+feature goes back to the original behaviour and the log says so clearly.
 
 ### License
 
@@ -131,12 +143,19 @@ vengono dai datapack, la mod non ne contiene.
   colpo. Vale per "vendi uno", "vendi tutto" e auto-vendita, anche con le tramogge.
 - **Recupero col tempo**: ogni giorno di gioco sparisce una quota del volume venduto (25%
   di default). Dormire conta; se il ciclo del giorno è fermo, si ferma anche il mercato.
-- **Prezzo in ogni tooltip**: prezzo attuale al pezzo, *di stagione* / *fuori stagione*
-  (da *Serene Seasons*) e quanto è saturo il mercato. Con Shift: prezzo pieno, quanto rende
-  lo stack che hai in mano, stagioni in cui cresce, giorni per tornare al prezzo.
-- **Articoli con licenza nel mercato di *Farming for Blockheads***: gli oggetti legati a una
-  licenza hanno un lucchetto e non si comprano senza. Il controllo è sul server; i
-  lucchetti si aggiornano entro un secondo quando arriva la licenza.
+- **Prezzi di stagione**: fuori stagione un prodotto vale di più (un moltiplicatore per
+  prodotto, o uno per tutti), da quando cambia la stagione: niente `/reload`.
+- **Prezzo in ogni tooltip**: una riga con il prezzo al pezzo (un numero intero con l'icona
+  della moneta di *Numismatics*), *di stagione* / *fuori stagione* o l'età del vino, e
+  quanto è saturo il mercato. Con Shift al massimo altre tre: prezzo pieno e recupero,
+  quanto rende lo stack in mano, il mercato condiviso.
+- **Il mercato di *Farming for Blockheads* pagato a valore**: un'offerta in monete accetta
+  qualunque moneta dello stesso valore (riquadro del pagamento, poi tasca, poi banca di
+  *Numismatics* se il server lo permette) e dà il resto. Tutto sul server, nello stesso clic.
+- **Licenze**: gli oggetti legati a una licenza hanno un lucchetto e non si comprano senza.
+  Le licenze possono essere oggetti: comprate al mercato arrivano subito (con gli eventi
+  degli stage di KubeJS, quindi FTB Quests se ne accorge), avute in altro modo si attivano
+  con il tasto destro. "Already owned" e "Requires the license" sul lucchetto.
 - **Mercati condivisi**: i prodotti dello stesso gruppo (per esempio due pomodori di due
   mod) dividono un solo mercato, così alternarli non aggira la saturazione.
 - **API per KubeJS e Java**: stagione, prezzi, saturazione, vendite fatte dagli script
@@ -161,14 +180,18 @@ da KubeJS):
 { "values": { "minecraft:wheat": { "threshold": 384, "min": 0.5, "recovery_per_day": 0.25 } } }
 
 // data/farmsim_core/data_maps/item/seasons.json
-{ "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"] } } }
+{ "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"], "out_of_season_multiplier": 2 } } }
 
 // data/farmsim_core/data_maps/item/market_license.json
 { "values": { "bountifulfares:lemon_sapling": { "stage": "license_farmer", "name": "Farmer" } } }
+
+// data/farmsim_core/data_maps/item/license_grant.json
+{ "values": { "mypack:license_mechanized": { "stage": "license_mechanized", "requires": "license_farmer" } } }
 ```
 
 Le licenze sono tag del giocatore: gli stage di KubeJS (e i premi "stage" di FTB Quests
-tramite KubeJS) funzionano subito, e anche `/tag <giocatore> add license_farmer`.
+tramite KubeJS) funzionano subito, e anche `/tag <giocatore> add license_farmer`. Una
+quinta data map, `aging`, dà al vino di *[Let's Do] Vinery* il prezzo per la sua età.
 Formato completo, config e API: README nel repository dei sorgenti.
 
 ### Comandi
@@ -185,7 +208,8 @@ Formato completo, config e API: README nel repository dei sorgenti.
 | NeoForge 21.1.265+ per Minecraft 1.21.1 | obbligatoria |
 | Serene Seasons 10.1+ | obbligatoria (se manca, il gioco lo dice chiaramente) |
 | wd's Selling Bin 1.6+ | facoltativa: prezzi e saturazione |
-| Farming for Blockheads 21.1+ | facoltativa: articoli con licenza |
+| Farming for Blockheads 21.1+ | facoltativa: mercato pagato a valore, licenze |
+| Create: Numismatics 1.1+ | facoltativa: icone delle monete nei prezzi, la banca paga al mercato |
 | KubeJS 2101+ | facoltativa: `FarmSim` in ogni script |
 
 Va installata sul server; sui client è consigliata. Un client senza la mod entra lo
@@ -193,11 +217,12 @@ stesso: compra e vende con le stesse regole, solo non vede prezzi nei tooltip n�
 
 ### Compatibilità
 
-FarmSim Core usa due piccoli mixin, ognuno su un solo punto: il ciclo di vendita di
-*wd's Selling Bin* e il controllo dell'acquisto del mercato di *Farming for Blockheads*.
-Prima di applicarli controlla che quel punto sia come se lo aspetta: se una versione
-futura di quelle mod lo cambia, il gioco parte lo stesso, la funzione si spegne e il log
-lo dice chiaramente.
+FarmSim Core usa cinque piccoli mixin, ognuno su un solo punto: il ciclo di vendita e il
+tooltip del valore in cassa di *wd's Selling Bin*; il controllo dell'acquisto, il pagamento
+e il testo del prezzo del mercato di *Farming for Blockheads*. Prima di applicarli
+controlla che quel punto sia come se lo aspetta: se una versione futura di quelle mod lo
+cambia, il gioco parte lo stesso, quella funzione torna come in origine e il log lo dice
+chiaramente.
 
 ### Licenza
 

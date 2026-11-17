@@ -210,3 +210,70 @@ comandi uguali sul client e sul server.
 
 Resta scoperto: il passaggio del mouse sui tooltip e sui lucchetti (prova a mano); le
 prestazioni su un server con molti giocatori (non misurate).
+
+## Revisione dopo la prova in gioco (16-17 nov 2026)
+
+### Unità
+- `CoinSplitTest`: monete dalla più grande, somma sempre giusta, casi limite.
+- `CoinPaymentTest`: piano di pagamento (riquadro e tasca in ordine, solo quanto serve,
+  resto, banca a passi interi, soldi che non bastano, prezzo 0).
+- `SeasonRuleTest`: moltiplicatore fuori stagione, i prezzi interi del pack esatti
+  (100 → 200, 200 → 300, 400 → 600, 1600 → 2500).
+
+### Integrazione
+- `TooltipGameTests`: una riga senza Shift, al massimo tre con Shift, numeri interi, campo
+  `out_of_season_multiplier` della data map.
+- `SellingBinGameTests`: cassa vera fuori stagione e di stagione per le quattro fasce, con la
+  riga del tooltip; riga "Stored" della cassa; prezzo in un numero solo; "Full price"
+  tolto quando sembra uguale.
+- `MarketPaymentGameTests` (FFB e Selling Bin): resto, ordine riquadro/tasca, soldi che non
+  bastano con ogni tipo di clic, Shift+clic fino a fine soldi, banca finta e interruttore
+  della config, offerta in grano con la regola di FFB, licenza comprata una volta sola con
+  Shift+clic, licenza sul cursore che sparisce.
+- `LicenseItemGameTests`: data map `license_grant`, motivi del lucchetto, tasto destro con
+  l'evento vero.
+- `MarketLicenseGameTests`: anche il saldo della banca passa nel pacchetto delle licenze.
+
+### Gioco vero (concept-dev, jar `ad31a731…`, 17 nov)
+Script KubeJS temporanei con le righe di `KUBEJS.md` sezioni 2, 3 e 5 (prezzi fissi,
+moltiplicatore, `group_name`, oggetti licenza e loro offerte), giocatore in creativa:
+- agganci: cassa, licenze, pagamento e testo del prezzo `APPLIED`, vendita `READY` fino
+  alla prima vendita; nessun avviso della mod nel log;
+- primavera: grano 200 (×2, fuori stagione), uva rossa 600 (×1,5), carota e limone di
+  stagione; 1 grano venduto alla cassa vera per 200;
+- tooltip veri del client: "Sells for 2 each · out of season" (più l'icona), vino "Sells
+  for 35 each · aged 2 years" con l'effetto subito sopra "Days Left to Improve Quality",
+  senza "Age" e senza righe vuote;
+- mercato: prezzo dei semi scritto "32" (più l'icona); semi da 32 pagati con 1 cog, resto
+  2 sprocket; Mechanized con "Requires the license: Farmer"; Farmer pagata con 6 crown,
+  stage `license_farmer` subito (stage di KubeJS), oggetto sparito dal cursore a fine tick,
+  poi "Already owned";
+- banca di Numismatics attraverso l'adattatore della mod: 100 spur, semi da 32 pagati,
+  restano 68; con 20 spur il mercato non è pronto;
+- pulizia: inventario, stage e saldo della banca come prima.
+
+### Prove a schermo da fare a mano
+Con gli script del pack aggiornati (`KUBEJS.md`, sezioni 2, 3 e 5):
+1. Tooltip senza Shift: grano in primavera "Sells for 2 (spur) each · out of season", carota
+   "in season"; vino invecchiato "aged N years".
+2. Tooltip con Shift: al massimo tre righe. Grano dopo averne venduti 4 stack: niente "Full
+   price 2", solo "Market recovers to 95% in N days" e la pila. Vino: prezzo pieno o anno
+   prossimo, pila, "Market: Red Wine". Nessuna riga "Age" di Vinery, nessuna riga vuota tra
+   effetto e "Days Left".
+3. Cassa: mouse sulla freccia, una riga "Stored: N (spur)".
+4. Mercato: i prezzi delle offerte come valore ("32", "512"); semi pagati con un cog, resto
+   in sprocket; Shift+clic con molte monete compra finché bastano; con soldi che non
+   bastano la croce rossa e niente acquisto.
+5. Banca: monete solo in banca, l'acquisto funziona e il saldo scende; con
+   `market.pay_from_bank = false` non compra.
+6. Licenze (dopo la sezione 5 di `KUBEJS.md`, con le icone): Farmer comprata, la quest che
+   controlla lo stage si completa, l'oggetto sparisce; di nuovo "Already owned"; Mechanized
+   con "Requires the license: Farmer" finché manca; licenza avuta da una quest: tasto
+   destro, messaggio verde; secondo tasto destro, messaggio rosso.
+7. `/season set mid_summer`: entro un secondo il grano costa 1 nel tooltip e alla cassa,
+   senza `/reload` (dopo aver tolto il reload automatico di `fs_season.js`).
+8. Lingua: tutto in inglese.
+
+Resta scoperto: il lancio a terra (Q) di una licenza appena comprata (il codice la cerca a
+terra, nessun test), un client senza la mod sul mercato pagato a valore (il server decide;
+il client mostra la regola di FFB).

@@ -681,3 +681,66 @@ all'approvazione: il tooltip con Shift dice dove invecchia il vino.
 ### Non verificato
 - Righe con Shift viste a schermo e testi in italiano a schermo (concept-dev è in inglese): prova a mano.
 - Vino in un deposito al buio: il bonus della cantina è di Vinery, il tooltip legge solo la sua config.
+
+## 16-17 nov 2026 - revisione dopo la prova in gioco (piano, sezione 13)
+
+Richiesta in 9 punti dopo la prova del 16 nov; piano approvato il 17 nov con due correzioni
+(id delle licenze in inglese; regola del moltiplicatore fuori stagione con un test). La
+versione resta 1.0.0.
+
+### Ricerca (javap sui jar)
+- Numismatics 1.1.0: monete 1/8/16/64/512/4096 spur; icone nel font normale (U+F011-F016);
+  banca `Numismatics.BANK.getAccount(Player)`, `getBalance()`, `deduct(int, false)` che
+  rifiuta senza toccare il saldo se non basta.
+- Farming for Blockheads 21.1.14: ogni modo di prendere dal cestino passa da
+  `isReadyToBuy()` e poi da `onItemBought()`; Shift+clic ripete finché è pronto; scegliere
+  un'offerta rimette in tasca il pagamento precedente e porta nel riquadro una moneta (la
+  pila intera con Shift); `getDefaultPaymentComponent` ignora il `tooltip` della ricetta
+  (lo usano i chiamanti).
+- Selling Bin 1.6: la freccia chiama `getListOfCurrenciesFromValue(valute, valore, true)`;
+  area del mouse 79-96 × 37-54 dal bordo.
+- Vinery 1.5.6: tooltip effetto, riga vuota, "Age", riga vuota, "Days Left".
+- KubeJS 2101.7.2: `PlayerKJS.kjs$getStages()`, `Stages.add(String)` (tag, pacchetto ai
+  client, evento dello stage).
+
+### Fatto (un commit per passo)
+1. `c26801c`: solo inglese nel jar, prezzi e percentuali interi, `group_name`, comandi.
+2. `65736e7`, `0f950e0`: due stili del prezzo provati con screen veri, scelto NUMBER;
+   "Full price" tolto quando sembra uguale; riga "Age" di Vinery e righe vuote tolte;
+   riga "Stored" della cassa; prezzo delle offerte FFB come valore.
+3. `ceaa3d5`: moltiplicatore fuori stagione applicato dalla mod, senza `/reload`.
+4. `fb43bf9`: mercato pagato a valore, resto, banca di Numismatics con interruttore.
+5. `382bc73`: licenze come articoli (`license_grant`), tasto destro, "Already owned".
+6. Documenti (`KUBEJS.md` riscritto con i nomi inglesi dei file del pack, README, PAGINA,
+   CHANGELOG, TEST), prova completa in concept-dev, revisione.
+
+### Problemi trovati e risolti
+- Gli screen delle varianti: nel secondo giro il giocatore di prova, messo in
+  sopravvivenza per l'inventario, è stato ucciso da uno slime. Armatura recuperata da terra
+  e rimessa addosso, creativa rimessa; persi i 3 oggetti originali degli slot 0-2 della
+  hotbar (erano solo in memoria). Regola nuova: negli script di prova il giocatore resta in
+  creativa e l'inventario di partenza va scritto nel log.
+- JUnit non può caricare classi di Minecraft: il conto del moltiplicatore sta in
+  `SeasonRule`, il piano di pagamento in `CoinPayment`, entrambi Java puro.
+- Un pacchetto integrato di Selling Bin dà già un prezzo al biscotto: i valori del test
+  fuori stagione stanno nel pacchetto dei test che si carica per ultimo.
+- I test del mercato sovrascrivevano il riquadro del pagamento che FFB aveva appena
+  riempito: ora contano tasca e riquadro.
+- Revisione: sul client, prima che il server mandi le licenze (o con un server senza la
+  mod), le licenze-oggetto risultavano "già tue" e il pagamento a valore valeva anche
+  dove il server non lo applica. Ora il client segue la regola di FFB e non mette lucchetti
+  finché il server non ha parlato.
+- `KUBEJS.md`: la prima ricetta di `group_name` dava nomi diversi ai prodotti della cassa
+  dello stesso gruppo (formaggi, succhi); la mod lo diceva nel log. Corretta con una
+  tabella `FS_NOMI_GRUPPI`, provata in concept-dev senza avvisi.
+
+### Test
+- JUnit 130/130. GameTest 52/52 con tutte le mod, 25/25 senza le facoltative, 49/49 senza
+  Vinery; senza Serene Seasons il server non parte e lo dice.
+- concept-dev: vedi `docs/TEST.md`, "Revisione dopo la prova in gioco".
+
+### Non verificato
+- Le righe con Shift e l'aspetto a schermo dopo la scelta NUMBER (da script non si preme
+  Shift; le righe sono provate nei GameTest).
+- Le licenze-oggetto con le icone e le quest vere del pack (il pack non ha ancora gli
+  oggetti): elenco delle prove a schermo in `docs/TEST.md`.

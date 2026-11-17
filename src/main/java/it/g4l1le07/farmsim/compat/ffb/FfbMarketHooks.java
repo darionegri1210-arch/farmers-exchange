@@ -40,7 +40,7 @@ public final class FfbMarketHooks {
             if (lockOf(player, menu.getSelectedRecipe()) != null) {
                 return false;
             }
-            long price = MarketPayment.price(menu);
+            long price = MarketPayment.price(menu, player);
             return price < 0 ? marketSays : MarketPayment.canPay(menu, player, price);
         } catch (RuntimeException | LinkageError e) {
             // Better a market that refuses a purchase than one that hands out locked or unpaid items.
@@ -60,7 +60,7 @@ public final class FfbMarketHooks {
     public static boolean chargeSelected(MarketMenu menu, Player player) {
         long price;
         try {
-            price = MarketPayment.price(menu);
+            price = MarketPayment.price(menu, player);
         } catch (RuntimeException | LinkageError e) {
             logChargeFailure(e);
             return false;

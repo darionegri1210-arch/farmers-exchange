@@ -73,6 +73,18 @@ public final class MarketPayment {
         return coin == null ? -1 : (long) coin.value() * payment.count();
     }
 
+    /**
+     * The value of the selected offer for this player's side: a client that has not heard from
+     * the server (a server without this mod never speaks) keeps the market's own rule, like the
+     * server does.
+     */
+    public static long price(MarketMenu menu, Player player) {
+        if (player.level().isClientSide() && !SyncedLicenses.known()) {
+            return -1;
+        }
+        return price(menu);
+    }
+
     /** True when the money at hand pays the price. */
     public static boolean canPay(MarketMenu menu, Player player, long price) {
         return plan(sources(menu, player), price, player) != null;

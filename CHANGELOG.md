@@ -41,6 +41,33 @@ Prima versione pubblica, per Minecraft 1.21.1 e NeoForge 21.1.265 o più nuova.
   - Un errore di linkage dentro il prezzo di Selling Bin (il suo processore dell'età del
     vino con Vinery 1.5.6) non fa più cadere tooltip e comandi: oggetto "non vendibile" e
     una riga nel log.
+- Aggiunto il 16-17 nov 2026, dopo la prova in gioco e prima della pubblicazione (la
+  versione resta 1.0.0):
+  - Solo inglese nel jar (`it_it.json` resta nel repository). Prezzi e percentuali sempre
+    interi; il prezzo è un numero solo con l'icona della moneta più piccola di Numismatics
+    ("452" e lo spur), o con il suo nome senza Numismatics.
+  - Tooltip rifatto: una riga sempre (prezzo, stagione o età del vino, calo); con Shift al
+    massimo tre righe (prezzo pieno e recupero, pila, mercato condiviso). Se il prezzo
+    pieno arrotondato è uguale a quello attuale, solo "Market recovers to 95% in 7 days".
+    Niente più doppioni: "Age" di Vinery e le sue righe vuote tolte, le stagioni le dice
+    Serene Seasons.
+  - Nome dei mercati condivisi: campo `group_name` nella data map `saturation`
+    ("Market: Wool").
+  - Prezzo fuori stagione applicato dalla mod, senza `/reload`: campo
+    `out_of_season_multiplier` nella data map `seasons`, voce
+    `season.out_of_season_multiplier` della config del server (1,5). API
+    `getSeasonMultiplier`.
+  - Mercato di Farming for Blockheads pagato a valore: le offerte in monete accettano
+    qualunque moneta per lo stesso valore (riquadro del pagamento, poi tasca, poi banca di
+    Numismatics se la config `market.pay_from_bank` lo permette) e danno il resto. Prezzo
+    delle offerte scritto come valore.
+  - Licenze come articoli: data map `farmsim_core:license_grant` (oggetto → `stage`,
+    `requires`). Comprata al mercato la licenza arriva subito (con gli eventi degli stage di
+    KubeJS) e l'oggetto sparisce; altrimenti tasto destro. "Already owned" e "Requires the
+    license" sul lucchetto; il server rifiuta.
+  - Cassa di Selling Bin: sulla freccia una riga sola, "Stored: 452".
+  - Cinque agganci in tutto, controllati prima di applicarli: se una mod cambia, il gioco
+    parte e quella funzione torna al comportamento originale, con un messaggio nel log.
 
 ## Storia dello sviluppo
 

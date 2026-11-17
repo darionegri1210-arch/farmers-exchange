@@ -4,6 +4,7 @@ import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.compat.kubejs.KubeJsStages;
 import it.g4l1le07.farmsim.data.FarmSimDataMaps;
 import it.g4l1le07.farmsim.data.LicenseGrant;
+import it.g4l1le07.farmsim.network.SyncedLicenses;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -49,9 +50,15 @@ public final class LicenseItems {
         return stack.isEmpty() ? null : FarmSimDataMaps.grantOf(stack.getItem());
     }
 
-    /** Why the player cannot get this license now, or null when they can. */
+    /**
+     * Why the player cannot get this license now, or null when they can. A client that has not
+     * heard from the server yet says nothing: the server decides anyway.
+     */
     @Nullable
     public static Component refusal(Player player, LicenseGrant grant) {
+        if (player.level().isClientSide() && !SyncedLicenses.known()) {
+            return null;
+        }
         if (MarketLicenses.owns(player, grant.stage())) {
             return Component.translatable("farmsim_core.license.already_owned");
         }
