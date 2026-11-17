@@ -44,6 +44,8 @@
   "farmsim_core.age.years.one": "1 anno",
   "farmsim_core.age.years.other": "%s anni",
   "farmsim_core.market.license_required": "Serve la licenza: %s",
+  "farmsim_core.license.already_owned": "Già tua",
+  "farmsim_core.license.activated": "Licenza attivata: %s",
   "commands.farmsim_core.season.info": "Stagione: %1$s (%2$s), giorno %3$s di %4$s. La stagione cambia tra %5$s.",
   "commands.farmsim_core.market.list.empty": "Nessun mercato saturo: tutto si vende a prezzo pieno.",
   "commands.farmsim_core.market.list.header": "Mercati saturi: %s",

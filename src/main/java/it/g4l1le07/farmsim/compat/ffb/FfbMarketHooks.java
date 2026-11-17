@@ -2,12 +2,14 @@ package it.g4l1le07.farmsim.compat.ffb;
 
 import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.data.MarketLicense;
+import it.g4l1le07.farmsim.license.LicenseItems;
 import it.g4l1le07.farmsim.license.MarketLicenses;
 import it.g4l1le07.farmsim.price.CurrencyUnit;
 import it.g4l1le07.farmsim.price.PriceFormat;
 import it.g4l1le07.farmsim.price.PriceSources;
 import net.blay09.mods.farmingforblockheads.api.Payment;
 import net.blay09.mods.farmingforblockheads.menu.MarketMenu;
+import net.blay09.mods.farmingforblockheads.recipe.MarketRecipe;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +37,7 @@ public final class FfbMarketHooks {
      */
     public static boolean readyToBuy(MarketMenu menu, Player player, boolean marketSays) {
         try {
-            if (missingLicense(player, menu.getSelectedRecipe()) != null) {
+            if (lockOf(player, menu.getSelectedRecipe()) != null) {
                 return false;
             }
             long price = MarketPayment.price(menu);
@@ -63,6 +65,9 @@ public final class FfbMarketHooks {
             logChargeFailure(e);
             return false;
         }
+        if (!player.level().isClientSide()) {
+            grantBoughtLicense(menu, player);
+        }
         if (price < 0) {
             return false;
         }
@@ -77,6 +82,18 @@ public final class FfbMarketHooks {
             logChargeFailure(e);
         }
         return true;
+    }
+
+    /** A license item leaving the basket: its stage now, the item away at the end of the tick. */
+    private static void grantBoughtLicense(MarketMenu menu, Player player) {
+        try {
+            RecipeHolder<MarketRecipe> offer = menu.getSelectedRecipe();
+            if (offer != null) {
+                LicenseItems.bought(player, offer.value().getResultItem(player.level().registryAccess()));
+            }
+        } catch (RuntimeException | LinkageError e) {
+            logChargeFailure(e);
+        }
     }
 
     private static void logChargeFailure(Throwable e) {
@@ -113,6 +130,15 @@ public final class FfbMarketHooks {
             }
         }
         return null;
+    }
+
+    /** Why the player cannot buy what the offer sells (license missing, license item owned), or null. */
+    @Nullable
+    public static Component lockOf(Player player, @Nullable RecipeHolder<?> offer) {
+        if (offer == null) {
+            return null;
+        }
+        return MarketLicenses.lock(player, offer.value().getResultItem(player.level().registryAccess()));
     }
 
     /** License the player lacks to buy what the offer sells, or null when the player may buy it. */

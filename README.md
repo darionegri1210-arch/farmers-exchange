@@ -145,6 +145,27 @@ La licenza segue l'oggetto: vale per ogni offerta del mercato che lo vende. Senz
 l'offerta si vede, si seleziona e mostra il prezzo, ma l'articolo resta nel cestino.
 Se la licenza arriva con il mercato aperto, il lucchetto sparisce entro un secondo.
 
+### `license_grant`: oggetti che sono licenze
+
+```json
+{
+  "values": {
+    "farmingsim:license_farmer": { "stage": "license_farmer" },
+    "farmingsim:license_mechanized": { "stage": "license_mechanized", "requires": "license_farmer" }
+  }
+}
+```
+
+Gli oggetti li registra il pack (per esempio con KubeJS, ognuno con la sua icona); la mod
+dice solo cosa danno.
+- Comprato al mercato di Farming for Blockheads: lo stage arriva subito e l'oggetto sparisce
+  (dal cursore, dalla tasca o da terra). Con KubeJS lo stage passa da `Stages.add`, quindi
+  scattano gli eventi degli stage (FTB Quests se ne accorge); senza, è un tag semplice.
+- Arrivato in un altro modo (premio di una quest): tasto destro per attivarlo.
+- Chi ha già lo stage vede l'offerta con il lucchetto e "Already owned"; chi non ha lo
+  stage di `requires` la vede con "Requires the license: …". Il server rifiuta in tutti e due
+  i casi, anche con il tasto destro.
+
 ### `aging`: prezzo con l'età (vino di Vinery)
 
 ```json

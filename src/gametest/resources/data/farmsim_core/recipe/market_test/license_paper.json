@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "farmingforblockheads"
+    }
+  ],
+  "type": "farmingforblockheads:market",
+  "category": "farmingforblockheads:other",
+  "preset": "farmsim_core:test",
+  "result": {
+    "item": "minecraft:paper"
+  },
+  "payment": {
+    "ingredient": {
+      "item": "minecraft:emerald"
+    },
+    "count": 2
+  }
+}

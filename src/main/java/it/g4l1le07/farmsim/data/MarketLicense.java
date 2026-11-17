@@ -22,7 +22,8 @@ import net.minecraft.network.chat.ComponentSerialization;
  *              language file has that key
  */
 public record MarketLicense(String stage, Optional<Component> name) {
-    private static final Codec<String> STAGE = Codec.STRING.validate(stage ->
+    /** A stage name: one word, as {@code /tag} takes it. */
+    static final Codec<String> STAGE = Codec.STRING.validate(stage ->
             stage.isBlank() || stage.chars().anyMatch(Character::isWhitespace)
                     ? DataResult.error(() -> "Invalid stage '" + stage + "': it must be one word, as in /tag")
                     : DataResult.success(stage));

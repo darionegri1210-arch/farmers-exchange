@@ -41,6 +41,8 @@ public final class MarketPaymentGameTests {
     private static final ResourceLocation PRESET = id("test");
     private static final ResourceLocation FREE = id("market_test/free");
     private static final ResourceLocation BARTER = id("market_test/barter");
+    private static final ResourceLocation LICENSE_PAPER = id("market_test/license_paper");
+    private static final ResourceLocation LICENSE_BOOK = id("market_test/license_book");
     private static final int PAYMENT = MarketPayment.PAYMENT_SLOT;
     private static final int BASKET = 1;
 
@@ -171,6 +173,47 @@ public final class MarketPaymentGameTests {
         helper.assertTrue(menu.getSlot(PAYMENT).getItem().getCount() == 7, "paid 3 wheat: " + menu.getSlot(PAYMENT).getItem());
         expectMoney(helper, menu, player, 1, 0, "the coins are not touched");
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------- license items
+
+    @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "license_item_shift", timeoutTicks = 40)
+    public static void aLicenseIsBoughtOnceAndTheItemGoesAway(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.getInventory().add(new ItemStack(Items.EMERALD_BLOCK));
+        MarketMenu menu = openMarket(helper, player, LICENSE_PAPER);
+        player.containerMenu = menu;
+        helper.assertTrue(menu.isReadyToBuy(), "the farmer license is for sale");
+
+        // shift-click repeats the purchase as long as the market is ready: the license stops it after one
+        menu.clicked(BASKET, 0, ClickType.QUICK_MOVE, player);
+        helper.assertTrue(player.getTags().contains(LicenseItemGameTests.FARMER), "the stage comes at once");
+        expectMoney(helper, menu, player, 0, 7, "one license paid");
+        helper.assertTrue(!menu.isReadyToBuy(), "an owned license cannot be bought again");
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(player.getInventory().countItem(Items.PAPER) == 0,
+                    "the license item must go: " + player.getInventory().countItem(Items.PAPER));
+            helper.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "license_item_cursor", timeoutTicks = 40)
+    public static void aLicenseOnTheCursorGoesAwayToo(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.getInventory().add(new ItemStack(Items.EMERALD, 2));
+        MarketMenu menu = openMarket(helper, player, LICENSE_BOOK);
+        player.containerMenu = menu;
+        helper.assertTrue(!menu.isReadyToBuy(), "the company license needs the farmer license first");
+
+        player.addTag(LicenseItemGameTests.FARMER);
+        helper.assertTrue(menu.isReadyToBuy(), "with the farmer license");
+        menu.clicked(BASKET, 0, ClickType.PICKUP, player);
+        helper.assertTrue(menu.getCarried().is(Items.BOOK), "bought: " + menu.getCarried());
+        helper.assertTrue(player.getTags().contains(LicenseItemGameTests.COMPANY), "the stage comes at once");
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(menu.getCarried().isEmpty(), "the license item must leave the cursor: " + menu.getCarried());
+            helper.succeed();
+        });
     }
 
     // ------------------------------------------------------------------ helpers

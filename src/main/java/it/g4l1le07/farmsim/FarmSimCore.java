@@ -10,6 +10,7 @@ import it.g4l1le07.farmsim.config.FarmSimConfig;
 import it.g4l1le07.farmsim.data.FarmSimDataMaps;
 import it.g4l1le07.farmsim.market.ClientMarket;
 import it.g4l1le07.farmsim.market.MarketManager;
+import it.g4l1le07.farmsim.license.LicenseItems;
 import it.g4l1le07.farmsim.network.LicenseSyncPayload;
 import it.g4l1le07.farmsim.network.MarketSyncPayload;
 import it.g4l1le07.farmsim.network.SyncedLicenses;
@@ -57,6 +58,9 @@ public final class FarmSimCore {
             }
         });
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, event -> AgePricing.reportUnusableEntries());
+
+        // License items work without the market too: a right click gives the license.
+        LicenseItems.init();
 
         // Classes under compat.* touch optional mods: only reach them when the mod is there.
         if (ModList.get().isLoaded(SellingBinCompat.MOD_ID)) {

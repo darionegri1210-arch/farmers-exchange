@@ -62,6 +62,15 @@ public final class FarmSimDataMaps {
             .build();
 
     /**
+     * Items that are licenses: the stage each one gives, and the one it needs first. Synced, so
+     * that the market can show "Already owned" on the client too.
+     */
+    public static final DataMapType<Item, LicenseGrant> LICENSE_GRANT = DataMapType
+            .builder(id("license_grant"), Registries.ITEM, LicenseGrant.CODEC)
+            .synced(LicenseGrant.CODEC, false)
+            .build();
+
+    /**
      * How the base price of each item changes with its age (wine of Vinery). When several entries
      * reach the same item the later one wins (NeoForge default).
      */
@@ -77,6 +86,7 @@ public final class FarmSimDataMaps {
         event.register(SATURATION);
         event.register(SEASONS);
         event.register(MARKET_LICENSE);
+        event.register(LICENSE_GRANT);
         event.register(AGING);
     }
 
@@ -95,6 +105,17 @@ public final class FarmSimDataMaps {
     @Nullable
     public static MarketLicense licenseOf(Item item) {
         return BuiltInRegistries.ITEM.wrapAsHolder(item).getData(MARKET_LICENSE);
+    }
+
+    /** The license the item is, or null. */
+    @Nullable
+    public static LicenseGrant grantOf(Item item) {
+        return BuiltInRegistries.ITEM.wrapAsHolder(item).getData(LICENSE_GRANT);
+    }
+
+    /** Every license item, by item. */
+    public static Map<ResourceKey<Item>, LicenseGrant> licenseGrants() {
+        return BuiltInRegistries.ITEM.getDataMap(LICENSE_GRANT);
     }
 
     /** Every license entry, by item. */

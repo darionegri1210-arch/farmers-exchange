@@ -1,13 +1,19 @@
 package it.g4l1le07.farmsim.license;
 
 import it.g4l1le07.farmsim.data.FarmSimDataMaps;
+import it.g4l1le07.farmsim.data.LicenseGrant;
 import it.g4l1le07.farmsim.data.MarketLicense;
 import it.g4l1le07.farmsim.network.LicenseSyncPayload;
 import it.g4l1le07.farmsim.network.SyncedLicenses;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -49,12 +55,52 @@ public final class MarketLicenses {
         return player.getTags().contains(stage);
     }
 
-    /** The licenses the player owns among those the data map names. */
-    public static Set<String> ownedStages(Player player) {
-        Set<String> owned = new HashSet<>();
+    /**
+     * Why the player cannot buy the stack on the market, or null when they can: a license is
+     * missing, or the stack is a license the player owns already or cannot take yet.
+     */
+    @Nullable
+    public static Component lock(Player player, ItemStack stack) {
+        MarketLicense license = missing(player, stack);
+        if (license != null) {
+            return Component.translatable("farmsim_core.market.license_required", license.displayName());
+        }
+        LicenseGrant grant = LicenseItems.grantOf(stack);
+        return grant == null ? null : LicenseItems.refusal(player, grant);
+    }
+
+    /**
+     * The name of a license for players: the name of the market license with that stage, else the
+     * name of the license item that gives it, else a translation of the stage (or the stage).
+     */
+    public static Component nameOf(String stage) {
         for (MarketLicense license : FarmSimDataMaps.licenses().values()) {
-            if (player.getTags().contains(license.stage())) {
-                owned.add(license.stage());
+            if (license.stage().equals(stage)) {
+                return license.displayName();
+            }
+        }
+        for (Map.Entry<ResourceKey<Item>, LicenseGrant> entry : FarmSimDataMaps.licenseGrants().entrySet()) {
+            if (entry.getValue().stage().equals(stage)) {
+                return BuiltInRegistries.ITEM.getOrThrow(entry.getKey()).getDescription();
+            }
+        }
+        return Component.translatableWithFallback("farmsim_core.license." + stage, stage);
+    }
+
+    /** The licenses the player owns among those the data maps name. */
+    public static Set<String> ownedStages(Player player) {
+        Set<String> named = new HashSet<>();
+        for (MarketLicense license : FarmSimDataMaps.licenses().values()) {
+            named.add(license.stage());
+        }
+        for (LicenseGrant grant : FarmSimDataMaps.licenseGrants().values()) {
+            named.add(grant.stage());
+            grant.requires().ifPresent(named::add);
+        }
+        Set<String> owned = new HashSet<>();
+        for (String stage : named) {
+            if (player.getTags().contains(stage)) {
+                owned.add(stage);
             }
         }
         return owned;

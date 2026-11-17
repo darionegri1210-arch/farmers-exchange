@@ -3,7 +3,6 @@ package it.g4l1le07.farmsim.compat.ffb.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.compat.ffb.FfbMarketHooks;
-import it.g4l1le07.farmsim.data.MarketLicense;
 import net.blay09.mods.farmingforblockheads.client.gui.screen.MarketScreen;
 import net.blay09.mods.farmingforblockheads.menu.MarketBasketSlot;
 import net.blay09.mods.farmingforblockheads.menu.MarketListingSlot;
@@ -20,9 +19,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /**
- * Locks on the market of Farming for Blockheads: offers the player has no license for are dimmed
- * with a padlock, and their tooltip names the license. Only drawing: the server refuses the
- * purchase by itself.
+ * Locks on the market of Farming for Blockheads: offers the player has no license for, and
+ * licenses the player owns already, are dimmed with a padlock, and their tooltip says why. Only
+ * drawing: the server refuses the purchase by itself.
  */
 public final class MarketLockOverlay {
     private static final ResourceLocation LOCK = ResourceLocation.fromNamespaceAndPath(FarmSimCore.MOD_ID, "market/locked");
@@ -57,7 +56,7 @@ public final class MarketLockOverlay {
             graphics.pose().translate(0, 0, DEPTH);
             for (Slot slot : screen.getMenu().slots) {
                 if (slot instanceof MarketListingSlot listing && listing.isActive()
-                        && FfbMarketHooks.missingLicense(player, listing.getRecipe()) != null) {
+                        && FfbMarketHooks.lockOf(player, listing.getRecipe()) != null) {
                     graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, VEIL);
                     // fill() is drawn at once and turns blending off again; the sprite needs it on
                     RenderSystem.enableBlend();
@@ -89,10 +88,9 @@ public final class MarketLockOverlay {
             } else if (slot instanceof MarketBasketSlot) {
                 offer = screen.getMenu().getSelectedRecipe();
             }
-            MarketLicense missing = FfbMarketHooks.missingLicense(player, offer);
-            if (missing != null) {
-                event.getToolTip().add(Component.translatable("farmsim_core.market.license_required", missing.displayName())
-                        .withStyle(ChatFormatting.RED));
+            Component lock = FfbMarketHooks.lockOf(player, offer);
+            if (lock != null) {
+                event.getToolTip().add(lock.copy().withStyle(ChatFormatting.RED));
             }
         } catch (RuntimeException | LinkageError e) {
             stop(e);
