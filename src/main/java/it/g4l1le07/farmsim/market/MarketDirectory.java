@@ -10,8 +10,10 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -23,18 +25,19 @@ import net.minecraft.world.item.Item;
  *
  * <p>An item is a market of its own unless its data map entry names a {@code group}: then every
  * item of the group shares one market, with the parameters of the first item of the group in
- * registry-name order.
+ * registry-name order, and the first {@code group_name} found in that order.
  */
 public final class MarketDirectory {
     /** Marks the key of a group; the character cannot appear in an item id. */
     private static final String GROUP_PREFIX = "@";
 
     /**
-     * @param key    how the market is called in the saved data: an item id or {@code @group}
-     * @param params how it reacts to sales, with the config defaults and the global floor applied
-     * @param items  the items that sell on it; empty for a market whose items no longer exist
+     * @param key       how the market is called in the saved data: an item id or {@code @group}
+     * @param params    how it reacts to sales, with the config defaults and the global floor applied
+     * @param items     the items that sell on it; empty for a market whose items no longer exist
+     * @param groupName the name a data pack gave the group, if any
      */
-    public record Market(String key, SaturationParams params, List<Item> items) {
+    public record Market(String key, SaturationParams params, List<Item> items, Optional<Component> groupName) {
         public boolean isGroup() {
             return key.startsWith(GROUP_PREFIX);
         }
@@ -71,7 +74,7 @@ public final class MarketDirectory {
         Market market = byItem.get(item);
         if (market == null) {
             String key = BuiltInRegistries.ITEM.getKey(item).toString();
-            market = new Market(key, resolve(item), List.of(item));
+            market = new Market(key, resolve(item), List.of(item), Optional.empty());
             byItem.put(item, market);
             byKey.put(key, market);
         }
@@ -97,7 +100,7 @@ public final class MarketDirectory {
                 }
             }
         }
-        market = new Market(key, FarmSimConfig.defaultParams(), List.of());
+        market = new Market(key, FarmSimConfig.defaultParams(), List.of(), Optional.empty());
         byKey.put(key, market);
         return market;
     }
@@ -124,11 +127,29 @@ public final class MarketDirectory {
                             BuiltInRegistries.ITEM.getKey(items.getFirst()));
                 }
             }
-            Market market = new Market(GROUP_PREFIX + group, params, List.copyOf(items));
+            Market market = new Market(GROUP_PREFIX + group, params, List.copyOf(items), groupName(group, items));
             byKey.put(market.key(), market);
             items.forEach(item -> byItem.put(item, market));
         });
         built = true;
+    }
+
+    /** The first name given to the group, in registry-name order; a different second one is reported. */
+    private Optional<Component> groupName(String group, List<Item> items) {
+        Optional<Component> name = Optional.empty();
+        for (Item item : items) {
+            SaturationEntry entry = BuiltInRegistries.ITEM.wrapAsHolder(item).getData(FarmSimDataMaps.SATURATION);
+            if (entry == null || entry.groupName().isEmpty()) {
+                continue;
+            }
+            if (name.isEmpty()) {
+                name = entry.groupName();
+            } else if (reportProblems && !name.get().equals(entry.groupName().get())) {
+                FarmSimCore.LOGGER.warn("Saturation group '{}': {} names it '{}', the group keeps '{}'",
+                        group, BuiltInRegistries.ITEM.getKey(item), entry.groupName().get().getString(), name.get().getString());
+            }
+        }
+        return name;
     }
 
     /** Data map entry of the item, completed with the config defaults and the global floor. */

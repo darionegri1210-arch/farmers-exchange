@@ -192,6 +192,12 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
+// The mod speaks English only for now: the Italian texts stay in the repository, out of the jar
+// (and out of the development runs, which use the same resources).
+tasks.named('processResources', ProcessResources) {
+    exclude 'assets/farmsim_core/lang/it_it.json'
+}
+
 // The MIT license asks that its text goes with every copy: it is packed into the jar too.
 tasks.named('jar', Jar) {
     from('LICENSE') {

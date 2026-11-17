@@ -21,7 +21,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -86,7 +85,7 @@ public final class FarmSimCommands {
                     "commands.farmsim_core.market.list.entry",
                     MarketNames.of(view.market()),
                     format.percent(view.multiplier()),
-                    PriceFormat.inDays(view.daysToAlmostFull())), false);
+                    recoveryPhrase(view)), false);
         }
         if (saturated.size() > LIST_LIMIT) {
             source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.list.more", saturated.size() - LIST_LIMIT)
@@ -117,12 +116,12 @@ public final class FarmSimCommands {
                 .withStyle(ChatFormatting.GOLD), false);
         if (MarketNames.isShared(view.market())) {
             source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.group",
-                    MarketNames.others(view.market(), item)), false);
+                    MarketNames.of(view.market())), false);
         }
         source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.base", format.price(basePrice)), false);
         source.sendSuccess(() -> seasonLine(item, season), false);
         source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.saturation",
-                format.percent(view.multiplier()), format.number(view.volume())), false);
+                format.percent(view.multiplier()), format.whole(view.volume())), false);
         source.sendSuccess(() -> Component.translatable("commands.farmsim_core.market.final",
                 format.price(basePrice * view.multiplier())), false);
         if (stackSize > 1) {
@@ -191,6 +190,17 @@ public final class FarmSimCommands {
         return Component.translatable("commands.farmsim_core.market.season.out", seasonName, PriceLines.seasonList(seasons));
     }
 
+    /** "back to 95% in 3 days" below 95%, then "full price in 5 days"; "no recovery" when it never does. */
+    private static Component recoveryPhrase(MarketView view) {
+        if (Double.isInfinite(view.daysToFull())) {
+            return Component.translatable("farmsim_core.recovery.never");
+        }
+        if (view.multiplier() < SaturationModel.ALMOST_FULL) {
+            return Component.translatable("farmsim_core.recovery.to_almost", PriceFormat.inDays(view.daysToAlmostFull()));
+        }
+        return Component.translatable("farmsim_core.recovery.to_full", PriceFormat.inDays(view.daysToFull()));
+    }
+
     private static Component recovery(MarketView view) {
         if (view.multiplier() >= SaturationModel.FULL) {
             return Component.translatable("commands.farmsim_core.market.recovery.full");
@@ -202,13 +212,9 @@ public final class FarmSimCommands {
                 PriceFormat.inDays(view.daysToAlmostFull()), PriceFormat.inDays(view.daysToFull()));
     }
 
-    /**
-     * Numbers the way the reader expects them: "87,5" for a player whose game is in Italian,
-     * "87.5" in English and on the server console.
-     */
+    /** Numbers in the English format of the texts, for players and the console alike. */
     private static PriceFormat formatFor(CommandSourceStack source) {
-        ServerPlayer player = source.getPlayer();
-        return player == null ? PriceFormat.ROOT : PriceFormat.of(player.clientInformation().language());
+        return PriceFormat.PLAYERS;
     }
 
     private static Component days(int count) {

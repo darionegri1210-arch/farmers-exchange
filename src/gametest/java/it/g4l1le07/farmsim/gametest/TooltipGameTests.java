@@ -174,13 +174,18 @@ public final class TooltipGameTests {
     }
 
     @GameTest(template = "empty", batch = "tooltip_numbers")
-    public static void numbersFollowTheLanguageOfTheReader(GameTestHelper helper) {
-        PriceFormat italian = PriceFormat.of("it_it");
-        PriceFormat english = PriceFormat.of("en_us");
-        helper.assertTrue(italian.locale().getLanguage().equals("it"), "locale " + italian.locale());
-        helper.assertTrue(italian.percent(0.875).equals("87,5") && english.percent(0.875).equals("87.5"), "percent");
-        helper.assertTrue(italian.number(0.38).equals("0,38") && english.number(0.38).equals("0.38"), "number");
-        helper.assertTrue(PriceFormat.ROOT.number(1234.5).equals("1234.5"), "no grouping on the console");
+    public static void pricesAndPercentagesAreWholeNumbers(GameTestHelper helper) {
+        PriceFormat format = PriceFormat.PLAYERS;
+        helper.assertTrue(format.percent(0.875).equals("88") && format.percent(0.992).equals("99") && format.percent(0.5).equals("50"),
+                "percent: " + format.percent(0.875) + " " + format.percent(0.992));
+        helper.assertTrue(format.whole(2759.4).equals("2,759") && format.whole(2759.5).equals("2,760"), "thousands and half up");
+        helper.assertTrue(format.whole(0.5).equals("1") && format.whole(2.5).equals("3") && format.whole(0.49).equals("0"), "half up");
+        helper.assertTrue(format.whole(1234567).equals("1,234,567"), "big numbers: " + format.whole(1234567));
+        // what is not a price keeps its decimals
+        helper.assertTrue(format.number(1.5).equals("1.5"), "number: " + format.number(1.5));
+        // every price is whole: 38.4 units with a coin of 10 units is "4", never "3.84"
+        String shown = format.price(38.4).getString();
+        helper.assertTrue(!shown.contains("."), "price with decimals: " + shown);
         helper.assertTrue(PriceFormat.of("").locale().equals(Locale.ROOT) && PriceFormat.of(null).locale().equals(Locale.ROOT), "fallback");
         helper.succeed();
     }

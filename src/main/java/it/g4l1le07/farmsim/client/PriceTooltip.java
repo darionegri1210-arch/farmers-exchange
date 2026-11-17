@@ -67,10 +67,10 @@ public final class PriceTooltip {
         if (details) {
             Market market = ClientMarket.market(stack.getItem());
             if (MarketNames.isShared(market)) {
-                sharedWith = MarketNames.others(market, stack.getItem());
+                sharedWith = MarketNames.of(market);
             }
         }
-        PriceFormat format = PriceFormat.of(minecraft.getLanguageManager().getSelected());
+        PriceFormat format = PriceFormat.PLAYERS;
 
         List<Component> tooltip = event.getToolTip();
         boolean listSeasons = details && !SeasonTracker.get().showsFertileSeasons(stack.getItem());

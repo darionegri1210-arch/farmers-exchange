@@ -7,6 +7,7 @@ import it.g4l1le07.farmsim.api.FarmSimAPI;
 import it.g4l1le07.farmsim.config.FarmSimConfig;
 import it.g4l1le07.farmsim.market.MarketDirectory.Market;
 import it.g4l1le07.farmsim.market.MarketManager;
+import it.g4l1le07.farmsim.market.MarketNames;
 import it.g4l1le07.farmsim.market.MarketManager.MarketView;
 import it.g4l1le07.farmsim.market.MarketSavedData;
 import it.g4l1le07.farmsim.market.MarketState;
@@ -113,6 +114,14 @@ public final class MarketGameTests {
 
         helper.assertTrue(market.reset(Items.CARROT), "reset through the other product");
         helper.assertTrue(market.multiplier(Items.BEETROOT) == 1, "beetroot after the reset");
+
+        // the group goes by the name a data pack gave it (on one entry only), or by its id made readable
+        String named = MarketNames.of(market.view(Items.CARROT).market()).getString();
+        helper.assertTrue(named.equals("Root vegetables"), "group name: " + named);
+        String unnamed = MarketNames.of(market.view(Items.GLOW_BERRIES).market()).getString();
+        helper.assertTrue(unnamed.equals("Odd crops"), "group without a name: " + unnamed);
+        String single = MarketNames.of(market.view(Items.WHEAT).market()).getString();
+        helper.assertTrue(single.equals("Wheat"), "single product: " + single);
         helper.succeed();
     }
 

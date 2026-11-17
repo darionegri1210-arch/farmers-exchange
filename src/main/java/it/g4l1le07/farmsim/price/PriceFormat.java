@@ -1,5 +1,6 @@
 package it.g4l1le07.farmsim.price;
 
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
@@ -8,12 +9,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 /**
- * Numbers and prices written the way the reader expects them: "0,38 Spur" in Italian, "0.38 Spur"
- * in English. The text around them is translated by the client; the numbers are formatted where
- * the text is built, so they follow the reader's language explicitly.
+ * How numbers are written to players. Prices and percentages are always whole numbers ("2,759
+ * Spur", "88%"): the sums behind them keep their decimals, only what is shown is rounded.
+ *
+ * <p>The mod ships its texts in English only (the Italian file stays in the repository, out of
+ * the jar), so numbers use the English format too: {@link #PLAYERS} everywhere.
  */
 public record PriceFormat(Locale locale) {
-    /** Plain "0.38", for the server console. */
+    /** The format of every number shown by the mod. */
+    public static final PriceFormat PLAYERS = new PriceFormat(Locale.ENGLISH);
+    /** Kept for tests and for the day a second language comes back. */
     public static final PriceFormat ROOT = new PriceFormat(Locale.ROOT);
 
     /** For a Minecraft language code such as {@code it_it} or {@code en_us}. */
@@ -24,23 +29,33 @@ public record PriceFormat(Locale locale) {
         return new PriceFormat(Locale.forLanguageTag(languageCode.replace('_', '-')));
     }
 
-    /** {@code 0.875} becomes {@code "87.5"}: one decimal at most, no percent sign. */
+    /** {@code 0.875} becomes {@code "88"}: whole percent, half up, no percent sign. */
     public String percent(double multiplier) {
-        return format("0.#", multiplier * 100);
+        return whole(multiplier * 100);
     }
 
-    /** Two decimals at most. */
+    /** A whole number, half up, with thousands separators: {@code 2759.4} is {@code "2,759"}. */
+    public String whole(double value) {
+        DecimalFormat format = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(locale));
+        format.setRoundingMode(RoundingMode.HALF_UP);
+        return format.format(value);
+    }
+
+    /** Two decimals at most, for what is not a price: "1.5 times faster". */
     public String number(double value) {
-        return format("0.##", value);
+        return new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale)).format(value);
     }
 
-    /** A price in coins of the selling mod when it has any, as a plain number otherwise. */
+    /**
+     * A price in whole coins of the selling mod when it has any ("43 Spur"), as a plain whole
+     * number otherwise.
+     */
     public MutableComponent price(double units) {
         Optional<CurrencyUnit> unit = PriceSources.currencyUnit();
         if (unit.isEmpty()) {
-            return Component.literal(number(units));
+            return Component.literal(whole(units));
         }
-        return Component.translatable("farmsim_core.price", number(units / unit.get().value()), unit.get().item().getDescription());
+        return Component.translatable("farmsim_core.price", whole(units / unit.get().value()), unit.get().item().getDescription());
     }
 
     /** In-game days from now, rounded up: "now", "in 1 day", "in 5 days", "never". */
@@ -53,9 +68,5 @@ public record PriceFormat(Locale locale) {
         }
         int count = (int) Math.min(Math.ceil(days), Integer.MAX_VALUE);
         return Component.translatable(count == 1 ? "farmsim_core.in_days.one" : "farmsim_core.in_days.other", count);
-    }
-
-    private String format(String pattern, double value) {
-        return new DecimalFormat(pattern, DecimalFormatSymbols.getInstance(locale)).format(value);
     }
 }
