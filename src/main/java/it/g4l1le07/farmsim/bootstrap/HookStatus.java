@@ -12,6 +12,10 @@ public final class HookStatus {
     public static final String SELLING_BIN_SELL = "selling_bin.sell";
     /** The license check on the market of Farming for Blockheads. */
     public static final String FFB_MARKET_LICENSE = "farmingforblockheads.market_license";
+    /** The price of market offers written as a value. Only a display. */
+    public static final String FFB_PAYMENT_TEXT = "farmingforblockheads.payment_text";
+    /** The one-line "Stored" tooltip of the Selling Bin. Only a display. */
+    public static final String SELLING_BIN_STORED = "selling_bin.stored_tooltip";
 
     public enum State {
         /** The target mod is not installed, or its class was never looked at. */

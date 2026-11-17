@@ -3,8 +3,14 @@ package it.g4l1le07.farmsim.compat.ffb;
 import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.data.MarketLicense;
 import it.g4l1le07.farmsim.license.MarketLicenses;
+import it.g4l1le07.farmsim.price.CurrencyUnit;
+import it.g4l1le07.farmsim.price.PriceFormat;
+import it.g4l1le07.farmsim.price.PriceSources;
+import net.blay09.mods.farmingforblockheads.api.Payment;
 import net.blay09.mods.farmingforblockheads.menu.MarketMenu;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,6 +40,35 @@ public final class FfbMarketHooks {
             }
             return false;
         }
+    }
+
+    /**
+     * What an offer paid in one kind of coin costs, as a value in the style of the tooltips
+     * ("512" with the coin icon); null for anything else, which keeps the text of the market.
+     */
+    @Nullable
+    public static Component paymentText(Payment payment) {
+        try {
+            CurrencyUnit coin = coinOf(payment);
+            return coin == null ? null : PriceFormat.PLAYERS.price((double) coin.value() * payment.count());
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** The coin a payment asks for, when it asks for exactly one kind of coin of the selling mod. */
+    @Nullable
+    static CurrencyUnit coinOf(Payment payment) {
+        ItemStack[] items = payment.ingredient().getItems();
+        if (items.length != 1) {
+            return null;
+        }
+        for (CurrencyUnit coin : PriceSources.coins()) {
+            if (coin.item() == items[0].getItem()) {
+                return coin;
+            }
+        }
+        return null;
     }
 
     /** License the player lacks to buy what the offer sells, or null when the player may buy it. */

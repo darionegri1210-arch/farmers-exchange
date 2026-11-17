@@ -7,13 +7,22 @@ import com.wdiscute.sellingbin.registry.SBBlocks;
 import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.api.FarmSimAPI;
 import it.g4l1le07.farmsim.bootstrap.HookStatus;
+import it.g4l1le07.farmsim.config.FarmSimClientConfig;
+import it.g4l1le07.farmsim.config.FarmSimClientConfig.PriceStyle;
 import it.g4l1le07.farmsim.market.MarketManager;
+import it.g4l1le07.farmsim.price.CurrencyUnit;
+import it.g4l1le07.farmsim.price.PriceFormat;
+import it.g4l1le07.farmsim.price.PriceInfo;
+import it.g4l1le07.farmsim.price.PriceLines;
+import it.g4l1le07.farmsim.price.PriceSources;
 import java.util.Arrays;
+import java.util.List;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -168,6 +177,61 @@ public final class SellingBinGameTests {
         helper.assertTrue(market.saturated().isEmpty(), "no market may be saturated");
         helper.assertTrue(bin.getItem(0).getCount() == 10 && bin.getProgressAvailable() == 0, "the bin must be untouched");
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------- what players read
+
+    /**
+     * Coins of the built-in currency pack of the Selling Bin, which the game test server enables:
+     * an emerald is worth 100, a block of emerald 900.
+     */
+    private static void emeraldCoins(GameTestHelper helper) {
+        List<CurrencyUnit> coins = PriceSources.coins();
+        helper.assertTrue(coins.equals(List.of(new CurrencyUnit(Items.EMERALD, 100), new CurrencyUnit(Items.EMERALD_BLOCK, 900))),
+                "coins of the test server: " + coins);
+    }
+
+    @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "bin_stored")
+    public static void theStoredValueIsOneLine(GameTestHelper helper) {
+        emeraldCoins(helper);
+        // what the screen of the bin asks for when the mouse is on its arrow
+        List<Component> lines = Currency.getListOfCurrenciesFromValue(Currency.getCurrencies(), 7800, false);
+        HookStatus.State state = HookStatus.get(HookStatus.SELLING_BIN_STORED);
+        helper.assertTrue(state == HookStatus.State.APPLIED, "stored line hook: " + state);
+        List<String> text = lines.stream().map(Component::getString).toList();
+        helper.assertTrue(text.equals(List.of("Stored: 78 Emerald")), "stored lines: " + text);
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "price_style")
+    public static void bothPriceStylesWriteTheSameValue(GameTestHelper helper) {
+        emeraldCoins(helper);
+        PriceStyle before = FarmSimClientConfig.previewStyle;
+        try {
+            FarmSimClientConfig.previewStyle = PriceStyle.NUMBER;
+            expectPrice(helper, 4300, "43 Emerald");
+            expectPrice(helper, 1234500, "12,345 Emerald");
+            expectPrice(helper, 20, "0 Emerald");
+            PriceInfo dropped = new PriceInfo(100, 0.7, PriceInfo.SeasonState.UNKNOWN, List.of(), 1, 70, 1, 2);
+            String numberLine = PriceLines.build(dropped, false, PriceFormat.PLAYERS, null).getFirst().getString();
+            helper.assertTrue(numberLine.equals("Sells for 1 Emerald each · -30%"), "NUMBER line: " + numberLine);
+
+            FarmSimClientConfig.previewStyle = PriceStyle.COINS;
+            // 43 emeralds: 4 blocks of 9, and 7 left, the biggest coin first
+            expectPrice(helper, 4300, "4 Block of Emerald, 7 Emerald");
+            expectPrice(helper, 900, "1 Block of Emerald");
+            expectPrice(helper, 20, "0 Emerald");
+            String coinsLine = PriceLines.build(dropped, false, PriceFormat.PLAYERS, null).getFirst().getString();
+            helper.assertTrue(coinsLine.equals("Sells for 1 Emerald each · ▼30%"), "COINS line: " + coinsLine);
+        } finally {
+            FarmSimClientConfig.previewStyle = before;
+        }
+        helper.succeed();
+    }
+
+    private static void expectPrice(GameTestHelper helper, double units, String expected) {
+        String shown = PriceFormat.PLAYERS.price(units).getString();
+        helper.assertTrue(shown.equals(expected), units + " units in " + FarmSimClientConfig.priceStyle() + ": " + shown);
     }
 
     private static SellingBinBlockEntity placeBin(GameTestHelper helper) {

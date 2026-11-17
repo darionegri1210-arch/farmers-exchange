@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import net.blay09.mods.farmingforblockheads.FarmingForBlockheads;
 import net.blay09.mods.farmingforblockheads.menu.MarketMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +33,7 @@ public final class FfbCompat {
     /** What each open market was last told, server thread only. Closed menus drop out by themselves. */
     private static final Map<AbstractContainerMenu, Set<String>> SENT = new WeakHashMap<>();
     private static boolean hookProblemLogged;
+    private static boolean textProblemLogged;
 
     private FfbCompat() {
     }
@@ -100,6 +102,12 @@ public final class FfbCompat {
             FarmSimCore.LOGGER.error("Could not hook the market of Farming for Blockheads {} ({}: {}). "
                             + "Market offers that need a license can be bought without it until FarmSim Core supports this version.",
                     version, menuClass, state);
+        }
+        String mainClass = FarmingForBlockheads.class.getName();
+        HookStatus.State text = HookStatus.get(HookStatus.FFB_PAYMENT_TEXT);
+        if (!text.usable() && !textProblemLogged) {
+            textProblemLogged = true;
+            FarmSimCore.LOGGER.warn("Market offers keep the price text of Farming for Blockheads ({}: {})", mainClass, text);
         }
     }
 }

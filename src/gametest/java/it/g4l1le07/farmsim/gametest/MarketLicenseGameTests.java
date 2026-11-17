@@ -5,25 +5,35 @@ import com.mojang.serialization.JsonOps;
 import io.netty.buffer.Unpooled;
 import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.bootstrap.HookStatus;
+import it.g4l1le07.farmsim.compat.ffb.FfbMarketHooks;
 import it.g4l1le07.farmsim.data.FarmSimDataMaps;
 import it.g4l1le07.farmsim.data.MarketLicense;
 import it.g4l1le07.farmsim.license.MarketLicenses;
 import it.g4l1le07.farmsim.network.LicenseSyncPayload;
 import it.g4l1le07.farmsim.network.SyncedLicenses;
+import it.g4l1le07.farmsim.price.PriceFormat;
+import it.g4l1le07.farmsim.price.PriceSources;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import net.blay09.mods.farmingforblockheads.FarmingForBlockheads;
+import net.blay09.mods.farmingforblockheads.api.Payment;
 import net.blay09.mods.farmingforblockheads.menu.MarketMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -80,6 +90,44 @@ public final class MarketLicenseGameTests {
         HookStatus.State state = HookStatus.get(HookStatus.FFB_MARKET_LICENSE);
         helper.assertTrue(state == HookStatus.State.APPLIED, "license hook on " + MarketMenu.class.getSimpleName() + ": " + state);
         helper.succeed();
+    }
+
+    @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "market_price_text")
+    public static void offersPaidInCoinsShowTheirValue(GameTestHelper helper) {
+        HookStatus.State state = HookStatus.get(HookStatus.FFB_PAYMENT_TEXT);
+        helper.assertTrue(state == HookStatus.State.APPLIED, "price text hook: " + state);
+        // with the Selling Bin the coins are emeralds (100) and blocks of emerald (900): two blocks are 18 emeralds
+        String blocks = FarmingForBlockheads.getDefaultPaymentComponent(payment(Items.EMERALD_BLOCK, 2)).getString();
+        if (!PriceSources.coins().isEmpty()) {
+            String expected = PriceFormat.PLAYERS.price(1800).getString();
+            helper.assertTrue(blocks.equals(expected), "two blocks of emerald: " + blocks + ", expected " + expected);
+        }
+        // what is not a coin keeps the text of the market
+        Payment wheat = payment(Items.WHEAT, 3);
+        helper.assertTrue(FfbMarketHooks.paymentText(wheat) == null, "wheat is not a coin");
+        helper.assertTrue(FarmingForBlockheads.getDefaultPaymentComponent(wheat).getContents() instanceof TranslatableContents text
+                        && text.getKey().equals("tooltip.farmingforblockheads.payment_item"),
+                "the market's own text for wheat");
+        helper.succeed();
+    }
+
+    private static Payment payment(Item item, int count) {
+        return new Payment() {
+            @Override
+            public Ingredient ingredient() {
+                return Ingredient.of(item);
+            }
+
+            @Override
+            public int count() {
+                return count;
+            }
+
+            @Override
+            public Optional<Component> tooltip() {
+                return Optional.empty();
+            }
+        };
     }
 
     @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "license_basket")

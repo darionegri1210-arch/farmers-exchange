@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 public final class PriceSources {
     private static final List<PriceSource> SOURCES = new CopyOnWriteArrayList<>();
     private static final Set<Object> FAILED = ConcurrentHashMap.newKeySet();
-    private static volatile Supplier<Optional<CurrencyUnit>> unit = Optional::empty;
+    private static volatile Supplier<List<CurrencyUnit>> coins = List::of;
 
     private PriceSources() {
     }
@@ -23,9 +23,12 @@ public final class PriceSources {
         SOURCES.add(source);
     }
 
-    /** Tells how prices are shown: as multiples of the smallest coin of the selling mod. */
-    public static void setCurrencyUnit(Supplier<Optional<CurrencyUnit>> supplier) {
-        unit = supplier;
+    /**
+     * Tells which coins the selling mod pays in, smallest first. Prices are shown in them, and
+     * the market of Farming for Blockheads takes them by value.
+     */
+    public static void setCoins(Supplier<List<CurrencyUnit>> supplier) {
+        coins = supplier;
     }
 
     /**
@@ -65,15 +68,21 @@ public final class PriceSources {
 
     /** The smallest coin, or empty when prices can only be shown as plain numbers. */
     public static Optional<CurrencyUnit> currencyUnit() {
-        Supplier<Optional<CurrencyUnit>> supplier = unit;
+        List<CurrencyUnit> all = coins();
+        return all.isEmpty() ? Optional.empty() : Optional.of(all.getFirst());
+    }
+
+    /** The coins of the selling mod, smallest first; empty when it has none. */
+    public static List<CurrencyUnit> coins() {
+        Supplier<List<CurrencyUnit>> supplier = coins;
         try {
             return supplier.get();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(supplier)) {
                 FarmSimCore.LOGGER.error("Could not read the currencies of the selling mod: prices are shown as plain numbers."
                         + " Further failures are not logged.", e);
             }
-            return Optional.empty();
+            return List.of();
         }
     }
 }

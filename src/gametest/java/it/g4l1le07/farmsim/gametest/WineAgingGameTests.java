@@ -95,26 +95,26 @@ public final class WineAgingGameTests {
         PriceInfo young = info(wine(helper, 5));
         helper.assertTrue(young.basePrice() == YOUNG, "young price " + young.basePrice());
         expectAge(helper, young.age(), 0, 770);
-        List<Component> lines = PriceLines.build(young, true, PriceFormat.ROOT, null, false);
+        List<Component> lines = PriceLines.build(young, true, PriceFormat.ROOT, null);
+        helper.assertTrue(lines.size() == 3, "young wine with Shift: " + lines.size() + " lines");
         expectKey(helper, lines.getFirst(), "farmsim_core.tooltip.age.young");
-        expectKey(helper, lines.get(1), "farmsim_core.tooltip.age.next");
+        expectKey(helper, lines.get(1), "farmsim_core.tooltip.next_year");
         // Vinery's default config: anywhere, 1.5 times faster in a cellar
-        expectKey(helper, lines.get(2), "farmsim_core.tooltip.age.hint.anywhere");
-        expectKey(helper, lines.get(3), "farmsim_core.tooltip.age.hint.cellar_faster");
-        helper.assertTrue(argsOf(lines.get(3)).contains("1.5"), "cellar bonus: " + argsOf(lines.get(3)));
+        expectKey(helper, lines.get(2), "farmsim_core.tooltip.cellar");
         helper.assertTrue(young.age().hint().equals(new AgingHint(AgingHint.Where.ANYWHERE, 1.5)), "hint " + young.age().hint());
 
         PriceInfo twoYears = info(wine(helper, 50));
         helper.assertTrue(twoYears.basePrice() == 847, "two years: " + twoYears.basePrice());
         expectAge(helper, twoYears.age(), 2, 924);
-        List<Component> twoLines = PriceLines.build(twoYears, false, PriceFormat.ROOT, null, false);
+        List<Component> twoLines = PriceLines.build(twoYears, false, PriceFormat.ROOT, null);
         helper.assertTrue(twoLines.size() == 1, "without Shift only the main line: " + twoLines.size());
         expectKey(helper, twoLines.getFirst(), "farmsim_core.tooltip.age.aged");
+        helper.assertTrue(twoLines.getFirst().getString().endsWith(" · aged 2 years"), "main line: " + twoLines.getFirst().getString());
 
         PriceInfo old = info(wine(helper, 240));
         expectAge(helper, old.age(), 10, -1);
         helper.assertTrue(old.age().atPeak(), "ten years must be at the peak");
-        expectKey(helper, PriceLines.build(old, true, PriceFormat.ROOT, null, false).get(1), "farmsim_core.tooltip.age.peak");
+        expectKey(helper, PriceLines.build(old, true, PriceFormat.ROOT, null).get(1), "farmsim_core.tooltip.peak");
         helper.succeed();
     }
 
@@ -142,31 +142,21 @@ public final class WineAgingGameTests {
 
     private static void expectKey(GameTestHelper helper, Component line, String key) {
         List<String> keys = new ArrayList<>();
-        List<String> args = new ArrayList<>();
-        collect(line, keys, args);
+        collect(line, keys);
         helper.assertTrue(keys.contains(key), "expected " + key + " in " + keys);
     }
 
-    private static List<String> argsOf(Component line) {
-        List<String> keys = new ArrayList<>();
-        List<String> args = new ArrayList<>();
-        collect(line, keys, args);
-        return args;
-    }
-
-    private static void collect(Component component, List<String> keys, List<String> args) {
+    private static void collect(Component component, List<String> keys) {
         if (component.getContents() instanceof TranslatableContents translatable) {
             keys.add(translatable.getKey());
             for (Object arg : translatable.getArgs()) {
                 if (arg instanceof Component child) {
-                    collect(child, keys, args);
-                } else {
-                    args.add(String.valueOf(arg));
+                    collect(child, keys);
                 }
             }
         }
         for (Component sibling : component.getSiblings()) {
-            collect(sibling, keys, args);
+            collect(sibling, keys);
         }
     }
 

@@ -28,6 +28,16 @@ import org.spongepowered.asm.service.MixinService;
 public final class FarmSimMixinPlugin implements IMixinConfigPlugin {
     /** Mixin class, relative to the mixin package, to the spot it needs. */
     private static final Map<String, Hook> HOOKS = Map.of(
+            "sellingbin.CurrencyMixin", new ReturnValueHook(
+                    HookStatus.SELLING_BIN_STORED,
+                    "getListOfCurrenciesFromValue", "(Ljava/util/List;IZ)Ljava/util/List;",
+                    List.of(),
+                    "farmsim$storedLine"),
+            "ffb.FarmingForBlockheadsMixin", new ReturnValueHook(
+                    HookStatus.FFB_PAYMENT_TEXT,
+                    "getDefaultPaymentComponent", "(Lnet/blay09/mods/farmingforblockheads/api/Payment;)Lnet/minecraft/network/chat/Component;",
+                    List.of(),
+                    "farmsim$priceByValue"),
             "sellingbin.SellingBinBlockEntityMixin", new FieldWriteHook(
                     HookStatus.SELLING_BIN_SELL,
                     "sell", "(Z)V",

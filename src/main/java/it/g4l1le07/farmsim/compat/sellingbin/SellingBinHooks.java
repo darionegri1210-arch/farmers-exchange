@@ -4,8 +4,13 @@ import com.wdiscute.sellingbin.bin.SellingBinBlockEntity;
 import it.g4l1le07.farmsim.aging.AgePricing;
 import it.g4l1le07.farmsim.bootstrap.HookStatus;
 import it.g4l1le07.farmsim.market.MarketManager;
+import it.g4l1le07.farmsim.price.PriceFormat;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /** Called from the mixin in the Selling Bin. Kept out of the mixin package on purpose. */
 public final class SellingBinHooks {
@@ -40,5 +45,19 @@ public final class SellingBinHooks {
         // The bin's value is the young price: the age of the wine (if it ages) comes first.
         int paid = MarketManager.get().sellPiece(selling, AgePricing.apply(selling, level, basePrice));
         return (int) Math.min((long) before + paid, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Called by the bin mixin for the tooltip on the arrow: the stored value as one price, in the
+     * style of the tooltips. Null keeps the original list (should anything go wrong).
+     */
+    @Nullable
+    public static List<Component> storedLines(int storedValue) {
+        try {
+            return List.of(Component.translatable("farmsim_core.bin.stored",
+                    PriceFormat.PLAYERS.price(storedValue).withStyle(ChatFormatting.GOLD)));
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
     }
 }

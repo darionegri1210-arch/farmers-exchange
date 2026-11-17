@@ -4,7 +4,6 @@ import it.g4l1le07.farmsim.FarmSimCore;
 import it.g4l1le07.farmsim.api.event.FarmSeasonChangedEvent;
 import it.g4l1le07.farmsim.config.FarmSimConfig;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -45,14 +44,6 @@ public final class SeasonTracker {
     /** Reads the season of a level right now. Works on both sides. */
     public SeasonSnapshot read(Level level) {
         return SereneSeasonsBridge.read(level);
-    }
-
-    /**
-     * True when Serene Seasons already lists the fertile seasons of the item in its tooltip, so
-     * that ours does not repeat them. Works on both sides once tags are loaded.
-     */
-    public boolean showsFertileSeasons(Item item) {
-        return SereneSeasonsBridge.listsFertileSeasons(item);
     }
 
     @SubscribeEvent

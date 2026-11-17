@@ -11,11 +11,11 @@ import it.g4l1le07.farmsim.price.PriceFormat;
 import it.g4l1le07.farmsim.price.PriceInfo;
 import it.g4l1le07.farmsim.price.PriceLines;
 import it.g4l1le07.farmsim.price.PriceSources;
-import it.g4l1le07.farmsim.season.SeasonTracker;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
@@ -24,6 +24,15 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
  * (where the Selling Bin used to put its own price line).
  */
 public final class PriceTooltip {
+    /** The "Age: N" line of Vinery: our price line already says the age. */
+    private static final String VINERY_AGE_KEY = "tooltip.vinery.age";
+
+    /**
+     * Temporary, for the screenshots of the two price styles (plan, section 13): shows the Shift
+     * lines without Shift. Set from a test script only; goes away with the style option.
+     */
+    public static volatile boolean previewDetails;
+
     private static boolean failureLogged;
 
     private PriceTooltip() {
@@ -52,7 +61,7 @@ public final class PriceTooltip {
         if (stack.isEmpty()) {
             return;
         }
-        boolean details = Screen.hasShiftDown();
+        boolean details = Screen.hasShiftDown() || previewDetails;
         if (!details && FarmSimClientConfig.tooltipMode() == FarmSimClientConfig.TooltipMode.SHIFT) {
             return;
         }
@@ -73,7 +82,22 @@ public final class PriceTooltip {
         PriceFormat format = PriceFormat.PLAYERS;
 
         List<Component> tooltip = event.getToolTip();
-        boolean listSeasons = details && !SeasonTracker.get().showsFertileSeasons(stack.getItem());
-        tooltip.addAll(Math.min(1, tooltip.size()), PriceLines.build(info, details, format, sharedWith, listSeasons));
+        if (info.age() != null) {
+            removeVineryAge(tooltip);
+        }
+        tooltip.addAll(Math.min(1, tooltip.size()), PriceLines.build(info, details, format, sharedWith));
+    }
+
+    /** Takes out "Age: N" of Vinery, and one of the two blank lines around it if both are there. */
+    private static void removeVineryAge(List<Component> tooltip) {
+        for (int i = 0; i < tooltip.size(); i++) {
+            if (tooltip.get(i).getContents() instanceof TranslatableContents translatable && translatable.getKey().equals(VINERY_AGE_KEY)) {
+                tooltip.remove(i);
+                if (i > 0 && i < tooltip.size() && tooltip.get(i - 1).getString().isEmpty() && tooltip.get(i).getString().isEmpty()) {
+                    tooltip.remove(i);
+                }
+                return;
+            }
+        }
     }
 }

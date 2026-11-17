@@ -1,10 +1,11 @@
 package it.g4l1le07.farmsim.price;
 
+import it.g4l1le07.farmsim.config.FarmSimClientConfig;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
@@ -47,15 +48,15 @@ public record PriceFormat(Locale locale) {
     }
 
     /**
-     * A price in whole coins of the selling mod when it has any ("43 Spur"), as a plain whole
-     * number otherwise.
+     * A price in whole coins of the selling mod when it has any, in the style of the client
+     * config ("43" with the coin icon, or mixed coins); as a plain whole number otherwise.
      */
     public MutableComponent price(double units) {
-        Optional<CurrencyUnit> unit = PriceSources.currencyUnit();
-        if (unit.isEmpty()) {
+        List<CurrencyUnit> coins = PriceSources.coins();
+        if (coins.isEmpty()) {
             return Component.literal(whole(units));
         }
-        return Component.translatable("farmsim_core.price", whole(units / unit.get().value()), unit.get().item().getDescription());
+        return CoinText.of(coins, units, FarmSimClientConfig.priceStyle(), this);
     }
 
     /** In-game days from now, rounded up: "now", "in 1 day", "in 5 days", "never". */
