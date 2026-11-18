@@ -255,9 +255,9 @@ accorgono anche quando la licenza arriva dal mercato.
 Il bug (b) del 16 nov è un dato del pack: queste bevande non sono in `fs_table.js`, quindi
 Selling Bin non dà loro un valore. Il pack prezza solo foglie e tè essiccati. Da aggiungere a
 `FS_LAVORATI` se devono vendersi (id verificati nei jar di concept-dev):
-- Let's Do HerbalBrews: `herbalbrews:green_tea_block`, `black_tea_block`,
-  `oolong_tea_block`, `hibiscus_tea_block`, `lavender_tea_block`, `rooibos_tea_block`,
-  `yerba_mate_tea_block`, `coffee_block`, `milk_coffee_block`;
+- Let's Do HerbalBrews: `herbalbrews:green_tea`, `black_tea`, `oolong_tea`,
+  `hibiscus_tea`, `lavender_tea`, `rooibos_tea`, `yerba_mate_tea`, `coffee`, `milk_coffee`
+  (le bevande; gli id `herbalbrews:*_block` sono le tazze posate, non vanno prezzati);
 - Bountiful Fares: `bountifulfares:green_tea_bottle`, `black_tea_bottle`,
   `chamomile_tea_bottle`, `bellflower_tea_bottle`, `honeysuckle_tea_bottle`,
   `torchflower_tea_bottle`.

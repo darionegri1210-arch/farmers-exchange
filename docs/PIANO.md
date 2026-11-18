@@ -641,7 +641,7 @@ pubblicata).
   - In concept-dev i vini hanno il prezzo dal primo screen (16:22, entrato nel mondo alle 16:21:58).
   - Ipotesi: nell'altra istanza c'erano un jar o script del pack più vecchi, senza i prezzi del vino del 15 nov.
 - **Bug (b), tè senza prezzo.** Non è della mod:
-  - "Green Tea" è `herbalbrews:green_tea_block`, le tazze sono di Bountiful Fares (`bountifulfares:*_tea_bottle`);
+  - "Green Tea" è `herbalbrews:green_tea` (la bevanda; `herbalbrews:green_tea_block` è la tazza posata), le tazze sono di Bountiful Fares (`bountifulfares:*_tea_bottle`). Correzione del 18 nov: prima qui c'era l'id del blocco;
   - nessuno dei due è in `fs_tabella.js`, quindi Selling Bin non dà loro nessun valore;
   - del tè il pack prezza solo foglie e tè essiccati.
 - **Numismatics 1.1.0** (licenza LGPL):
@@ -723,7 +723,7 @@ testi che oggi mostra il gioco sono già in inglese; README e documenti restano 
 
 **8. I due bug.**
 - (a) Chiuso: gli screen delle 16:19 erano di un'altra istanza, usata per errore (risposta dell'utente). Nessun lavoro.
-- (b) È un dato del pack: in `docs/KUBEJS.md` elenco gli oggetti di tè e caffè senza prezzo (`herbalbrews:*_tea_block`, `coffee_block`, `milk_coffee_block`, `bountifulfares:*_tea_bottle`), da aggiungere a `FS_LAVORATI` se vuoi che si vendano.
+- (b) È un dato del pack: in `docs/KUBEJS.md` elenco gli oggetti di tè e caffè senza prezzo (`herbalbrews:*_tea`, `coffee`, `milk_coffee`, `bountifulfares:*_tea_bottle`), da aggiungere a `FS_LAVORATI` se vuoi che si vendano.
 
 **9. Documenti e prove.**
 - `docs/KUBEJS.md` con tutto quello che il pack deve cambiare: prezzi fissi, ×4, `group_name`, valori delle monete, articoli-licenza, riga del pagamento, tè.
