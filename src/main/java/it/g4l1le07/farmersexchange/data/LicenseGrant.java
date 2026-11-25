@@ -11,7 +11,7 @@ import java.util.Optional;
  * buy or use it again.
  *
  * <pre>{@code
- * "farmingsim:license_mechanized": { "stage": "license_mechanized", "requires": "license_farmer" }
+ * "mypack:license_mechanized": { "stage": "license_mechanized", "requires": "license_farmer" }
  * }</pre>
  *
  * @param stage    the player tag the license gives (KubeJS stages are player tags)

@@ -43,10 +43,22 @@ public final class FfbCompat {
     public static void init() {
         NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Open.class, FfbCompat::onContainerOpen);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, FfbCompat::onServerTick);
-        NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, event -> checkLicenseHook());
+        NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, event -> {
+            checkLicenseHook();
+            findBank();
+        });
         NeoForge.EVENT_BUS.addListener(DataMapsUpdatedEvent.class, FfbCompat::onDataMapsUpdated);
-        MarketPayment.setBank(NumismaticsBank.create());
         FarmersExchange.LOGGER.info("Farming for Blockheads found: market offers can require a license and are paid by value");
+    }
+
+    /**
+     * At the server start, not when the mods load: reaching the bank initializes the main class of
+     * Numismatics, which creates its registries and must not run before Numismatics loads itself.
+     */
+    private static void findBank() {
+        if (MarketPayment.bank() == null) {
+            MarketPayment.setBank(NumismaticsBank.create());
+        }
     }
 
     /** Licenses and bank balance last sent to an open market. */
@@ -122,10 +134,11 @@ public final class FfbCompat {
             FarmersExchange.LOGGER.warn("Market offers keep the price text of Farming for Blockheads ({}: {})", mainClass, text);
         }
         HookStatus.State charge = HookStatus.get(HookStatus.FFB_PAYMENT_CHARGE);
-        if (!charge.usable() && !chargeProblemLogged) {
+        HookStatus.State click = HookStatus.get(HookStatus.FFB_CLICK);
+        if (!(charge.usable() && click.usable()) && !chargeProblemLogged) {
             chargeProblemLogged = true;
             FarmersExchange.LOGGER.warn("Market offers paid in coins keep the rule of Farming for Blockheads: the exact coins"
-                    + " in the payment slot ({}: {})", menuClass, charge);
+                    + " in the payment slot ({}: payment {}, click {})", menuClass, charge, click);
         }
     }
 }

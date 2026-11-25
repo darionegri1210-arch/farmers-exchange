@@ -1,5 +1,5 @@
 {
-  "fml.menu.mods.info.description.farmers_exchange": "Seasonal market for farming modpacks: selling prices drop when a product floods the market and recover over time. Prices in tooltips, licenses on the Farming for Blockheads market.",
+  "fml.menu.mods.info.description.farmers_exchange": "Seasonal market for farming modpacks: selling prices drop when a product floods the market, recover over time and rise out of season. Prices in tooltips; the Farming for Blockheads market takes any coins, gives change and sells licenses.",
   "farmers_exchange.season.spring": "Spring",
   "farmers_exchange.season.summer": "Summer",
   "farmers_exchange.season.autumn": "Autumn",

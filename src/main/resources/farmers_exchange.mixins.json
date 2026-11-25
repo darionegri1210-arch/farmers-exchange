@@ -6,6 +6,7 @@
   "plugin": "it.g4l1le07.farmersexchange.bootstrap.FarmersExchangeMixinPlugin",
   "mixins": [
     "ffb.FarmingForBlockheadsMixin",
+    "ffb.MarketMenuClickMixin",
     "ffb.MarketMenuMixin",
     "ffb.MarketMenuPaymentMixin",
     "sellingbin.CurrencyMixin",

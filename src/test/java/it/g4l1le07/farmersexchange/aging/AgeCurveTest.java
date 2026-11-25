@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class AgeCurveTest {
-    /** The curve of the Farming Simulator pack: x1.5 of the cost when young, x2.5 at one year, ceiling at 5 years. */
+    /** The curve of the modpack this mod was made for: x1.5 of the cost when young, x2.5 at one year, ceiling at 5 years. */
     private static final List<Double> PACK = List.of(1.0, 2.5 / 1.5, 2.75 / 1.5, 3.0 / 1.5, 3.25 / 1.5, 3.5 / 1.5);
     private static final int YOUNG_WINE = 462;
 

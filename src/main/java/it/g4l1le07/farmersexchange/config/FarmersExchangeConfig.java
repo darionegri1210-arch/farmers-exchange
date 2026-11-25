@@ -103,6 +103,14 @@ public final class FarmersExchangeConfig {
         return SERVER_SPEC.isLoaded() ? SEASON_CHECK_INTERVAL.get() : DEFAULT_SEASON_CHECK_INTERVAL;
     }
 
+    /**
+     * True when a world with this mod is running, here or on the server this client is connected
+     * to. Elsewhere prices are left alone, whatever data maps another server left behind.
+     */
+    public static boolean rulesKnown() {
+        return SERVER_SPEC.isLoaded();
+    }
+
     /** For products of the seasons data map without their own multiplier. */
     public static double outOfSeasonMultiplier() {
         return SERVER_SPEC.isLoaded() ? OUT_OF_SEASON.get() : DEFAULT_OUT_OF_SEASON;

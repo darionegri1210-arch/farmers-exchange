@@ -1,25 +1,102 @@
 # Cosa deve fare il pack (KubeJS)
 
 La mod non contiene prezzi, fasce né licenze: li prende dal pack, che li genera con KubeJS
-dalle sue tabelle. Qui c'è quello che il pack deve scrivere, file per file. I nomi sono
-quelli del pack al 17 nov 2026 (`kubejs/server_scripts/fs_table.js`, `fs_market.js`,
-`fs_licenses.js`, `fs_shop.js`, `fs_season.js`; `kubejs/startup_scripts/fs_blocks.js`).
+dalle sue tabelle. Qui c'è quello che il pack deve scrivere, file per file. I nomi dei file e
+gli id `farmingsim:*` sono quelli del pack al 25 nov 2026 (commit `384dd5f`).
 
 Senza queste righe la mod funziona lo stesso: usa i valori di riserva della config del server
 (saturazione 256 / 0,5 / 0,25, fuori stagione ×1,5) e non mette lucchetti.
 
 | Sezione | Cosa | Stato nel pack |
 |---|---|---|
+| Rinomina | Da FarmSim Core a Farmers' Exchange | **da fare** |
 | 1 | Saturazione, stagioni, licenze del mercato, età del vino | fatto |
-| 2 | Prezzi fissi in Selling Bin, moltiplicatore fuori stagione | da fare |
-| 3 | Nome dei mercati condivisi (`group_name`) | da fare |
-| 4 | Mercato di FFB pagato a valore | niente da cambiare; `/exchange` si può togliere dopo la sezione 5 |
-| 5 | Licenze come articoli del mercato | da fare (oggetti, data map, offerte, quest) |
-| 6 | Tè e caffè senza prezzo | da decidere |
+| 2 | Prezzi fissi in Selling Bin, moltiplicatore fuori stagione | fatto il 17 nov |
+| 3 | Nome dei mercati condivisi (`group_name`) | fatto il 17 nov |
+| 4 | Mercato di FFB pagato a valore | niente da cambiare |
+| 5 | Licenze come articoli del mercato | fatto il 17 nov |
+| 6 | Tè e caffè da bere | fatto il 17 nov |
+
+## Rinomina (25 nov 2026): da FarmSim Core a Farmers' Exchange
+
+La mod non è mai stata pubblicata, quindi i nomi vecchi non funzionano più e basta: nessuna
+compatibilità.
+
+| | Prima | Adesso |
+|---|---|---|
+| Nome | FarmSim Core | Farmers' Exchange |
+| Mod id e namespace delle data map | `farmsim_core` | `farmers_exchange` |
+| Jar | `farmsim_core-neoforge-1.21.1-1.0.0.jar` | `farmers_exchange-neoforge-1.21.1-1.0.0.jar` |
+| Comando | `/farmsim market`, `/farmsim season` | `/exchange market`, `/exchange season` |
+| Oggetto negli script | `FarmSim` | `FarmersExchange` |
+| Package Java | `it.g4l1le07.farmsim` | `it.g4l1le07.farmersexchange` |
+| Evento di stagione | `it.g4l1le07.farmsim.api.event.FarmSeasonChangedEvent` | `it.g4l1le07.farmersexchange.api.event.FarmSeasonChangedEvent` |
+| Config | `farmsim_core-server.toml`, `farmsim_core-client.toml` | `farmers_exchange-server.toml`, `farmers_exchange-client.toml` |
+| Salvataggio del mercato | `data/farmsim_core_market.dat` | `data/farmers_exchange_market.dat` |
+| Chiavi di traduzione | `farmsim_core.*` | `farmers_exchange.*` |
+
+Non cambiano: i campi delle data map, i nomi dei metodi (`getSeasonName()`, `getBasePrice()`,
+...), gli stage delle licenze (`license_farmer`, ...) e gli id `farmingsim:*` del pack.
+
+### Da cambiare: senza, qualcosa smette di funzionare
+
+| File del pack | Riga | Cosa cambia |
+|---|---|---|
+| cartella `mods/` | | togliere il jar vecchio **prima** di mettere il nuovo: insieme applicherebbero due volte saturazione e stagione |
+| `kubejs/server_scripts/fs_licenses.js` | 81 | `'farmsim_core:data_maps/item/market_license.json'` → `'farmers_exchange:data_maps/item/market_license.json'` |
+| | 83 | `'farmsim_core:data_maps/item/license_grant.json'` → `'farmers_exchange:data_maps/item/license_grant.json'` |
+| `kubejs/server_scripts/fs_market.js` | 247 | `'farmsim_core:data_maps/item/saturation.json'` → `'farmers_exchange:data_maps/item/saturation.json'` |
+| | 249 | `'farmsim_core:data_maps/item/seasons.json'` → `'farmers_exchange:data_maps/item/seasons.json'` |
+| | 251 | `'farmsim_core:data_maps/item/aging.json'` → `'farmers_exchange:data_maps/item/aging.json'` |
+| `kubejs/server_scripts/fs_contracts.js` | 260 | `FarmSim.isSeasonKnown()` → `FarmersExchange.isSeasonKnown()` |
+| | 261 | `FarmSim.getSeasonName()` → `FarmersExchange.getSeasonName()` |
+| `kubejs/server_scripts/fs_season.js` | 25 | `'it.g4l1le07.farmsim.api.event.FarmSeasonChangedEvent'` → `'it.g4l1le07.farmersexchange.api.event.FarmSeasonChangedEvent'` |
+| | 37 | `FarmSim.isSeasonKnown()` e `FarmSim.getSeasonName()` → `FarmersExchange....` |
+| | 38 | `FarmSim.isSeasonKnown()` e `FarmSim.getSubSeason()` → `FarmersExchange....` |
+
+### Da cambiare: testi che vede il giocatore
+
+| File del pack | Riga | Cosa cambia |
+|---|---|---|
+| `tools/build_quests.py` | 236 | `/farmsim market` → `/exchange market`, poi rigenerare il libro |
+| `quests/ftbquests/quests/lang/en_us.snbt` | 187 | esce dallo script qui sopra |
+| `kubejs/assets/farmingsim/lang/en_us.json` | 26 | `from FarmSim Core` → `from Farmers' Exchange` |
+
+### Da cambiare: strumenti, log e documenti
+
+| File del pack | Riga | Cosa cambia |
+|---|---|---|
+| `tools/check_english.py` | 76 | `'farmsim_core'` → `'farmers_exchange'` |
+| `kubejs/server_scripts/fs_licenses.js` | 84 | testo del log: `FarmSim Core` → `Farmers' Exchange` (la stringa è tra apici inversi, l'apostrofo non dà problemi) |
+| `kubejs/server_scripts/fs_market.js` | 252 | come sopra |
+| commenti | | `fs_licenses.js` 5, 8, 9, 14, 55; `fs_market.js` 6, 11, 27, 28, 151, 190, 193, 220, 234; `fs_season.js` 6, 7, 8, 15; `fs_shop.js` 22, 23, 106, 112; `fs_table.js` 42, 43, 137, 144, 235, 278; `startup_scripts/fs_blocks.js` 41, 42 |
+| `mods.md` | 38 | nome e jar |
+| `quests/PROPOSTA-QUEST.md` | 72 | `/farmsim market` → `/exchange market` |
+
+`CHANGELOG.md`, `PIANO-USCITA.md`, `note/`, `contratti/` e `archivio/` raccontano il passato:
+si possono lasciare.
+
+Sostituzioni pronte, nell'ordine (sui file di `kubejs/`, `tools/build_quests.py` e
+`tools/check_english.py`): `it.g4l1le07.farmsim.` → `it.g4l1le07.farmersexchange.`;
+`farmsim_core` → `farmers_exchange`; `FarmSim Core` → `Farmers' Exchange`; `FarmSim.` →
+`FarmersExchange.`; `/farmsim ` → `/exchange `. `farmsim-core` (la cartella dei sorgenti) e
+`farmingsim` (il namespace del pack) non si toccano. Attenzione in `build_quests.py`: il testo
+della riga 236 è tra apici semplici, ma `/exchange market` non ne contiene.
+
+### Nelle istanze e nei mondi già esistenti
+
+- Config: se qualcuno ha cambiato `config/farmsim_core-server.toml` o `-client.toml`, basta
+  rinominare il file; altrimenti la mod crea quello nuovo con i valori di default. I file
+  vecchi si possono cancellare.
+- Mondi: il mercato riparte a prezzo pieno (il salvataggio nuovo è vuoto). Licenze, monete e
+  oggetti non dipendono dalla mod e restano.
+- Se il pack cambia anche il suo namespace (`farmingsim:` → altro), la mod non ha bisogno di
+  niente: cambiano solo gli id che gli script scrivono dentro `market_license` e
+  `license_grant`.
 
 ## 1. Già nel pack
 
-Le quattro data map che la mod legge, generate in `ServerEvents.generateData('last', ...)`:
+Quattro delle cinque data map che la mod legge (la quinta, `license_grant`, è nella sezione 5), generate in `ServerEvents.generateData('last', ...)`:
 
 | Data map | Funzione | File |
 |---|---|---|
@@ -95,9 +172,8 @@ Note:
 - Il test `SellingBinGameTests.outOfSeasonTheBinPaysThePricesOfThePack` della mod vende alla
   cassa vera un pezzo di ognuna delle quattro fasce, di stagione e fuori stagione, e controlla
   prezzo pagato e riga del tooltip.
-- Il `/reload` automatico di `fs_season.js` serviva ai prezzi e ai contratti. Per i prezzi non
-  serve più; quando anche i contratti passano ai decreti stagionali (sezione "Contratti
-  stagionali senza `/reload`" qui sotto) si può togliere.
+- Il `/reload` automatico di `fs_season.js` serviva ai prezzi e ai contratti: tolto dal pack il
+  17 nov, con i contratti passati ai decreti stagionali.
 - Da uno script: `FarmersExchange.getSeasonMultiplier('minecraft:wheat')` dice il moltiplicatore di
   adesso; `FarmersExchange.getBasePrice(...)` lo comprende già.
 
@@ -163,10 +239,8 @@ Note:
   `config/farmers_exchange-server.toml` (o nella copia in `serverconfig/` del mondo).
 - Le offerte pagate con qualcosa che non è una moneta restano come le fa FFB (le cose esatte
   nel riquadro del pagamento).
-- Il commento in testa a `fs_licenses.js` ("quelle nel conto in banca di Numismatics NON
-  contano") vale solo per `/exchange` e per le quest, non più per il mercato.
-- `/exchange` serve oggi alle quest delle licenze, che vogliono un solo tipo di moneta.
-  Quando le licenze passano al mercato (sezione 5) si può togliere (`PIANO-USCITA.md`, punto 4).
+- Il vecchio comando `/exchange <moneta>` del pack (cambio delle monete) è stato tolto il 17 nov:
+  oggi `/exchange` è solo il comando della mod.
 
 ## 5. Licenze come articoli del mercato (17 nov 2026)
 
@@ -194,8 +268,7 @@ nuovi richiedono il riavvio del gioco, non basta `/reload`.
 
 ### 5b. `kubejs/server_scripts/fs_licenses.js`, oggetto, prezzo, licenza richiesta
 
-In `FS_LICENZE` (i prezzi sono quelli delle quest di oggi, 6 crown, 20 crown, 10 sun: da
-confermare):
+In `FS_LICENZE` (6 crown, 20 crown, 10 sun, confermati il 17 nov):
 
 ```js
 const FS_LICENZE = {
@@ -242,19 +315,15 @@ In `fsArticoliNegozio()`, accanto agli articoli con licenza:
 
 ### 5d. FTB Quests
 
-Le quest delle licenze (capitolo "Licenses") possono:
-- sparire: le licenze si comprano al mercato;
-- oppure dare l'oggetto della licenza come premio al posto dello stage (si attiva con il
-  tasto destro).
+Nel pack le quest del capitolo "Licenses" hanno un compito "stage": si completano quando la
+licenza arriva, anche dal mercato. Un premio "stage" continua a funzionare, e una quest può
+anche dare l'oggetto della licenza come premio (si attiva con il tasto destro).
 
-Un premio "stage" continua a funzionare come prima. Le quest che controllano uno stage se ne
-accorgono anche quando la licenza arriva dal mercato.
+## 6. Tè e caffè da bere
 
-## 6. Tè e caffè senza prezzo
-
-Il bug (b) del 16 nov è un dato del pack: queste bevande non sono in `fs_table.js`, quindi
-Selling Bin non dà loro un valore. Il pack prezza solo foglie e tè essiccati. Da aggiungere a
-`FS_LAVORATI` se devono vendersi (id verificati nei jar di concept-dev):
+Il bug (b) del 16 nov era un dato del pack: queste bevande non erano in `fs_table.js`, quindi
+Selling Bin non dava loro un valore. Aggiunte a `FS_LAVORATI` il 17 nov (id verificati nei
+jar di concept-dev):
 - Let's Do HerbalBrews: `herbalbrews:green_tea`, `black_tea`, `oolong_tea`,
   `hibiscus_tea`, `lavender_tea`, `rooibos_tea`, `yerba_mate_tea`, `coffee`, `milk_coffee`
   (le bevande; gli id `herbalbrews:*_block` sono le tazze posate, non vanno prezzati);

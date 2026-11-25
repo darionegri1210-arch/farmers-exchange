@@ -54,8 +54,8 @@ public final class FfbMarketHooks {
 
     /**
      * Called by the payment mixin from {@code MarketMenu.onItemBought()}: for an offer paid in
-     * coins, takes its value from the player (server side) and refills the basket. True when the
-     * market must not take the coins of the offer itself.
+     * coins, takes its value from the player and refills the basket. True when the market must not
+     * take the coins of the offer itself.
      */
     public static boolean chargeSelected(MarketMenu menu, Player player) {
         long price;
@@ -72,9 +72,7 @@ public final class FfbMarketHooks {
             return false;
         }
         try {
-            if (!player.level().isClientSide()) {
-                MarketPayment.charge(menu, player, price);
-            }
+            MarketPayment.charge(menu, player, price);
             menu.slotsChanged(menu.getSlot(MarketPayment.PAYMENT_SLOT).container);
         } catch (RuntimeException | LinkageError e) {
             // The item is already out of the basket: letting the market take its coins too could

@@ -53,6 +53,8 @@ public final class MarketPaymentGameTests {
     public static void theChargeHookIsInPlace(GameTestHelper helper) {
         HookStatus.State state = HookStatus.get(HookStatus.FFB_PAYMENT_CHARGE);
         helper.assertTrue(state == HookStatus.State.APPLIED, "payment hook on " + MarketMenu.class.getSimpleName() + ": " + state);
+        HookStatus.State click = HookStatus.get(HookStatus.FFB_CLICK);
+        helper.assertTrue(click == HookStatus.State.APPLIED, "click hook on " + MarketMenu.class.getSimpleName() + ": " + click);
         helper.succeed();
     }
 
@@ -108,17 +110,47 @@ public final class MarketPaymentGameTests {
     }
 
     @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "payment_shift")
-    public static void shiftClickBuysUntilTheMoneyEnds(GameTestHelper helper) {
+    public static void shiftClickRepeatsOnlyWithThePaymentSlot(GameTestHelper helper) {
+        // money in the pocket: one purchase, however much there is
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.getInventory().add(new ItemStack(Items.EMERALD_BLOCK));
         MarketMenu menu = openMarket(helper, player, FREE);
-
         menu.clicked(BASKET, 0, ClickType.QUICK_MOVE, player);
-        // 900 pays four hoes of 200: 100 left, as one emerald
-        helper.assertTrue(player.getInventory().countItem(Items.WOODEN_HOE) == 4,
-                "hoes bought: " + player.getInventory().countItem(Items.WOODEN_HOE));
-        expectMoney(helper, menu, player, 0, 1, "after four hoes");
-        helper.assertTrue(!menu.isReadyToBuy(), "100 do not pay a fifth hoe");
+        helper.assertTrue(count(player, Items.WOODEN_HOE) == 1, "from the pocket: " + count(player, Items.WOODEN_HOE) + " hoes");
+        expectMoney(helper, menu, player, 0, 7, "after one hoe");
+        helper.assertTrue(menu.isReadyToBuy(), "the next click can buy again");
+        menu.clicked(BASKET, 0, ClickType.QUICK_MOVE, player);
+        helper.assertTrue(count(player, Items.WOODEN_HOE) == 2, "second click: " + count(player, Items.WOODEN_HOE) + " hoes");
+        expectMoney(helper, menu, player, 0, 5, "after two hoes");
+
+        // coins in the payment slot: as many as they pay, the pocket is not touched
+        Player rich = helper.makeMockPlayer(GameType.SURVIVAL);
+        rich.getInventory().add(new ItemStack(Items.EMERALD_BLOCK));
+        MarketMenu richMenu = openMarket(helper, rich, FREE);
+        richMenu.getSlot(PAYMENT).set(new ItemStack(Items.EMERALD, 7));
+        richMenu.clicked(BASKET, 0, ClickType.QUICK_MOVE, rich);
+        helper.assertTrue(count(rich, Items.WOODEN_HOE) == 3, "from the payment slot: " + count(rich, Items.WOODEN_HOE) + " hoes");
+        expectMoney(helper, richMenu, rich, 1, 1, "7 emeralds pay three hoes, the block stays");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "payment_shift_bank")
+    public static void shiftClickTakesOnePurchaseFromTheBank(GameTestHelper helper) {
+        TestBank bank = new TestBank(5000);
+        MarketBank before = MarketPayment.bank();
+        boolean allowed = FarmersExchangeConfig.payFromBank();
+        try {
+            MarketPayment.setBank(bank);
+            FarmersExchangeConfig.setPayFromBank(true);
+            Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+            MarketMenu menu = openMarket(helper, player, FREE);
+            menu.clicked(BASKET, 0, ClickType.QUICK_MOVE, player);
+            helper.assertTrue(count(player, Items.WOODEN_HOE) == 1, "hoes: " + count(player, Items.WOODEN_HOE));
+            helper.assertTrue(bank.balance == 4800, "one purchase from the bank: " + bank.balance);
+        } finally {
+            MarketPayment.setBank(before);
+            FarmersExchangeConfig.setPayFromBank(allowed);
+        }
         helper.succeed();
     }
 

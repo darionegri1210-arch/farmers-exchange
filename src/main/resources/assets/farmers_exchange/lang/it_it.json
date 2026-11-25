@@ -1,5 +1,5 @@
 {
-  "fml.menu.mods.info.description.farmers_exchange": "Mercato stagionale per modpack agricoli: il prezzo di vendita scende quando un prodotto inonda il mercato e risale col tempo. Prezzi nei tooltip, licenze sul mercato di Farming for Blockheads.",
+  "fml.menu.mods.info.description.farmers_exchange": "Mercato stagionale per modpack agricoli: i prezzi scendono quando un prodotto inonda il mercato, risalgono col tempo e salgono fuori stagione. Prezzi nei tooltip; il mercato di Farming for Blockheads accetta qualunque moneta, dà il resto e vende licenze.",
   "farmers_exchange.season.spring": "Primavera",
   "farmers_exchange.season.summer": "Estate",
   "farmers_exchange.season.autumn": "Autunno",

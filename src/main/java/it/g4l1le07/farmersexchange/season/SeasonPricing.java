@@ -20,9 +20,12 @@ public final class SeasonPricing {
     private SeasonPricing() {
     }
 
-    /** The multiplier now: 1 in season, for products without seasons, and while the season is not known. */
+    /**
+     * The multiplier now: 1 in season, for products without seasons, while the season is not known,
+     * and on a server without this mod.
+     */
     public static double multiplier(ItemStack stack) {
-        if (stack.isEmpty() || !FarmersExchangeAPI.isSeasonKnown()) {
+        if (stack.isEmpty() || !FarmersExchangeConfig.rulesKnown() || !FarmersExchangeAPI.isSeasonKnown()) {
             return 1;
         }
         SeasonsEntry entry = FarmersExchangeDataMaps.seasonsEntryOf(stack.getItem());

@@ -28,7 +28,7 @@ import net.satisfy.vinery.core.wine.WineYears;
 
 /**
  * Real Vinery wine of a given age, sold in a real Selling Bin. Red wine is worth 462 when young in
- * the test data and follows the curve of the Farming Simulator pack (x1.5 of the cost when young,
+ * the test data and follows the curve of the modpack this mod was made for (x1.5 of the cost when young,
  * x2.5 at one year, +0.25 a year, ceiling at 5 years). Vinery's default config: 24 days a year,
  * wine ages anywhere, 1.5 times faster in a cellar.
  *

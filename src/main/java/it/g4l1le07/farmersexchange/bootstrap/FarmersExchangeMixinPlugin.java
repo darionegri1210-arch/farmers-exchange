@@ -43,6 +43,11 @@ public final class FarmersExchangeMixinPlugin implements IMixinConfigPlugin {
                     "sell", "(Z)V",
                     "com/wdiscute/sellingbin/bin/SellingBinBlockEntity", "storedValue", "I",
                     "farmersexchange$applySaturation"),
+            "ffb.MarketMenuClickMixin", new ReturnValueHook(
+                    HookStatus.FFB_CLICK,
+                    "clicked", "(IILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)V",
+                    List.of(),
+                    "farmersexchange$clickStarts"),
             "ffb.MarketMenuPaymentMixin", new ReturnValueHook(
                     HookStatus.FFB_PAYMENT_CHARGE,
                     "onItemBought", "()V",

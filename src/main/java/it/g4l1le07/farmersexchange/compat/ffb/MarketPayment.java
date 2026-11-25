@@ -11,8 +11,11 @@ import it.g4l1le07.farmersexchange.price.CoinSplit;
 import it.g4l1le07.farmersexchange.price.CurrencyUnit;
 import it.g4l1le07.farmersexchange.price.PriceSources;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.blay09.mods.farmingforblockheads.api.Payment;
 import net.blay09.mods.farmingforblockheads.menu.MarketMenu;
 import net.blay09.mods.farmingforblockheads.recipe.MarketRecipe;
@@ -35,13 +38,22 @@ import org.jetbrains.annotations.Nullable;
  * click, on the server thread: the money checked is the money taken. Without the second hook the
  * market keeps its own rule (the exact coins in the payment slot).
  *
+ * <p>A shift-click repeats the purchase as long as the market is ready. The first one pays with all
+ * the money at hand; the following ones of the same click only with the coins of the payment slot,
+ * as the market does by itself: nobody empties the bank with one click. A third hook, on
+ * {@code clicked()}, tells where a click starts and ends; without it payment by value stays off.
+ *
  * <p>The client runs the same check on what it knows (its inventory, the bank balance sent with
- * the licenses) so that it does not show a purchase the server would refuse; only the server takes
- * money.
+ * the licenses) and takes the coins from its own copy of the inventory, so that it does not show
+ * purchases the server would refuse; only the server touches the bank and gives change, and what
+ * it says replaces the guess of the client.
  */
 public final class MarketPayment {
     /** Slot of the market menu where the player puts the payment. */
     public static final int PAYMENT_SLOT = 0;
+
+    /** Menus handling a click now: true once something was bought in it. Client and server menus alike. */
+    private static final Map<MarketMenu, Boolean> CLICKS = Collections.synchronizedMap(new WeakHashMap<>());
 
     @Nullable
     private static volatile MarketBank bank;
@@ -59,9 +71,19 @@ public final class MarketPayment {
         return bank;
     }
 
+    /** Called by the click mixin when the menu starts handling a click. */
+    public static void clickStarts(MarketMenu menu) {
+        CLICKS.put(menu, false);
+    }
+
+    /** Called by the click mixin when the menu is done with a click. */
+    public static void clickEnds(MarketMenu menu) {
+        CLICKS.remove(menu);
+    }
+
     /** The value of the selected offer in units, or -1 when the market's own rule applies. */
     public static long price(MarketMenu menu) {
-        if (!HookStatus.get(HookStatus.FFB_PAYMENT_CHARGE).usable()) {
+        if (!HookStatus.get(HookStatus.FFB_PAYMENT_CHARGE).usable() || !HookStatus.get(HookStatus.FFB_CLICK).usable()) {
             return -1;
         }
         RecipeHolder<MarketRecipe> offer = menu.getSelectedRecipe();
@@ -87,24 +109,28 @@ public final class MarketPayment {
 
     /** True when the money at hand pays the price. */
     public static boolean canPay(MarketMenu menu, Player player, long price) {
-        return plan(sources(menu, player), price, player) != null;
+        return plan(menu, player, price, sources(menu, player)) != null;
     }
 
     /**
-     * Takes the price from the player and gives the change. Server side; called right after the
-     * market said it could be paid.
+     * Takes the price from the player and gives the change. Called right after the market said it
+     * could be paid, on both sides: the client only takes the coins from its copy.
      */
     public static void charge(MarketMenu menu, Player player, long price) {
+        boolean server = !player.level().isClientSide();
         List<Source> sources = sources(menu, player);
-        Plan plan = plan(sources, price, player);
+        Plan plan = plan(menu, player, price, sources);
         if (plan == null) {
-            // Cannot happen: the same thread checked the same money a moment ago.
-            FarmersExchange.LOGGER.error("Farming for Blockheads market: {} took an offer of {} units without the money for it",
-                    player.getName().getString(), price);
+            if (server) {
+                // Cannot happen: the same thread checked the same money a moment ago.
+                FarmersExchange.LOGGER.error("Farming for Blockheads market: {} took an offer of {} units without the money for it",
+                        player.getName().getString(), price);
+            }
             return;
         }
+        CLICKS.replace(menu, true);
         long change = plan.change();
-        if (plan.fromBank() > 0) {
+        if (server && plan.fromBank() > 0) {
             MarketBank current = bank;
             if (current == null || !current.withdraw(player, plan.fromBank())) {
                 FarmersExchange.LOGGER.error("Farming for Blockheads market: the bank did not pay {} units for {}",
@@ -117,7 +143,9 @@ public final class MarketPayment {
         }
         menu.getSlot(PAYMENT_SLOT).setChanged();
         player.getInventory().setChanged();
-        giveChange(player, change);
+        if (server) {
+            giveChange(player, change);
+        }
     }
 
     /** What the server tells the client about the bank: its balance when the market may use it, otherwise 0. */
@@ -126,15 +154,23 @@ public final class MarketPayment {
         return current != null && FarmersExchangeConfig.payFromBank() ? current.balance(player) : 0;
     }
 
+    /** True when this click already bought something: from here on only the payment slot pays. */
+    private static boolean repeating(MarketMenu menu) {
+        return Boolean.TRUE.equals(CLICKS.get(menu));
+    }
+
     @Nullable
-    private static Plan plan(List<Source> sources, long price, Player player) {
+    private static Plan plan(MarketMenu menu, Player player, long price, List<Source> sources) {
         List<Pile> piles = new ArrayList<>(sources.size());
         for (Source source : sources) {
             piles.add(new Pile(source.value(), source.stack().getCount()));
         }
         long balance;
         long step;
-        if (player.level().isClientSide()) {
+        if (repeating(menu)) {
+            balance = 0;
+            step = 0;
+        } else if (player.level().isClientSide()) {
             List<CurrencyUnit> coins = PriceSources.coins();
             balance = SyncedLicenses.bankBalance();
             step = coins.isEmpty() ? 0 : coins.getFirst().value();
@@ -151,12 +187,15 @@ public final class MarketPayment {
     private record Source(ItemStack stack, long value) {
     }
 
-    /** The payment slot, then the inventory from the smallest coin up. */
+    /** The payment slot, then the inventory from the smallest coin up (not while a click repeats). */
     private static List<Source> sources(MarketMenu menu, Player player) {
         List<CurrencyUnit> coins = PriceSources.coins();
         List<Source> sources = new ArrayList<>();
         Slot payment = menu.getSlot(PAYMENT_SLOT);
         addIfCoin(sources, coins, payment.getItem());
+        if (repeating(menu)) {
+            return sources;
+        }
         List<Source> pocket = new ArrayList<>();
         Inventory inventory = player.getInventory();
         for (ItemStack stack : inventory.items) {
