@@ -1,5 +1,10 @@
 # Fase 0 - Ricerca
 
+> Documento storico: fino al 25 nov 2026 la mod si chiamava FarmSim Core (`farmsim_core`,
+> `/farmsim`, `FarmSim`, `it.g4l1le07.farmsim`). Oggi è Farmers' Exchange
+> (`farmers_exchange`, `/exchange`, `FarmersExchange`, `it.g4l1le07.farmersexchange`). I nomi
+> di allora sono rimasti nel testo.
+
 Data: 10 novembre 2026. Nessuna riga di codice della mod è stata scritta.
 
 Tutto quello che segue viene dai jar dell'istanza `concept-dev`, decompilati con

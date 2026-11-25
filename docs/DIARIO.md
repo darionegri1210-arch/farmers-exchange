@@ -1,5 +1,10 @@
 # Diario di sviluppo
 
+> Documento storico: fino al 25 nov 2026 la mod si chiamava FarmSim Core (`farmsim_core`,
+> `/farmsim`, `FarmSim`, `it.g4l1le07.farmsim`). Oggi è Farmers' Exchange
+> (`farmers_exchange`, `/exchange`, `FarmersExchange`, `it.g4l1le07.farmersexchange`). I nomi
+> di allora sono rimasti nel testo.
+
 ## 10 nov 2026 - fase 0: ricerca
 
 Strumenti:
@@ -744,3 +749,28 @@ versione resta 1.0.0.
   Shift; le righe sono provate nei GameTest).
 - Le licenze-oggetto con le icone e le quest vere del pack (il pack non ha ancora gli
   oggetti): elenco delle prove a schermo in `docs/TEST.md`.
+
+## 25 nov 2026 - nuovo nome e preparazione della Beta
+
+Il pack lascerà il nome "Farming Simulator" (marchio); la mod diventa Farmers' Exchange.
+Scelte dell'utente: mod id `farmers_exchange`, comando `/exchange`, oggetto KubeJS
+`FarmersExchange`, package `it.g4l1le07.farmersexchange`; canale Beta.
+
+### Fatto
+- Rinomina completa con uno script (123 file spostati), nessuna compatibilità. Documenti
+  storici lasciati col nome di allora, con una nota in testa.
+- `KUBEJS.md`: ogni riga del pack da cambiare, e le sostituzioni pronte, provate in concept-dev.
+- Code review: quattro correzioni (CHANGELOG, "Dalla 1.0.0 del 13 nov a quella pubblicata").
+  Shift+clic: scelta dell'utente "solo il riquadro"; nuovo aggancio su `MarketMenu.clicked`.
+- Checklist di `RILASCIO.md` rifatta tutta sul codice finale.
+- CHANGELOG 1.0.0 unico, README, PAGINA con sette screen nuovi, bozza della issue per
+  BlayTheNinth (`ISSUE-FFB.md`, non inviata).
+
+### Note
+- Nel log delle versioni precedenti "Numismatics found" usciva durante il caricamento delle
+  mod: era la classe principale di Numismatics inizializzata dalla nostra. Ora all'avvio del
+  server.
+- Tasto Shift negli screen: un messaggio alla finestra in secondo piano non basta (GLFW lo
+  rilascia se il sistema non dice che è premuto); serve agganciare lo stato della tastiera del
+  solo thread del gioco.
+- concept-dev rimessa com'era (jar e script vecchi): il pack deve ancora applicare la rinomina.

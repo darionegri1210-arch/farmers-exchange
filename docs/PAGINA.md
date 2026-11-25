@@ -10,16 +10,18 @@ tabelle vanno controllate nell'anteprima.
 |---|---|
 | Nome | Farmers' Exchange |
 | Slug | `farmers-exchange` |
-| Riassunto (EN) | Market saturation for farming modpacks: prices drop when a crop floods the market and recover day by day. Seasonal tooltips, licensed market offers. |
-| Riassunto (IT) | Saturazione del mercato per modpack agricoli: il prezzo scende se una coltura inonda il mercato e risale giorno dopo giorno. Tooltip stagionali, articoli con licenza. |
+| Canale | **Beta** (Modrinth: "Beta"; CurseForge: "Beta") |
+| Riassunto (EN) | A seasonal market for farming modpacks: prices drop when you flood the market, recover over time and rise out of season. Pays Farming for Blockheads in any coins. |
+| Riassunto (IT) | Un mercato stagionale per modpack agricoli: i prezzi scendono se inondi il mercato, risalgono col tempo e salgono fuori stagione. Farming for Blockheads si paga con qualunque moneta. |
 | Icona | `docs/icona-512.png` (512x512, pixel art) |
 | Licenza | MIT |
 | Ambiente | server: richiesta; client: facoltativa (consigliata: senza, niente prezzi nei tooltip né lucchetti) |
 | Versioni | Minecraft 1.21.1, NeoForge 21.1.265+ |
-| Dipendenze | Serene Seasons (obbligatoria); wd's Selling Bin, Farming for Blockheads, KubeJS (facoltative) |
+| Dipendenze | Serene Seasons (obbligatoria); wd's Selling Bin, Farming for Blockheads, Create: Numismatics, [Let's Do] Vinery, KubeJS (facoltative) |
 | Categorie Modrinth | Economy, Game Mechanics (da confermare sul sito) |
 | Categorie CurseForge | Farming, Server Utility (da confermare sul sito) |
-| Galleria | `docs/immagini/mercato-lucchetti.png`, `mercato-offerta-bloccata.png`, `mercato-con-licenza.png`; da aggiungere: un tooltip con il prezzo e uno con Shift |
+| Galleria | da `docs/immagini/`, nell'ordine: `tooltip-vino-shift.png`, `tooltip-grano.png`, `tooltip-grano-shift.png`, `mercato-prezzo.png`, `licenza-richiesta.png`, `licenza-gia-tua.png`, `cassa.png` |
+| Didascalie | wine with Shift; price out of season; a saturated market with Shift; offers priced in any coins; a license that needs another one; a license you own; the stored value of the bin |
 | File | `farmers_exchange-neoforge-1.21.1-1.0.0.jar`, changelog dalla voce 1.0.0 di `CHANGELOG.md` |
 
 ---
@@ -30,7 +32,7 @@ tabelle vanno controllate nell'anteprima.
 its price drops, piece by piece. Stop selling it and the price climbs back, day after
 day. One market per world, shared by every player.
 
-Made for the *Farming Simulator* modpack, usable in any pack: prices and parameters come
+Made for a farming modpack, usable in any pack: prices and parameters come
 from data packs, the mod ships none.
 
 ### Features
@@ -48,7 +50,8 @@ from data packs, the mod ships none.
   the stack in your hand would pay, the shared market.
 - **The *Farming for Blockheads* market paid by value**: an offer priced in coins takes any
   coins worth as much (payment slot, then inventory, then the *Numismatics* bank if the
-  server allows it) and gives change. Everything happens on the server, in the same click.
+  server allows it) and gives change. A shift-click buys once with all of that and repeats
+  only with the coins in the payment slot. The server does the sums, in the same click.
 - **Licenses**: items tied to a license show a padlock and cannot be bought without it.
   Licenses can be items themselves: bought at the market they are granted at once (KubeJS
   stage events fire, so FTB Quests notices), obtained elsewhere they work with a right
@@ -114,11 +117,17 @@ padlocks.
 
 ### Compatibility notes
 
-Farmers' Exchange uses five small mixins, each on one spot: the sell loop and the stored value
-tooltip of *wd's Selling Bin*; the purchase check, the payment and the price text of the
-*Farming for Blockheads* market. Before applying them it checks that the spot looks as
-expected: if a future version of those mods changes it, the game still starts, that
-feature goes back to the original behaviour and the log says so clearly.
+Farmers' Exchange changes the *Farming for Blockheads* market and the *wd's Selling Bin* when
+they are installed, with six small mixins, each on one spot: the sell loop and the stored
+value tooltip of the bin; the purchase check, the payment, the click and the price text of
+the market. Before applying them it checks that the spot looks as expected: if a future
+version of those mods changes it, the game still starts, that feature goes back to the
+original behaviour and the log says so.
+
+If something looks wrong on the market or in the bin while Farmers' Exchange is installed,
+please report it here first, not to the authors of those mods.
+
+This is a beta: it has automatic tests and has been played in one pack, on one machine.
 
 ### License
 
@@ -133,7 +142,7 @@ authors.
 prodotto e il suo prezzo scende, pezzo per pezzo. Smetti di venderlo e il prezzo risale,
 giorno dopo giorno. Un mercato per mondo, uguale per tutti i giocatori.
 
-Nata per il modpack *Farming Simulator*, va bene in qualunque pack: prezzi e parametri
+Nata per un modpack agricolo, va bene in qualunque pack: prezzi e parametri
 vengono dai datapack, la mod non ne contiene.
 
 ### Cosa fa
@@ -151,7 +160,8 @@ vengono dai datapack, la mod non ne contiene.
   quanto rende lo stack in mano, il mercato condiviso.
 - **Il mercato di *Farming for Blockheads* pagato a valore**: un'offerta in monete accetta
   qualunque moneta dello stesso valore (riquadro del pagamento, poi tasca, poi banca di
-  *Numismatics* se il server lo permette) e dà il resto. Tutto sul server, nello stesso clic.
+  *Numismatics* se il server lo permette) e dà il resto. Uno Shift+clic compra una volta con
+  tutto questo e ripete solo con le monete nel riquadro. I conti li fa il server, nello stesso clic.
 - **Licenze**: gli oggetti legati a una licenza hanno un lucchetto e non si comprano senza.
   Le licenze possono essere oggetti: comprate al mercato arrivano subito (con gli eventi
   degli stage di KubeJS, quindi FTB Quests se ne accorge), avute in altro modo si attivano
@@ -217,12 +227,17 @@ stesso: compra e vende con le stesse regole, solo non vede prezzi nei tooltip n�
 
 ### Compatibilità
 
-Farmers' Exchange usa cinque piccoli mixin, ognuno su un solo punto: il ciclo di vendita e il
-tooltip del valore in cassa di *wd's Selling Bin*; il controllo dell'acquisto, il pagamento
-e il testo del prezzo del mercato di *Farming for Blockheads*. Prima di applicarli
-controlla che quel punto sia come se lo aspetta: se una versione futura di quelle mod lo
-cambia, il gioco parte lo stesso, quella funzione torna come in origine e il log lo dice
-chiaramente.
+Farmers' Exchange cambia il mercato di *Farming for Blockheads* e la cassa di *wd's Selling
+Bin* quando ci sono, con sei piccoli mixin, ognuno su un solo punto: il ciclo di vendita e il
+tooltip del valore della cassa; il controllo dell'acquisto, il pagamento, il clic e il testo
+del prezzo del mercato. Prima di applicarli controlla che quel punto sia come se lo aspetta:
+se una versione futura di quelle mod lo cambia, il gioco parte lo stesso, quella funzione
+torna come in origine e il log lo dice.
+
+Se con Farmers' Exchange installata qualcosa non va nel mercato o nella cassa, segnalalo
+prima qui, non agli autori di quelle mod.
+
+È una beta: ha test automatici ed è stata giocata in un pack solo, su un solo computer.
 
 ### Licenza
 
@@ -237,8 +252,11 @@ loro autori.
 - Aggiungere il link al repository dei sorgenti, se diventa pubblico (README, formato dei
   dati, API).
 - Farming for Blockheads è "All Rights Reserved" e la sua pagina dei permessi non parla di
-  mixin. Farmers' Exchange non ne contiene il codice e ne cambia un metodo mentre il gioco gira.
-  Prima di pubblicare conviene scrivere due righe all'autore (BlayTheNinth) per avere un sì
-  esplicito.
+  mixin. Farmers' Exchange non ne contiene il codice e ne cambia quattro metodi mentre il gioco
+  gira. Serve un sì esplicito dell'autore (BlayTheNinth): la domanda è pronta in
+  [ISSUE-FFB.md](ISSUE-FFB.md).
 - Le dipendenze sulle due piattaforme: Serene Seasons "required"; Selling Bin, Farming for
-  Blockheads e KubeJS "optional".
+  Blockheads, Numismatics, Vinery e KubeJS "optional".
+- Canale: caricare il file come **Beta**, non come Release.
+- Controllare sui due siti che il nome "Farmers' Exchange" e lo slug `farmers-exchange` siano
+  liberi.

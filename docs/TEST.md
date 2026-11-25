@@ -227,7 +227,7 @@ prestazioni su un server con molti giocatori (non misurate).
   riga del tooltip; riga "Stored" della cassa; prezzo in un numero solo; "Full price"
   tolto quando sembra uguale.
 - `MarketPaymentGameTests` (FFB e Selling Bin): resto, ordine riquadro/tasca, soldi che non
-  bastano con ogni tipo di clic, Shift+clic fino a fine soldi, banca finta e interruttore
+  bastano con ogni tipo di clic, Shift+clic (ripete solo col riquadro), banca finta e interruttore
   della config, offerta in grano con la regola di FFB, licenza comprata una volta sola con
   Shift+clic, licenza sul cursore che sparisce.
 - `LicenseItemGameTests`: data map `license_grant`, motivi del lucchetto, tasto destro con
@@ -262,7 +262,7 @@ Con gli script del pack aggiornati (`KUBEJS.md`, sezioni 2, 3 e 5):
    effetto e "Days Left".
 3. Cassa: mouse sulla freccia, una riga "Stored: N (spur)".
 4. Mercato: i prezzi delle offerte come valore ("32", "512"); semi pagati con un cog, resto
-   in sprocket; Shift+clic con molte monete compra finché bastano; con soldi che non
+   in sprocket; Shift+clic compra una volta (ripete solo con le monete nel riquadro); con soldi che non
    bastano la croce rossa e niente acquisto.
 5. Banca: monete solo in banca, l'acquisto funziona e il saldo scende; con
    `market.pay_from_bank = false` non compra.
@@ -277,3 +277,30 @@ Con gli script del pack aggiornati (`KUBEJS.md`, sezioni 2, 3 e 5):
 Resta scoperto: il lancio a terra (Q) di una licenza appena comprata (il codice la cerca a
 terra, nessun test), un client senza la mod sul mercato pagato a valore (il server decide;
 il client mostra la regola di FFB).
+
+## Rilascio Beta (25 nov 2026)
+
+Esiti della checklist in [RILASCIO.md](RILASCIO.md). Test nuovi dopo la code review
+(`MarketPaymentGameTests`): Shift+clic dalla tasca compra una volta, con 7 smeraldi nel
+riquadro compra tre volte senza toccare la tasca, dalla banca prende un solo acquisto; gli
+agganci `payment_charge` e `click` sono applicati.
+
+### Gioco vero (concept-dev, copia del mondo, jar `ad125f47…`)
+Script del pack con le sole sostituzioni di `KUBEJS.md`, "Rinomina":
+- `FarmersExchange` esiste in startup, server e client, `FarmSim` non più; `/exchange` ha
+  `market` e `season`, `/farmsim` non esiste; "saturation and seasons for 107 products", "11
+  licensed offers, 3 license items", "Market licenses: 11 items need one of 3 licenses";
+- "Numismatics found" adesso compare all'avvio del server, non mentre le mod si caricano;
+- fuori stagione grano 200, uva rossa 600, limone 2500; 1 grano venduto alla cassa per 200;
+- semi (32) con 1 cog: resto 2 sprocket; Shift+clic con 10 cog in tasca: 16 semi, restano 9
+  cog e 2 sprocket; Shift+clic con 7 sprocket nel riquadro: 48 semi, ne resta 1; Shift+clic
+  dalla banca con 1000 spur: 16 semi, restano 968;
+- Mechanized "Requires the license: Farmer"; Farmer pagata 6 crown con Shift+clic: stage
+  dato, oggetto sparito, poi "Already owned"; Enterprise "Requires the license: Mechanized";
+- `/season set mid_summer`: evento di cambio stagione, grano 100 in due secondi, nessun reload;
+- **Shift premuto davvero**: grano "Market recovers to 95% in 7 days" e "64 pieces: 101"; vino
+  "Full price 20 · back to 95% in 6 days", "16 pieces: 267", "Market: Red Wine", senza righe
+  vuote; limone con due righe. Screen in `docs/immagini/`.
+
+Delle prove a mano del 17 nov restano da guardare a schermo solo il tasto destro su una
+licenza avuta da una quest e il lancio a terra (Q) di una licenza appena comprata.

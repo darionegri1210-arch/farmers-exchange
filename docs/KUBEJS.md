@@ -89,7 +89,8 @@ della riga 236 è tra apici semplici, ma `/exchange market` non ne contiene.
   rinominare il file; altrimenti la mod crea quello nuovo con i valori di default. I file
   vecchi si possono cancellare.
 - Mondi: il mercato riparte a prezzo pieno (il salvataggio nuovo è vuoto). Licenze, monete e
-  oggetti non dipendono dalla mod e restano.
+  oggetti non dipendono dalla mod e restano. Alla prima apertura il log dice "farmsim_core
+  (version 1.0.0 -> MISSING)": è il nome vecchio, non manca niente.
 - Se il pack cambia anche il suo namespace (`farmingsim:` → altro), la mod non ha bisogno di
   niente: cambiano solo gli id che gli script scrivono dentro `market_license` e
   `license_grant`.

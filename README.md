@@ -7,11 +7,13 @@ Mercato stagionale per modpack agricoli, per Minecraft 1.21.1 con NeoForge.
 Vendere tanto dello stesso prodotto ne abbassa il prezzo, pezzo per pezzo. Il prezzo poi
 risale da solo, giorno dopo giorno. Il mercato è uno per mondo e vale per tutti i
 giocatori. La mod legge la stagione da Serene Seasons, mostra il prezzo vero nei
-tooltip e può chiudere con una licenza alcuni articoli del mercato di Farming for
-Blockheads.
+tooltip, fa pagare a valore il mercato di Farming for Blockheads e può chiudere con una
+licenza alcuni suoi articoli.
 
-Nata per il modpack *Farming Simulator*, funziona in qualunque pack: prezzi e parametri
-vengono dai datapack, la mod non ne contiene.
+Nata per un modpack agricolo, funziona in qualunque pack: prezzi e parametri vengono dai
+datapack, la mod non ne contiene. Versione 1.0.0, canale Beta.
+
+![Tooltip con Shift: prezzo, stagione, calo del mercato](docs/immagini/tooltip-vino-shift.png)
 
 ## Cosa fa
 
@@ -28,12 +30,14 @@ vengono dai datapack, la mod non ne contiene.
   mercato si riprende, quanto rende lo stack in mano, il mercato condiviso.
 - **Mercato di Farming for Blockheads.** Le offerte pagate in monete si pagano a valore:
   qualunque moneta va bene, il resto torna in monete, e se in tasca non basta paga la
-  banca di Numismatics (si spegne dalla config). Gli articoli legati a una licenza hanno
-  un lucchetto e non si comprano senza. Tutti i controlli sono sul server.
+  banca di Numismatics (si spegne dalla config). Con Shift+clic il primo acquisto usa tutto
+  questo, le ripetizioni solo le monete messe nel riquadro. Tutti i controlli sono sul server.
+- **Licenze.** Gli articoli legati a una licenza hanno un lucchetto e non si comprano senza.
+  Una licenza può essere a sua volta un articolo: comprata si attiva e sparisce, avuta in
+  altro modo si attiva con il tasto destro.
 - **Cassa di Selling Bin.** Sulla freccia una riga sola, "Stored: 452".
 - **Vino che invecchia.** Con [Let's Do] Vinery il prezzo di un vino sale con i suoi anni,
-  fino a un tetto deciso dal pack; il tooltip dice l'età, il prezzo del prossimo anno e
-  come farlo invecchiare più in fretta.
+  fino a un tetto deciso dal pack; il tooltip dice l'età e il prezzo del prossimo anno.
 - **API per KubeJS e per altre mod**: stagione, prezzi, saturazione, vendite fatte dagli
   script.
 
@@ -45,12 +49,13 @@ vengono dai datapack, la mod non ne contiene.
 | NeoForge | 21.1.265 o più nuova | obbligatoria |
 | [Serene Seasons](https://modrinth.com/mod/serene-seasons) | 10.1 o più nuova | obbligatoria: senza, il gioco non parte e lo dice |
 | [wd's Selling Bin](https://modrinth.com/mod/wds-selling-bin) | 1.6 o più nuova | facoltativa: prezzi e saturazione |
-| [Farming for Blockheads](https://modrinth.com/mod/farming-for-blockheads) | 21.1 o più nuova | facoltativa: licenze sul mercato |
+| [Farming for Blockheads](https://modrinth.com/mod/farming-for-blockheads) | 21.1 o più nuova | facoltativa: mercato pagato a valore, licenze |
 | [KubeJS](https://modrinth.com/mod/kubejs) | 2101 o più nuova | facoltativa: l'API negli script come `FarmersExchange` |
 | [[Let's Do] Vinery](https://modrinth.com/mod/lets-do-vinery) | 1.5 o più nuova | facoltativa: prezzo del vino con l'età |
+| [Create: Numismatics](https://modrinth.com/mod/numismatics) | 1.1 o più nuova | facoltativa: icone delle monete nei prezzi, la banca paga al mercato |
 
 Provata con Serene Seasons 10.1.0.9, wd's Selling Bin 1.6, Farming for Blockheads
-21.1.14, KubeJS 2101.7.2, Vinery 1.5.6.
+21.1.14, KubeJS 2101.7.2, Vinery 1.5.6, Numismatics 1.1.0.
 
 Va installata sul server; sui client è consigliata. Il server decide prezzi e acquisti;
 il client mostra tooltip e lucchetti. Un client senza la mod entra lo stesso in un server
@@ -130,7 +135,7 @@ esattamente quei numeri (16 → 25: 1.5625).
 {
   "values": {
     "bountifulfares:lemon_sapling": { "stage": "license_farmer", "name": "Farmer" },
-    "#c:ingots/brass": { "stage": "license_mechanized", "name": { "translate": "farmingsim.license.mechanized", "color": "gold" } }
+    "#c:ingots/brass": { "stage": "license_mechanized", "name": { "translate": "mypack.license.mechanized", "color": "gold" } }
   }
 }
 ```
@@ -150,8 +155,8 @@ Se la licenza arriva con il mercato aperto, il lucchetto sparisce entro un secon
 ```json
 {
   "values": {
-    "farmingsim:license_farmer": { "stage": "license_farmer" },
-    "farmingsim:license_mechanized": { "stage": "license_mechanized", "requires": "license_farmer" }
+    "mypack:license_farmer": { "stage": "license_farmer" },
+    "mypack:license_mechanized": { "stage": "license_mechanized", "requires": "license_farmer" }
   }
 }
 ```
@@ -187,7 +192,7 @@ ovunque, anche in una cassa normale, e 1,5 volte più in fretta nei suoi deposit
 (portabottiglie, cassetta, scaffali, bottiglia posata) senza luce del cielo. Il tooltip
 legge queste impostazioni dalla config di Vinery.
 
-Le righe usate dal pack *Farming Simulator* per generare queste data map da KubeJS sono in
+Un esempio completo, le righe di KubeJS con cui un pack genera queste data map, è in
 [docs/KUBEJS.md](docs/KUBEJS.md).
 
 ## Config
@@ -261,7 +266,7 @@ Da Java: `it.g4l1le07.farmersexchange.api.FarmersExchangeAPI` (stessi metodi) e 
 
 ## Agganci ad altre mod
 
-La mod usa cinque mixin, ognuno su un solo punto:
+La mod usa sei mixin, ognuno su un solo punto:
 
 - wd's Selling Bin, `SellingBinBlockEntity.sell`: la scrittura del valore incassato,
   per applicare stagione e saturazione pezzo per pezzo;
@@ -271,6 +276,8 @@ La mod usa cinque mixin, ognuno su un solo punto:
   modo di prendere l'articolo dal cestino, per licenze e pagamento a valore;
 - Farming for Blockheads, `MarketMenu.onItemBought`: dove il mercato prende il
   pagamento, per prenderlo a valore e dare il resto;
+- Farming for Blockheads, `MarketMenu.clicked`: segna solo dove inizia e finisce un clic,
+  perché uno Shift+clic non spenda tutti i soldi del giocatore;
 - Farming for Blockheads, `FarmingForBlockheads.getDefaultPaymentComponent`: il testo
   del prezzo delle offerte (solo grafica).
 
@@ -307,8 +314,8 @@ Farming for Blockheads veri):
 ./gradlew runGameTestServer
 ```
 
-Varianti: `-Pwith_optional_mods=false` (senza Selling Bin e Farming for Blockheads),
-`-Pwith_serene_seasons=false` (il server non deve partire). Come è provata la mod:
+Varianti: `-Pwith_optional_mods=false` (senza Selling Bin, Farming for Blockheads e Vinery),
+`-Pwith_vinery=false`, `-Pwith_serene_seasons=false` (il server non deve partire). Come è provata la mod:
 [docs/TEST.md](docs/TEST.md).
 
 Server e client di sviluppo, anche insieme:
@@ -335,7 +342,9 @@ con la mod:
 ## Documenti
 
 - [CHANGELOG.md](CHANGELOG.md): cosa cambia a ogni versione.
-- [docs/KUBEJS.md](docs/KUBEJS.md): righe per il pack *Farming Simulator*.
+- [docs/KUBEJS.md](docs/KUBEJS.md): le righe di KubeJS del pack per cui è nata la mod.
+- [docs/ISSUE-FFB.md](docs/ISSUE-FFB.md): domanda all'autore di Farming for Blockheads (bozza).
+- [docs/RILASCIO.md](docs/RILASCIO.md): checklist di rilascio; [docs/TEST.md](docs/TEST.md): prove.
 - [docs/PAGINA.md](docs/PAGINA.md): descrizione per Modrinth e CurseForge.
 - [docs/RICERCA.md](docs/RICERCA.md), [docs/PIANO.md](docs/PIANO.md),
   [docs/DIARIO.md](docs/DIARIO.md): ricerca, piano e diario dello sviluppo.
@@ -345,7 +354,7 @@ con la mod:
 [MIT](LICENSE). Si può includere nei modpack, modificare e ridistribuire, citando
 l'autore. Le altre mod restano dei loro autori e con le loro licenze: Farmers' Exchange non ne
 contiene il codice. Farming for Blockheads è "All Rights Reserved" e la sua pagina dei
-permessi non parla di mixin: Farmers' Exchange ne cambia un metodo mentre il gioco gira, senza
-ridistribuirlo.
+permessi non parla di mixin: Farmers' Exchange ne cambia quattro metodi mentre il gioco gira,
+senza ridistribuirlo. Prima di pubblicare si chiede all'autore.
 
 Autore: G4l1le07.

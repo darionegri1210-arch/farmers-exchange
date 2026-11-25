@@ -1,75 +1,74 @@
 # Changelog
 
-## 1.0.0 - 13 nov 2026
+## 1.0.0 - 25 nov 2026 (Beta)
 
-Prima versione pubblica, per Minecraft 1.21.1 e NeoForge 21.1.265 o più nuova.
+Prima versione pubblica di Farmers' Exchange, per Minecraft 1.21.1 e NeoForge 21.1.265 o
+più nuova. Durante lo sviluppo la mod si chiamava FarmSim Core (id `farmsim_core`, comando
+`/farmsim`): non è mai stata pubblicata con quel nome.
 
-- Saturazione del mercato sul Selling Bin di wd's Selling Bin: il prezzo scende pezzo per
-  pezzo vendendo tanto dello stesso prodotto e risale ogni giorno di gioco. Un mercato
-  per mondo, salvato con il mondo.
-- Parametri per oggetto o per tag nella data map `farmsim_core:saturation` (soglia,
-  minimo, recupero, gruppi di prodotti che dividono il mercato); valori di riserva e
-  pavimento globale nella config del server.
-- Stagioni da Serene Seasons (obbligatoria) e data map `farmsim_core:seasons` per "di
-  stagione / fuori stagione".
-- Prezzo nei tooltip (riga sempre visibile, dettagli con Shift; config client `SHIFT` per
-  vederlo solo con Shift); la riga di Selling Bin senza saturazione non compare più.
-- Licenze sul mercato di Farming for Blockheads (data map `farmsim_core:market_license`):
-  lucchetto sulle offerte, acquisto bloccato sul server.
-- Comandi `/farmsim market [oggetto]`, `/farmsim market reset`, `/farmsim season`.
-- API `FarmSimAPI` per Java e `FarmSim` per KubeJS; evento `FarmSeasonChangedEvent`.
-- Testi in italiano e in inglese, anche nella config e nella lista delle mod.
-- Novità rispetto alla 0.4.0: icona (pixel art), licenza MIT (anche dentro il jar),
-  descrizione tradotta nella lista Mods, build riproducibile (stesso jar byte per byte da
-  `gradlew build`), README e bozza della pagina per Modrinth e CurseForge
-  (`docs/PAGINA.md`).
-- Aggiunto il 15 nov 2026, prima della pubblicazione (la versione resta 1.0.0): prezzo del
-  vino di [Let's Do] Vinery in base all'età.
-  - Nuova data map `farmsim_core:aging` (item o tag → `source`, `multipliers`): un
-    moltiplicatore del prezzo base per ogni anno intero, l'ultimo vale per sempre (tetto).
-  - L'età si legge da Vinery (facoltativa) per riflessione: nessuna classe della mod
-    nomina Vinery. Se una versione di Vinery sposta i metodi, il gioco parte, il log dice
-    quale metodo manca e i vini si vendono al prezzo base. Senza Vinery, con voci di età
-    nei dati, una riga di avviso.
-  - L'età entra prima della saturazione, nella cassa e in tutto il resto (API, tooltip,
-    comandi). Il mercato del prodotto resta uno: vini giovani e vecchi lo dividono.
-  - Tooltip: "invecchiato 2 anni" (o "giovane") nella riga del prezzo; con Shift il prezzo
-    da giovane, quello del prossimo anno o "prezzo già al massimo", dove invecchia il vino
-    (ovunque, solo nei depositi, o spento) e quanto più in fretta in cantina, dalla config
-    di Vinery.
-  - API: `getAgeYears`, `getAgeMultiplier`; `getBasePrice` include l'età.
-  - Un errore di linkage dentro il prezzo di Selling Bin (il suo processore dell'età del
-    vino con Vinery 1.5.6) non fa più cadere tooltip e comandi: oggetto "non vendibile" e
-    una riga nel log.
-- Aggiunto il 16-17 nov 2026, dopo la prova in gioco e prima della pubblicazione (la
-  versione resta 1.0.0):
-  - Solo inglese nel jar (`it_it.json` resta nel repository). Prezzi e percentuali sempre
-    interi; il prezzo è un numero solo con l'icona della moneta più piccola di Numismatics
-    ("452" e lo spur), o con il suo nome senza Numismatics.
-  - Tooltip rifatto: una riga sempre (prezzo, stagione o età del vino, calo); con Shift al
-    massimo tre righe (prezzo pieno e recupero, pila, mercato condiviso). Se il prezzo
-    pieno arrotondato è uguale a quello attuale, solo "Market recovers to 95% in 7 days".
-    Niente più doppioni: "Age" di Vinery e le sue righe vuote tolte, le stagioni le dice
-    Serene Seasons.
-  - Nome dei mercati condivisi: campo `group_name` nella data map `saturation`
-    ("Market: Wool").
-  - Prezzo fuori stagione applicato dalla mod, senza `/reload`: campo
-    `out_of_season_multiplier` nella data map `seasons`, voce
-    `season.out_of_season_multiplier` della config del server (1,5). API
-    `getSeasonMultiplier`.
-  - Mercato di Farming for Blockheads pagato a valore: le offerte in monete accettano
-    qualunque moneta per lo stesso valore (riquadro del pagamento, poi tasca, poi banca di
-    Numismatics se la config `market.pay_from_bank` lo permette) e danno il resto. Prezzo
-    delle offerte scritto come valore.
-  - Licenze come articoli: data map `farmsim_core:license_grant` (oggetto → `stage`,
-    `requires`). Comprata al mercato la licenza arriva subito (con gli eventi degli stage di
-    KubeJS) e l'oggetto sparisce; altrimenti tasto destro. "Already owned" e "Requires the
-    license" sul lucchetto; il server rifiuta.
-  - Cassa di Selling Bin: sulla freccia una riga sola, "Stored: 452".
-  - Cinque agganci in tutto, controllati prima di applicarli: se una mod cambia, il gioco
-    parte e quella funzione torna al comportamento originale, con un messaggio nel log.
+**Mercato**
+- Saturazione sul Selling Bin di wd's Selling Bin: il prezzo scende pezzo per pezzo vendendo
+  tanto dello stesso prodotto e risale ogni giorno di gioco. Un mercato per mondo, salvato
+  con il mondo. Vale per "vendi uno", "vendi tutto" e auto-vendita.
+- Parametri per oggetto o per tag nella data map `farmers_exchange:saturation`: soglia,
+  minimo, recupero, gruppi di prodotti che dividono il mercato e il loro nome
+  (`group_name`). Valori di riserva e pavimento globale nella config del server.
+
+**Stagioni** (Serene Seasons, obbligatoria)
+- Data map `farmers_exchange:seasons`: stagioni di ogni prodotto e
+  `out_of_season_multiplier`. Fuori stagione il prezzo sale, dal momento in cui cambia la
+  stagione, senza `/reload`. Riserva nella config: `season.out_of_season_multiplier` (1,5).
+
+**Vino** ([Let's Do] Vinery, facoltativa)
+- Data map `farmers_exchange:aging`: un moltiplicatore del prezzo per ogni anno intero,
+  l'ultimo vale per sempre. L'età si legge da Vinery per riflessione: se una sua versione
+  sposta i metodi il gioco parte, il log lo dice e i vini si vendono al prezzo base.
+
+**Tooltip**
+- Una riga sempre: prezzo al pezzo (numero intero, con l'icona della moneta di Numismatics),
+  stagione o età del vino, calo del mercato. Con Shift al massimo tre righe: prezzo pieno e
+  recupero, quanto rende la pila, mercato condiviso. Config del client `tooltip.mode`.
+- Tolte la riga di prezzo di Selling Bin (senza saturazione) e la riga "Age" di Vinery
+  (l'età è nella nostra). Cassa di Selling Bin: sulla freccia una riga sola, "Stored: 452".
+
+**Mercato di Farming for Blockheads** (facoltativo)
+- Le offerte in monete si pagano a valore: qualunque moneta, dal riquadro del pagamento, poi
+  dalla tasca, poi dalla banca di Numismatics (`market.pay_from_bank`); il resto torna in
+  monete. Shift+clic: il primo acquisto usa tutto, le ripetizioni solo le monete nel
+  riquadro. Il prezzo è scritto come valore. Le offerte non in monete restano come sono.
+- Licenze: data map `farmers_exchange:market_license` (lucchetto sulle offerte, acquisto
+  rifiutato dal server) e `farmers_exchange:license_grant` (oggetti che sono licenze:
+  comprati danno lo stage e spariscono, avuti in altro modo si attivano con il tasto
+  destro; "Already owned", "Requires the license"). Con KubeJS lo stage passa dai suoi
+  stage, quindi FTB Quests se ne accorge.
+
+**Per script e altre mod**
+- Comandi `/exchange market [oggetto]`, `/exchange market reset`, `/exchange season`.
+- API `FarmersExchangeAPI` per Java e `FarmersExchange` per KubeJS; evento
+  `FarmSeasonChangedEvent`.
+
+**Solidità**
+- Sei agganci ad altre mod, controllati prima di applicarli: se una mod cambia, il gioco
+  parte, quella funzione torna com'era in origine e il log lo dice.
+- Funziona con e senza le mod facoltative; un client senza la mod entra in un server che ce
+  l'ha. Build riproducibile (stesso jar byte per byte da `gradlew build`). Testi in inglese.
+  Licenza MIT.
 
 ## Storia dello sviluppo
+
+Le voci qui sotto usano i nomi di allora: FarmSim Core, `farmsim_core`, `/farmsim`,
+`FarmSim`, `it.g4l1le07.farmsim`. Oggi sono Farmers' Exchange, `farmers_exchange`,
+`/exchange`, `FarmersExchange`, `it.g4l1le07.farmersexchange`.
+
+### Dalla 1.0.0 del 13 nov a quella pubblicata (versione sempre 1.0.0)
+- 15 nov: prezzo del vino con l'età.
+- 16-17 nov, dopo la prova in gioco: solo inglese, prezzi interi, tooltip rifatto, nome dei
+  mercati condivisi, prezzo fuori stagione senza `/reload`, mercato pagato a valore con la
+  banca, licenze come articoli, riga della cassa.
+- 25 nov: nuovo nome. Code review: Shift+clic nel mercato non svuota più tasca e banca
+  (ripete solo con le monete nel riquadro); il client non mostra più per un attimo
+  l'inventario pieno; la banca di Numismatics si cerca all'avvio del server e non mentre le
+  mod si caricano; un client su un server senza la mod non applica il prezzo fuori stagione.
 
 ### Fase 4 - licenze sul mercato di Farming for Blockheads (12 nov 2026, versione 0.4.0)
 - Nuova data map `farmsim_core:market_license` (item o tag → `stage` e `name`): dice quale
