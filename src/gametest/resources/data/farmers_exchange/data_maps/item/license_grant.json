@@ -1,0 +1,11 @@
+{
+  "values": {
+    "minecraft:paper": {
+      "stage": "exchange_test_farmer"
+    },
+    "minecraft:book": {
+      "stage": "exchange_test_company",
+      "requires": "exchange_test_farmer"
+    }
+  }
+}

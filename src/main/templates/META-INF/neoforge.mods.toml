@@ -9,7 +9,7 @@ displayName="${mod_name}"
 authors="${mod_authors}"
 description='''${mod_description}'''
 # Pixel art: shown without blur in the mods list.
-logoFile="farmsim_core.png"
+logoFile="farmers_exchange.png"
 logoBlur=false
 
 [[mixins]]
@@ -61,7 +61,7 @@ config="${mod_id}.mixins.json"
     ordering="AFTER"
     side="BOTH"
 
-# Optional: scripts can use the FarmSim binding.
+# Optional: scripts can use the FarmersExchange binding.
 [[dependencies.${mod_id}]]
     modId="kubejs"
     type="optional"

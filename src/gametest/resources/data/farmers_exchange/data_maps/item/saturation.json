@@ -1,0 +1,56 @@
+{
+  "values": {
+    "minecraft:wheat": {
+      "threshold": 64,
+      "min": 0.5,
+      "recovery_per_day": 0.25
+    },
+    "minecraft:sugar_cane": {
+      "threshold": 256
+    },
+    "minecraft:cocoa_beans": {
+      "threshold": 32,
+      "min": 0.5,
+      "recovery_per_day": 0.25
+    },
+    "minecraft:pumpkin": {
+      "threshold": 64,
+      "min": 0.5,
+      "recovery_per_day": 0.25
+    },
+    "minecraft:cactus": {
+      "threshold": 10
+    },
+    "#farmers_exchange:listed_after_the_item": {
+      "threshold": 99,
+      "min": 0.1
+    },
+    "#farmers_exchange:listed_before_the_item": {
+      "threshold": 77,
+      "recovery_per_day": 0.1
+    },
+    "minecraft:kelp": {
+      "threshold": 7
+    },
+    "minecraft:beetroot": {
+      "threshold": 50,
+      "group": "roots",
+      "group_name": "Root vegetables"
+    },
+    "minecraft:carrot": {
+      "threshold": 50,
+      "group": "roots"
+    },
+    "minecraft:gold_ingot": {
+      "min": 1.0
+    },
+    "minecraft:nether_wart": {
+      "threshold": 50,
+      "group": "odd_crops"
+    },
+    "minecraft:glow_berries": {
+      "threshold": 50,
+      "group": "odd_crops"
+    }
+  }
+}

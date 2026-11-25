@@ -25,7 +25,7 @@ Varianti dei GameTest:
 - Unità: calendario di `SeasonSnapshot` (giorni, cambi, durate rotte o enormi),
   sottostagioni, associazione mixin → mod facoltativa.
 - GameTest: `/season set` visto dal tracker, un evento per cambio, nessun evento senza
-  cambio; `/farmsim season` solo per operatori e tradotto anche sul server.
+  cambio; `/exchange season` solo per operatori e tradotto anche sul server.
 
 ## Saturazione (fase 2)
 
@@ -61,7 +61,7 @@ Varianti dei GameTest:
   - "vendi tutto": pagato = preventivo e meno del prezzo pieno; un secondo stack rende meno;
   - tramoggia + auto-vendita: tutto venduto, pagato = preventivo.
 - Le anteprime non registrano: valore di Selling Bin, slot, inserimento da tramoggia,
-  API, `/farmsim market`.
+  API, `/exchange market`.
 - Recupero: un giorno avanti → volume × 0,75; tempo indietro → niente; un mese → prezzo
   pieno per i giocatori; due mesi → mercato dimenticato.
 - Salvataggio: scrittura e rilettura danno lo stesso stato e lo stesso preventivo.
@@ -77,7 +77,7 @@ base, 4 GameTest falliscono. I test di vendita quindi controllano davvero la sat
 
 - Script temporaneo in concept-dev: data map generata come in `docs/KUBEJS.md`, cassa
   piazzata, vendi uno / vendi tutto / tramoggia + auto-vendita, confronto con
-  `/farmsim market`, `/reload` con il client svuotato prima, un giorno di recupero,
+  `/exchange market`, `/reload` con il client svuotato prima, un giorno di recupero,
   valori ricevuti dal client. Alla fine: mercato azzerato, ora e stagione rimesse, script tolto.
 - A mano (utente): pulsanti della cassa, tramoggia con auto-vendita, comandi.
 - Confronto di avvisi ed errori del log con l'avvio precedente.
@@ -98,7 +98,7 @@ base, 4 GameTest falliscono. I test di vendita quindi controllano davvero la sat
 - Data map delle stagioni: lettura (maiuscole, ordine, doppioni), errori leggibili per
   stagioni sconosciute o liste vuote.
 - `isInSeason` segue il calendario (`/season set`).
-- `/farmsim market <item>`: "di stagione" / "fuori stagione (cresce in ...)".
+- `/exchange market <item>`: "di stagione" / "fuori stagione (cresce in ...)".
 - Righe del tooltip: chiavi, ordine, colori (giallo/rosso), dettagli con Shift, recupero
   al 95% / al prezzo pieno / mai.
 - Numeri: virgola in italiano, punto in inglese e in console.
@@ -185,7 +185,7 @@ quello vero di FFB, con un giocatore finto.
   base; l'elenco delle voci inutilizzabili è quello scritto nel log.
 - Il server dei GameTest attiva tutti i datapack, anche quelli integrati di Selling Bin
   ("Foods", "Vinery Wine" con il processore rotto): un pack dei test applicato dopo di loro
-  (`farmsim_test_packs/late`, id `zz_farmsim_core_tests`) rimette i valori di prova.
+  (`exchange_test_packs/late`, id `zz_farmers_exchange_tests`) rimette i valori di prova.
 
 Risultati: JUnit 114/114; GameTest 35/35 con tutte le mod, 32/32 senza Vinery, 22/22
 senza le facoltative.
@@ -203,7 +203,7 @@ Controlli prima di ogni versione, elencati in [RILASCIO.md](RILASCIO.md):
 - concept-dev con il pack: log, tooltip, lista Mods.
 
 Verifica finale del 15 nov 2026: anche un client **senza** la mod
-(`gradlew runClientWithoutMod -Pjoin=localhost:25565`, classpath senza FarmSim Core) entra
+(`gradlew runClientWithoutMod -Pjoin=localhost:25565`, classpath senza Farmers' Exchange) entra
 nel server con la mod; e nel pack, con il jar 1.0.0, lo scenario completo: vendite al
 Selling Bin, prezzo all'80% dopo 256 pezzi di grano, all'83% dopo un giorno, tooltip e
 comandi uguali sul client e sul server.

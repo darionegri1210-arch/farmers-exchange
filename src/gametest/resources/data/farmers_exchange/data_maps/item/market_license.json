@@ -1,0 +1,11 @@
+{
+  "values": {
+    "minecraft:diamond_hoe": {
+      "stage": "exchange_test_farmer",
+      "name": "Farmer"
+    },
+    "#farmers_exchange:licensed_by_tag": {
+      "stage": "exchange_test_company"
+    }
+  }
+}

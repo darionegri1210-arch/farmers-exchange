@@ -23,10 +23,10 @@ Le quattro data map che la mod legge, generate in `ServerEvents.generateData('la
 
 | Data map | Funzione | File |
 |---|---|---|
-| `farmsim_core:saturation` | `fsGeneraSaturazione()`: i parametri della fascia (`FS_FASCE[...].saturazione`) per ogni prodotto, `group` per i prodotti con lo stesso nome | `fs_market.js` |
-| `farmsim_core:seasons` | `fsGeneraStagioniProdotti()`: le stagioni della tabella | `fs_market.js` |
-| `farmsim_core:aging` | `fsGeneraEtaVini()`: i moltiplicatori del vino per anno, da `FS_VINI.prezzi` | `fs_market.js` |
-| `farmsim_core:market_license` | `fsGeneraLicenzeMercato()`: lo stage di ogni articolo di `FS_ARTICOLI_LICENZA` | `fs_licenses.js` |
+| `farmers_exchange:saturation` | `fsGeneraSaturazione()`: i parametri della fascia (`FS_FASCE[...].saturazione`) per ogni prodotto, `group` per i prodotti con lo stesso nome | `fs_market.js` |
+| `farmers_exchange:seasons` | `fsGeneraStagioniProdotti()`: le stagioni della tabella | `fs_market.js` |
+| `farmers_exchange:aging` | `fsGeneraEtaVini()`: i moltiplicatori del vino per anno, da `FS_VINI.prezzi` | `fs_market.js` |
+| `farmers_exchange:market_license` | `fsGeneraLicenzeMercato()`: lo stage di ogni articolo di `FS_ARTICOLI_LICENZA` | `fs_licenses.js` |
 
 Note che valgono ancora:
 - Le data map arrivano anche ai giocatori (servono ai tooltip e ai lucchetti). I volumi
@@ -40,7 +40,7 @@ Note che valgono ancora:
 ## 2. Prezzo fuori stagione senza `/reload` (17 nov 2026)
 
 Da qui la stagione la applica la mod, nel momento in cui il prezzo serve: vendita alla
-cassa, tooltip, `/farmsim market`, API. Il pack non deve più rigenerare i prezzi di Selling
+cassa, tooltip, `/exchange market`, API. Il pack non deve più rigenerare i prezzi di Selling
 Bin a ogni cambio di stagione.
 
 Il conto della mod: prezzo di Selling Bin × moltiplicatore fuori stagione, arrotondato
@@ -98,14 +98,14 @@ Note:
 - Il `/reload` automatico di `fs_season.js` serviva ai prezzi e ai contratti. Per i prezzi non
   serve più; quando anche i contratti passano ai decreti stagionali (sezione "Contratti
   stagionali senza `/reload`" qui sotto) si può togliere.
-- Da uno script: `FarmSim.getSeasonMultiplier('minecraft:wheat')` dice il moltiplicatore di
-  adesso; `FarmSim.getBasePrice(...)` lo comprende già.
+- Da uno script: `FarmersExchange.getSeasonMultiplier('minecraft:wheat')` dice il moltiplicatore di
+  adesso; `FarmersExchange.getBasePrice(...)` lo comprende già.
 
 ## 3. Nome dei mercati condivisi (17 nov 2026)
 
-Prodotti con lo stesso `group` dividono un mercato. Il tooltip (con Shift) e `/farmsim market`
+Prodotti con lo stesso `group` dividono un mercato. Il tooltip (con Shift) e `/exchange market`
 lo chiamano con il campo `group_name` della data map `saturation`; senza, con la chiave
-`farmsim_core.market_group.<group>` o l'id del gruppo scritto per esteso ("Red wine" da
+`farmers_exchange.market_group.<group>` o l'id del gruppo scritto per esteso ("Red wine" da
 `red_wine`). Basta il nome su una voce del gruppo.
 
 In `fs_market.js`, `fsGeneraSaturazione()`, dove si mette `group`:
@@ -121,7 +121,7 @@ I prodotti della cassa fuori tabella hanno nomi diversi nello stesso gruppo ("Go
 Wheel", "Sheep Cheese Wheel"): il nome del gruppo va scritto a parte. In `fs_table.js`:
 
 ```js
-// Nomi dei mercati condivisi della cassa (mod FarmSim Core, campo group_name)
+// Nomi dei mercati condivisi della cassa (mod Farmers' Exchange, campo group_name)
 const FS_NOMI_GRUPPI = {
   wool: 'Wool', red_wine: 'Red Wine', white_wine: 'White Wine',
   cheese: 'Cheese Wheels', cheese_slice: 'Cheese Slices', grape_juice: 'Grape Juice'
@@ -160,7 +160,7 @@ Non serve cambiare niente: le offerte di `fs_shop.js` restano `payment: { ingred
 
 Note:
 - La banca si spegne dalla config del server: `market.pay_from_bank = false` in
-  `config/farmsim_core-server.toml` (o nella copia in `serverconfig/` del mondo).
+  `config/farmers_exchange-server.toml` (o nella copia in `serverconfig/` del mondo).
 - Le offerte pagate con qualcosa che non è una moneta restano come le fa FFB (le cose esatte
   nel riquadro del pagamento).
 - Il commento in testa a `fs_licenses.js` ("quelle nel conto in banca di Numismatics NON
@@ -208,7 +208,7 @@ const FS_LICENZE = {
 In fondo al file, accanto a `fsGeneraLicenzeMercato()`:
 
 ```js
-// Licenze come oggetti (mod FarmSim Core, data map farmsim_core:license_grant): quale stage
+// Licenze come oggetti (mod Farmers' Exchange, data map farmers_exchange:license_grant): quale stage
 // da' l'oggetto e quale serve prima.
 function fsGeneraLicenzeOggetto() {
   let mappa = { values: {} }
@@ -225,7 +225,7 @@ function fsGeneraLicenzeOggetto() {
 e nel `ServerEvents.generateData('last', ...)` che c'è già:
 
 ```js
-  event.text('farmsim_core:data_maps/item/license_grant.json', JSON.stringify(fsGeneraLicenzeOggetto(), null, 2))
+  event.text('farmers_exchange:data_maps/item/license_grant.json', JSON.stringify(fsGeneraLicenzeOggetto(), null, 2))
 ```
 
 ### 5c. `kubejs/server_scripts/fs_shop.js`, le offerte
@@ -233,7 +233,7 @@ e nel `ServerEvents.generateData('last', ...)` che c'è già:
 In `fsArticoliNegozio()`, accanto agli articoli con licenza:
 
 ```js
-  // Le licenze stesse (fs_licenses.js): lucchetto "Already owned" e prerequisiti li mette FarmSim Core
+  // Le licenze stesse (fs_licenses.js): lucchetto "Already owned" e prerequisiti li mette Farmers' Exchange
   Object.keys(FS_LICENZE).forEach(k => aggiungi({
     preset: 'licensed', categoria: `${FS_NEGOZIO.namespace}:licensed`, item: FS_LICENZE[k].item,
     quantita: 1, prezzo: FS_LICENZE[k].prezzo
@@ -264,20 +264,20 @@ Selling Bin non dà loro un valore. Il pack prezza solo foglie e tè essiccati. 
 
 ## Usare la mod dagli script
 
-In ogni script esiste `FarmSim` (senza `Java.loadClass`):
+In ogni script esiste `FarmersExchange` (senza `Java.loadClass`):
 
 ```js
-FarmSim.getSeasonName()                              // 'SPRING', 'SUMMER', 'AUTUMN', 'WINTER'
-FarmSim.isSeasonKnown()                              // false finche' il mondo non e' partito
-FarmSim.getBasePrice('minecraft:wheat')              // un pezzo, con stagione ed eta', senza saturazione
-FarmSim.getSeasonMultiplier('minecraft:wheat')       // 1 di stagione, fuori stagione quello della data map o della config
-FarmSim.getSaturationMultiplier('minecraft:wheat')   // 1 = prezzo pieno
-FarmSim.getAgeYears(stack)                           // anni interi di un vino, -1 se non si sa
-FarmSim.getAgeMultiplier(stack)                      // quanto l'eta' moltiplica il prezzo base
-FarmSim.getUnitSellPrice('minecraft:wheat')          // prossimo pezzo
-FarmSim.getSellPrice('64x minecraft:wheat')          // tutto lo stack, pezzo per pezzo
-FarmSim.recordSale('16x minecraft:wheat')            // vendita fatta da uno script: registra e dice quanto paga
-FarmSim.recordSale('16x minecraft:wheat', 30)        // lo stesso, con un prezzo base scelto dallo script
+FarmersExchange.getSeasonName()                              // 'SPRING', 'SUMMER', 'AUTUMN', 'WINTER'
+FarmersExchange.isSeasonKnown()                              // false finche' il mondo non e' partito
+FarmersExchange.getBasePrice('minecraft:wheat')              // un pezzo, con stagione ed eta', senza saturazione
+FarmersExchange.getSeasonMultiplier('minecraft:wheat')       // 1 di stagione, fuori stagione quello della data map o della config
+FarmersExchange.getSaturationMultiplier('minecraft:wheat')   // 1 = prezzo pieno
+FarmersExchange.getAgeYears(stack)                           // anni interi di un vino, -1 se non si sa
+FarmersExchange.getAgeMultiplier(stack)                      // quanto l'eta' moltiplica il prezzo base
+FarmersExchange.getUnitSellPrice('minecraft:wheat')          // prossimo pezzo
+FarmersExchange.getSellPrice('64x minecraft:wheat')          // tutto lo stack, pezzo per pezzo
+FarmersExchange.recordSale('16x minecraft:wheat')            // vendita fatta da uno script: registra e dice quanto paga
+FarmersExchange.recordSale('16x minecraft:wheat', 30)        // lo stesso, con un prezzo base scelto dallo script
 ```
 
 I prezzi sono nelle unità di Selling Bin (nel pack 100 = 1 ¤).
@@ -288,7 +288,7 @@ negli script server.
 L'evento di cambio stagione si ascolta da uno script server o da uno startup script:
 
 ```js
-NativeEvents.onEvent(Java.loadClass('it.g4l1le07.farmsim.api.event.FarmSeasonChangedEvent'), e => {
+NativeEvents.onEvent(Java.loadClass('it.g4l1le07.farmersexchange.api.event.FarmSeasonChangedEvent'), e => {
   if (e.isSeasonChange()) console.info(`Stagione: ${e.getOldSeason()} -> ${e.getNewSeason()}`)
 })
 ```
@@ -302,10 +302,10 @@ e l'evento di cambio stagione, entrambi leggibili da uno script server.
 
 ```js
 // kubejs/server_scripts/...: stagione attuale, per esempio quando si apre la bacheca
-let stagione = FarmSim.isSeasonKnown() ? FarmSim.getSeasonName() : null   // 'SPRING' ... 'WINTER'
+let stagione = FarmersExchange.isSeasonKnown() ? FarmersExchange.getSeasonName() : null   // 'SPRING' ... 'WINTER'
 
 // Cambio di stagione (facoltativo: per esempio un annuncio in chat)
-NativeEvents.onEvent(Java.loadClass('it.g4l1le07.farmsim.api.event.FarmSeasonChangedEvent'), e => {
+NativeEvents.onEvent(Java.loadClass('it.g4l1le07.farmersexchange.api.event.FarmSeasonChangedEvent'), e => {
   if (!e.isSeasonChange()) return               // cambio di sottostagione: niente
   let nuova = String(e.getNewSeason())          // 'SUMMER'
   e.getServer().tell(Text.green(`Season: ${nuova}`))
@@ -317,11 +317,11 @@ Cosa garantisce la mod (verificato in concept-dev il 16 nov 2026, script server 
   stagione ogni 20 tick, config `season.check_interval_ticks`), anche con `/season set`;
 - arriva **una volta sola** per cambio anche dopo uno o più `/reload`: KubeJS toglie gli
   ascoltatori `NativeEvents` di uno script quando lo ricarica (`ScriptType.unload`);
-- dentro l'evento `FarmSim.getSeasonName()` dice già la stagione nuova;
+- dentro l'evento `FarmersExchange.getSeasonName()` dice già la stagione nuova;
 - `isSeasonChange()` è falso quando cambia solo la sottostagione (per esempio da inizio a
   metà estate); `getOldSubSeason()` / `getNewSubSeason()` danno la sottostagione;
 - l'evento **non** parte all'apertura di un mondo: a quel punto la stagione si legge con
-  `FarmSim.getSeasonName()` (`isSeasonKnown()` è falso prima che il mondo parta, per esempio
+  `FarmersExchange.getSeasonName()` (`isSeasonKnown()` è falso prima che il mondo parta, per esempio
   dentro `ServerEvents.generateData`).
 
 Risultato della prova: `MID_SPRING -> EARLY_SUMMER` (cambio di stagione, letta `SUMMER`),

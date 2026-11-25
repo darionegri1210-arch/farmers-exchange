@@ -1,9 +1,9 @@
-"""Icona di FarmSim Core: covone di grano, moneta d'oro, freccia rossa in giu'.
+"""Icona di Farmers' Exchange: covone di grano, moneta d'oro, freccia rossa in giu'.
 
 Disegnata a 32x32 pixel e ingrandita senza sfocatura. Serve Pillow.
 
 Uso: python tools/disegna_icona.py <cartella di uscita>
-Poi: farmsim_core.png (128x128) va in src/main/resources/ (logo della lista Mods),
+Poi: farmers_exchange.png (128x128) va in src/main/resources/ (logo della lista Mods),
 anteprima_512.png in docs/icona-512.png (per Modrinth e CurseForge).
 """
 import math
@@ -158,7 +158,7 @@ for (x, y) in arrow:
 
 os.makedirs(OUT, exist_ok=True)
 img.save(os.path.join(OUT, 'icona_32.png'))
-img.resize((128, 128), Image.NEAREST).save(os.path.join(OUT, 'farmsim_core.png'))
+img.resize((128, 128), Image.NEAREST).save(os.path.join(OUT, 'farmers_exchange.png'))
 img.resize((512, 512), Image.NEAREST).save(os.path.join(OUT, 'anteprima_512.png'))
 # how it looks small, as in the mods list
 img.resize((64, 64), Image.NEAREST).save(os.path.join(OUT, 'anteprima_64.png'))

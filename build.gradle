@@ -28,7 +28,7 @@ sourceSets {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
-    // Empty: the classpath of a game without FarmSim Core, see the clientWithoutMod run.
+    // Empty: the classpath of a game without Farmers' Exchange, see the clientWithoutMod run.
     withoutMod {
     }
 }
@@ -70,7 +70,7 @@ neoForge {
             }
         }
 
-        // A client without FarmSim Core (the other mods stay), to check that it can still join
+        // A client without Farmers' Exchange (the other mods stay), to check that it can still join
         // a server that has it: gradlew runClientWithoutMod -Pjoin=localhost:25565
         clientWithoutMod {
             client()
@@ -195,7 +195,7 @@ neoForge.ideSyncTask generateModMetadata
 // The mod speaks English only for now: the Italian texts stay in the repository, out of the jar
 // (and out of the development runs, which use the same resources).
 tasks.named('processResources', ProcessResources) {
-    exclude 'assets/farmsim_core/lang/it_it.json'
+    exclude 'assets/farmers_exchange/lang/it_it.json'
 }
 
 // The MIT license asks that its text goes with every copy: it is packed into the jar too.

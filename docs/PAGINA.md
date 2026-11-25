@@ -8,8 +8,8 @@ tabelle vanno controllate nell'anteprima.
 
 | Campo | Valore proposto |
 |---|---|
-| Nome | FarmSim Core |
-| Slug | `farmsim-core` |
+| Nome | Farmers' Exchange |
+| Slug | `farmers-exchange` |
 | Riassunto (EN) | Market saturation for farming modpacks: prices drop when a crop floods the market and recover day by day. Seasonal tooltips, licensed market offers. |
 | Riassunto (IT) | Saturazione del mercato per modpack agricoli: il prezzo scende se una coltura inonda il mercato e risale giorno dopo giorno. Tooltip stagionali, articoli con licenza. |
 | Icona | `docs/icona-512.png` (512x512, pixel art) |
@@ -20,13 +20,13 @@ tabelle vanno controllate nell'anteprima.
 | Categorie Modrinth | Economy, Game Mechanics (da confermare sul sito) |
 | Categorie CurseForge | Farming, Server Utility (da confermare sul sito) |
 | Galleria | `docs/immagini/mercato-lucchetti.png`, `mercato-offerta-bloccata.png`, `mercato-con-licenza.png`; da aggiungere: un tooltip con il prezzo e uno con Shift |
-| File | `farmsim_core-neoforge-1.21.1-1.0.0.jar`, changelog dalla voce 1.0.0 di `CHANGELOG.md` |
+| File | `farmers_exchange-neoforge-1.21.1-1.0.0.jar`, changelog dalla voce 1.0.0 di `CHANGELOG.md` |
 
 ---
 
 ## English
 
-**FarmSim Core turns selling crops into a market.** Sell a lot of the same product and
+**Farmers' Exchange turns selling crops into a market.** Sell a lot of the same product and
 its price drops, piece by piece. Stop selling it and the price climbs back, day after
 day. One market per world, shared by every player.
 
@@ -56,7 +56,7 @@ from data packs, the mod ships none.
 - **Shared markets**: products in the same group (say, two tomatoes from two mods) share
   one market, so alternating them does not dodge saturation.
 - **API for KubeJS and Java**: season, prices, saturation, sales made by scripts
-  (`FarmSim.recordSale('16x minecraft:wheat')`) and a season change event.
+  (`FarmersExchange.recordSale('16x minecraft:wheat')`) and a season change event.
 
 ### How the price moves
 
@@ -72,16 +72,16 @@ after 768 pieces 62.5%, never below 50%. Each in-game day 25% of the volume fade
 Item data maps, by item or tag, in any data pack (KubeJS can generate them):
 
 ```json
-// data/farmsim_core/data_maps/item/saturation.json
+// data/farmers_exchange/data_maps/item/saturation.json
 { "values": { "minecraft:wheat": { "threshold": 384, "min": 0.5, "recovery_per_day": 0.25 } } }
 
-// data/farmsim_core/data_maps/item/seasons.json
+// data/farmers_exchange/data_maps/item/seasons.json
 { "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"], "out_of_season_multiplier": 2 } } }
 
-// data/farmsim_core/data_maps/item/market_license.json
+// data/farmers_exchange/data_maps/item/market_license.json
 { "values": { "bountifulfares:lemon_sapling": { "stage": "license_farmer", "name": "Farmer" } } }
 
-// data/farmsim_core/data_maps/item/license_grant.json
+// data/farmers_exchange/data_maps/item/license_grant.json
 { "values": { "mypack:license_mechanized": { "stage": "license_mechanized", "requires": "license_farmer" } } }
 ```
 
@@ -92,10 +92,10 @@ the README in the source repository.
 
 ### Commands
 
-- `/farmsim market`: saturated markets (everyone).
-- `/farmsim market <item>`: base price, market state, current price, what a stack pays,
+- `/exchange market`: saturated markets (everyone).
+- `/exchange market <item>`: base price, market state, current price, what a stack pays,
   season, recovery (everyone).
-- `/farmsim market reset <item>|all` and `/farmsim season`: operators.
+- `/exchange market reset <item>|all` and `/exchange season`: operators.
 
 ### Requirements
 
@@ -106,7 +106,7 @@ the README in the source repository.
 | wd's Selling Bin 1.6+ | optional: prices and saturation |
 | Farming for Blockheads 21.1+ | optional: market paid by value, licenses |
 | Create: Numismatics 1.1+ | optional: coin icons in prices, the bank pays at the market |
-| KubeJS 2101+ | optional: `FarmSim` in every script |
+| KubeJS 2101+ | optional: `FarmersExchange` in every script |
 
 Install it on the server; on clients it is recommended. A client without the mod can still
 join: it buys and sells under the same rules, it just sees no prices in tooltips and no
@@ -114,7 +114,7 @@ padlocks.
 
 ### Compatibility notes
 
-FarmSim Core uses five small mixins, each on one spot: the sell loop and the stored value
+Farmers' Exchange uses five small mixins, each on one spot: the sell loop and the stored value
 tooltip of *wd's Selling Bin*; the purchase check, the payment and the price text of the
 *Farming for Blockheads* market. Before applying them it checks that the spot looks as
 expected: if a future version of those mods changes it, the game still starts, that
@@ -129,7 +129,7 @@ authors.
 
 ## Italiano
 
-**FarmSim Core trasforma la vendita dei raccolti in un mercato.** Vendi tanto dello stesso
+**Farmers' Exchange trasforma la vendita dei raccolti in un mercato.** Vendi tanto dello stesso
 prodotto e il suo prezzo scende, pezzo per pezzo. Smetti di venderlo e il prezzo risale,
 giorno dopo giorno. Un mercato per mondo, uguale per tutti i giocatori.
 
@@ -159,7 +159,7 @@ vengono dai datapack, la mod non ne contiene.
 - **Mercati condivisi**: i prodotti dello stesso gruppo (per esempio due pomodori di due
   mod) dividono un solo mercato, così alternarli non aggira la saturazione.
 - **API per KubeJS e Java**: stagione, prezzi, saturazione, vendite fatte dagli script
-  (`FarmSim.recordSale('16x minecraft:wheat')`) e un evento al cambio di stagione.
+  (`FarmersExchange.recordSale('16x minecraft:wheat')`) e un evento al cambio di stagione.
 
 ### Come si muove il prezzo
 
@@ -176,16 +176,16 @@ Tre data map sugli oggetti, per oggetto o per tag, in qualunque datapack (anche 
 da KubeJS):
 
 ```json
-// data/farmsim_core/data_maps/item/saturation.json
+// data/farmers_exchange/data_maps/item/saturation.json
 { "values": { "minecraft:wheat": { "threshold": 384, "min": 0.5, "recovery_per_day": 0.25 } } }
 
-// data/farmsim_core/data_maps/item/seasons.json
+// data/farmers_exchange/data_maps/item/seasons.json
 { "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"], "out_of_season_multiplier": 2 } } }
 
-// data/farmsim_core/data_maps/item/market_license.json
+// data/farmers_exchange/data_maps/item/market_license.json
 { "values": { "bountifulfares:lemon_sapling": { "stage": "license_farmer", "name": "Farmer" } } }
 
-// data/farmsim_core/data_maps/item/license_grant.json
+// data/farmers_exchange/data_maps/item/license_grant.json
 { "values": { "mypack:license_mechanized": { "stage": "license_mechanized", "requires": "license_farmer" } } }
 ```
 
@@ -196,10 +196,10 @@ Formato completo, config e API: README nel repository dei sorgenti.
 
 ### Comandi
 
-- `/farmsim market`: mercati saturi (tutti).
-- `/farmsim market <oggetto>`: prezzo base, stato del mercato, prezzo attuale, quanto
+- `/exchange market`: mercati saturi (tutti).
+- `/exchange market <oggetto>`: prezzo base, stato del mercato, prezzo attuale, quanto
   rende uno stack, stagione, recupero (tutti).
-- `/farmsim market reset <oggetto>|all` e `/farmsim season`: operatori.
+- `/exchange market reset <oggetto>|all` e `/exchange season`: operatori.
 
 ### Requisiti
 
@@ -210,14 +210,14 @@ Formato completo, config e API: README nel repository dei sorgenti.
 | wd's Selling Bin 1.6+ | facoltativa: prezzi e saturazione |
 | Farming for Blockheads 21.1+ | facoltativa: mercato pagato a valore, licenze |
 | Create: Numismatics 1.1+ | facoltativa: icone delle monete nei prezzi, la banca paga al mercato |
-| KubeJS 2101+ | facoltativa: `FarmSim` in ogni script |
+| KubeJS 2101+ | facoltativa: `FarmersExchange` in ogni script |
 
 Va installata sul server; sui client è consigliata. Un client senza la mod entra lo
 stesso: compra e vende con le stesse regole, solo non vede prezzi nei tooltip né lucchetti.
 
 ### Compatibilità
 
-FarmSim Core usa cinque piccoli mixin, ognuno su un solo punto: il ciclo di vendita e il
+Farmers' Exchange usa cinque piccoli mixin, ognuno su un solo punto: il ciclo di vendita e il
 tooltip del valore in cassa di *wd's Selling Bin*; il controllo dell'acquisto, il pagamento
 e il testo del prezzo del mercato di *Farming for Blockheads*. Prima di applicarli
 controlla che quel punto sia come se lo aspetta: se una versione futura di quelle mod lo
@@ -237,7 +237,7 @@ loro autori.
 - Aggiungere il link al repository dei sorgenti, se diventa pubblico (README, formato dei
   dati, API).
 - Farming for Blockheads è "All Rights Reserved" e la sua pagina dei permessi non parla di
-  mixin. FarmSim Core non ne contiene il codice e ne cambia un metodo mentre il gioco gira.
+  mixin. Farmers' Exchange non ne contiene il codice e ne cambia un metodo mentre il gioco gira.
   Prima di pubblicare conviene scrivere due righe all'autore (BlayTheNinth) per avere un sì
   esplicito.
 - Le dipendenze sulle due piattaforme: Serene Seasons "required"; Selling Bin, Farming for

@@ -1,6 +1,6 @@
-<img src="docs/icona-512.png" alt="Icona di FarmSim Core" width="96" align="right">
+<img src="docs/icona-512.png" alt="Icona di Farmers' Exchange" width="96" align="right">
 
-# FarmSim Core
+# Farmers' Exchange
 
 Mercato stagionale per modpack agricoli, per Minecraft 1.21.1 con NeoForge.
 
@@ -46,7 +46,7 @@ vengono dai datapack, la mod non ne contiene.
 | [Serene Seasons](https://modrinth.com/mod/serene-seasons) | 10.1 o più nuova | obbligatoria: senza, il gioco non parte e lo dice |
 | [wd's Selling Bin](https://modrinth.com/mod/wds-selling-bin) | 1.6 o più nuova | facoltativa: prezzi e saturazione |
 | [Farming for Blockheads](https://modrinth.com/mod/farming-for-blockheads) | 21.1 o più nuova | facoltativa: licenze sul mercato |
-| [KubeJS](https://modrinth.com/mod/kubejs) | 2101 o più nuova | facoltativa: l'API negli script come `FarmSim` |
+| [KubeJS](https://modrinth.com/mod/kubejs) | 2101 o più nuova | facoltativa: l'API negli script come `FarmersExchange` |
 | [[Let's Do] Vinery](https://modrinth.com/mod/lets-do-vinery) | 1.5 o più nuova | facoltativa: prezzo del vino con l'età |
 
 Provata con Serene Seasons 10.1.0.9, wd's Selling Bin 1.6, Farming for Blockheads
@@ -80,7 +80,7 @@ diverse): alternarli non aggira la saturazione.
 
 ## Dati (datapack)
 
-Tre data map sugli oggetti, in `data/farmsim_core/data_maps/item/<nome>.json` di
+Tre data map sugli oggetti, in `data/farmers_exchange/data_maps/item/<nome>.json` di
 qualunque datapack (anche generate da KubeJS). Le chiavi sono oggetti o tag (`#c:crops`).
 Vengono mandate ai client che hanno la mod.
 
@@ -114,7 +114,7 @@ minimo 0,4. Il moltiplicatore non scende mai sotto `global_min_multiplier` della
 { "values": { "minecraft:wheat": { "seasons": ["summer", "autumn"], "out_of_season_multiplier": 2 } } }
 ```
 
-Serve a "di stagione / fuori stagione" nel tooltip e in `/farmsim market <oggetto>`.
+Serve a "di stagione / fuori stagione" nel tooltip e in `/exchange market <oggetto>`.
 Stagioni: `spring`, `summer`, `autumn`, `winter` (anche in maiuscolo).
 
 Fuori stagione il prezzo base si moltiplica per `out_of_season_multiplier` (facoltativo,
@@ -139,7 +139,7 @@ esattamente quei numeri (16 → 25: 1.5625).
   tramite KubeJS) sono tag del giocatore; per le prove basta
   `/tag <giocatore> add license_farmer`.
 - `name` (facoltativo): testo o componente di testo. Senza, il nome viene dalla chiave di
-  traduzione `farmsim_core.license.<stage>` o, se manca, dallo stage stesso.
+  traduzione `farmers_exchange.license.<stage>` o, se manca, dallo stage stesso.
 
 La licenza segue l'oggetto: vale per ogni offerta del mercato che lo vende. Senza licenza
 l'offerta si vede, si seleziona e mostra il prezzo, ma l'articolo resta nel cestino.
@@ -192,9 +192,9 @@ Le righe usate dal pack *Farming Simulator* per generare queste data map da Kube
 
 ## Config
 
-Config del server: `config/farmsim_core-server.toml`; una copia nella cartella
+Config del server: `config/farmers_exchange-server.toml`; una copia nella cartella
 `serverconfig/` di un mondo vale solo per quel mondo. In singleplayer si cambia anche dal
-gioco: Mods → FarmSim Core → Config.
+gioco: Mods → Farmers' Exchange → Config.
 
 | Voce | Default | |
 |---|---|---|
@@ -207,39 +207,39 @@ gioco: Mods → FarmSim Core → Config.
 | `saturation.defaults.threshold` / `min` / `recovery_per_day` | 256 / 0.5 / 0.25 | valori per i prodotti senza voce nella data map |
 | `market.pay_from_bank` | true | nel mercato di FFB, se le monete non bastano paga la banca di Numismatics |
 
-Config del client, `config/farmsim_core-client.toml`: `tooltip.mode` = `ALWAYS` (riga
+Config del client, `config/farmers_exchange-client.toml`: `tooltip.mode` = `ALWAYS` (riga
 sempre, dettagli con Shift) oppure `SHIFT` (tutto solo con Shift).
 
 ## Comandi
 
 | Comando | Chi | |
 |---|---|---|
-| `/farmsim market` | tutti | i mercati saturi, con la percentuale e il tempo per tornare al 95% |
-| `/farmsim market <oggetto>` | tutti | prezzo base, mercato, prezzo attuale, quanto rende uno stack, stagione, recupero |
-| `/farmsim market reset <oggetto>` / `reset all` | operatori | riporta a prezzo pieno |
-| `/farmsim season` | operatori | stagione, giorno e giorni al cambio |
+| `/exchange market` | tutti | i mercati saturi, con la percentuale e il tempo per tornare al 95% |
+| `/exchange market <oggetto>` | tutti | prezzo base, mercato, prezzo attuale, quanto rende uno stack, stagione, recupero |
+| `/exchange market reset <oggetto>` / `reset all` | operatori | riporta a prezzo pieno |
+| `/exchange season` | operatori | stagione, giorno e giorni al cambio |
 
 ## API per KubeJS
 
-In ogni script esiste `FarmSim`, senza `Java.loadClass` (la mod porta un file
+In ogni script esiste `FarmersExchange`, senza `Java.loadClass` (la mod porta un file
 `kubejs.bindings.txt`). Gli oggetti si possono passare come testo (`'16x minecraft:wheat'`).
 
 ```js
-FarmSim.isSeasonKnown()                              // false nei menu, prima del mondo
-FarmSim.getSeasonName()                              // 'SPRING', 'SUMMER', 'AUTUMN', 'WINTER'
-FarmSim.getSubSeason()                               // EARLY_SPRING ... LATE_WINTER
-FarmSim.getProductSeasons('minecraft:wheat')         // dalla data map seasons
-FarmSim.isInSeason('minecraft:wheat')
-FarmSim.getSeasonMultiplier('minecraft:wheat')       // 1 di stagione, altrimenti quello fuori stagione
-FarmSim.isSaturationEnabled()
-FarmSim.getBasePrice('minecraft:wheat')              // un pezzo, senza saturazione (con stagione ed età)
-FarmSim.getSaturationMultiplier('minecraft:wheat')   // 1 = prezzo pieno
-FarmSim.getAgeYears(stack)                           // anni interi di un vino, -1 se non si sa
-FarmSim.getAgeMultiplier(stack)                      // quanto l'età moltiplica il prezzo base
-FarmSim.getUnitSellPrice('minecraft:wheat')          // il prossimo pezzo
-FarmSim.getSellPrice('64x minecraft:wheat')          // tutto lo stack, pezzo per pezzo
-FarmSim.recordSale('16x minecraft:wheat')            // vendita fatta da uno script: registra e dice quanto paga
-FarmSim.recordSale('16x minecraft:wheat', 30)        // lo stesso, con un prezzo base scelto dallo script
+FarmersExchange.isSeasonKnown()                              // false nei menu, prima del mondo
+FarmersExchange.getSeasonName()                              // 'SPRING', 'SUMMER', 'AUTUMN', 'WINTER'
+FarmersExchange.getSubSeason()                               // EARLY_SPRING ... LATE_WINTER
+FarmersExchange.getProductSeasons('minecraft:wheat')         // dalla data map seasons
+FarmersExchange.isInSeason('minecraft:wheat')
+FarmersExchange.getSeasonMultiplier('minecraft:wheat')       // 1 di stagione, altrimenti quello fuori stagione
+FarmersExchange.isSaturationEnabled()
+FarmersExchange.getBasePrice('minecraft:wheat')              // un pezzo, senza saturazione (con stagione ed età)
+FarmersExchange.getSaturationMultiplier('minecraft:wheat')   // 1 = prezzo pieno
+FarmersExchange.getAgeYears(stack)                           // anni interi di un vino, -1 se non si sa
+FarmersExchange.getAgeMultiplier(stack)                      // quanto l'età moltiplica il prezzo base
+FarmersExchange.getUnitSellPrice('minecraft:wheat')          // il prossimo pezzo
+FarmersExchange.getSellPrice('64x minecraft:wheat')          // tutto lo stack, pezzo per pezzo
+FarmersExchange.recordSale('16x minecraft:wheat')            // vendita fatta da uno script: registra e dice quanto paga
+FarmersExchange.recordSale('16x minecraft:wheat', 30)        // lo stesso, con un prezzo base scelto dallo script
 ```
 
 - I prezzi sono nelle unità di Selling Bin (le stesse della sua data map).
@@ -251,12 +251,12 @@ FarmSim.recordSale('16x minecraft:wheat', 30)        // lo stesso, con un prezzo
 Cambio di stagione, da uno startup script (è un evento di NeoForge, sul thread del server):
 
 ```js
-NativeEvents.onEvent(Java.loadClass('it.g4l1le07.farmsim.api.event.FarmSeasonChangedEvent'), e => {
+NativeEvents.onEvent(Java.loadClass('it.g4l1le07.farmersexchange.api.event.FarmSeasonChangedEvent'), e => {
   if (e.isSeasonChange()) console.info(`Stagione: ${e.getOldSeason()} -> ${e.getNewSeason()}`)
 })
 ```
 
-Da Java: `it.g4l1le07.farmsim.api.FarmSimAPI` (stessi metodi) e l'evento
+Da Java: `it.g4l1le07.farmersexchange.api.FarmersExchangeAPI` (stessi metodi) e l'evento
 `FarmSeasonChangedEvent` su `NeoForge.EVENT_BUS`.
 
 ## Agganci ad altre mod
@@ -281,7 +281,7 @@ con licenza si comprano anche senza, le offerte in monete tornano alla regola di
 (le monete esatte nel riquadro del pagamento) e i testi tornano quelli originali.
 
 La riga di prezzo che Selling Bin mette nei tooltip viene tolta (mostrava il prezzo senza
-saturazione); al suo posto c'è quella di FarmSim Core.
+saturazione); al suo posto c'è quella di Farmers' Exchange.
 
 Vinery non ha mixin: la mod cerca i suoi metodi per nome all'avvio. Se non li trova scrive
 nel log quale manca e i vini restano al prezzo base. Con questa mod non usare il pack
@@ -296,7 +296,7 @@ Serve Java 21. Un comando:
 ./gradlew build
 ```
 
-Compila, esegue i test JUnit e produce `build/libs/farmsim_core-neoforge-1.21.1-1.0.0.jar`.
+Compila, esegue i test JUnit e produce `build/libs/farmers_exchange-neoforge-1.21.1-1.0.0.jar`.
 La build è riproducibile: con gli stessi sorgenti il jar è identico byte per byte. Le
 versioni delle altre mod sono fissate in `gradle.properties` (Maven di Modrinth).
 
@@ -325,7 +325,7 @@ Il server usa la cartella `runs/server` (per avviarlo va accettata l'EULA di Min
 `runs/server/eula.txt`); il client usa `run/` ed entra subito nel server indicato con
 `-Pjoin`. Le stesse varianti `-Pwith_...` valgono anche qui.
 
-Un client con le altre mod ma **senza** FarmSim Core, per provare che entra in un server
+Un client con le altre mod ma **senza** Farmers' Exchange, per provare che entra in un server
 con la mod:
 
 ```bash
@@ -343,9 +343,9 @@ con la mod:
 ## Licenza
 
 [MIT](LICENSE). Si può includere nei modpack, modificare e ridistribuire, citando
-l'autore. Le altre mod restano dei loro autori e con le loro licenze: FarmSim Core non ne
+l'autore. Le altre mod restano dei loro autori e con le loro licenze: Farmers' Exchange non ne
 contiene il codice. Farming for Blockheads è "All Rights Reserved" e la sua pagina dei
-permessi non parla di mixin: FarmSim Core ne cambia un metodo mentre il gioco gira, senza
+permessi non parla di mixin: Farmers' Exchange ne cambia un metodo mentre il gioco gira, senza
 ridistribuirlo.
 
 Autore: G4l1le07.
