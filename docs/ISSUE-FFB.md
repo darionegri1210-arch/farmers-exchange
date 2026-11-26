@@ -1,8 +1,8 @@
 # Bozza della issue per Farming for Blockheads
 
 Da incollare in https://github.com/TwelveIterations/FarmingForBlockheads/issues (indirizzo
-preso dal jar di FFB 21.1.14). Non è stata inviata. Prima di inviarla, se il codice della mod è
-già online, aggiungere il link in fondo: l'autore vorrà guardare i quattro mixin.
+preso dal jar di FFB 21.1.14). Non è stata inviata. Contiene il link ai sorgenti e alla cartella
+dei mixin sul mercato, che l'autore vorrà guardare.
 
 Finché non arriva un sì, la mod non si pubblica (vedi [RILASCIO.md](RILASCIO.md)).
 
@@ -17,14 +17,14 @@ Is it OK for an add-on to mixin into the market? (1.21.1, NeoForge)
 ```markdown
 Hi Blay,
 
-I wrote a small NeoForge 1.21.1 mod called Farmers' Exchange (MIT, not published yet) that can hook into the market of Farming for Blockheads. FFB is All Rights Reserved and your permissions page doesn't mention add-ons or mixins, so I'd like to ask before I release anything.
+I wrote a small NeoForge 1.21.1 mod called Farmers' Exchange (MIT, source at https://github.com/darionegri1210-arch/farmers-exchange, not released yet) that can hook into the market of Farming for Blockheads. FFB is All Rights Reserved and your permissions page doesn't mention add-ons or mixins, so I'd like to ask before I release anything.
 
 The mod is about selling crops: prices drop when you sell a lot of one product and come back over time. FFB is an optional dependency. When it is installed, the mod does two things on the market:
 
 - offers priced in coins can be paid with any coins worth the same, and the player gets change back;
 - a pack can tie an item to a license (a player tag). Without it the offer shows a padlock and the item stays in the basket.
 
-These are the hooks, all on 21.1.14:
+These are the hooks, all on 21.1.14 (code: https://github.com/darionegri1210-arch/farmers-exchange/tree/main/src/main/java/it/g4l1le07/farmersexchange/mixin/ffb):
 
 | Target | What it does |
 |---|---|

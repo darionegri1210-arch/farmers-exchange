@@ -709,13 +709,13 @@ versione resta 1.0.0.
   client, evento dello stage).
 
 ### Fatto (un commit per passo)
-1. `c26801c`: solo inglese nel jar, prezzi e percentuali interi, `group_name`, comandi.
-2. `65736e7`, `0f950e0`: due stili del prezzo provati con screen veri, scelto NUMBER;
+1. `5988ba4`: solo inglese nel jar, prezzi e percentuali interi, `group_name`, comandi.
+2. `a00f2e8`, `15491dc`: due stili del prezzo provati con screen veri, scelto NUMBER;
    "Full price" tolto quando sembra uguale; riga "Age" di Vinery e righe vuote tolte;
    riga "Stored" della cassa; prezzo delle offerte FFB come valore.
-3. `ceaa3d5`: moltiplicatore fuori stagione applicato dalla mod, senza `/reload`.
-4. `fb43bf9`: mercato pagato a valore, resto, banca di Numismatics con interruttore.
-5. `382bc73`: licenze come articoli (`license_grant`), tasto destro, "Already owned".
+3. `1f1c1a3`: moltiplicatore fuori stagione applicato dalla mod, senza `/reload`.
+4. `13fdebc`: mercato pagato a valore, resto, banca di Numismatics con interruttore.
+5. `bf37525`: licenze come articoli (`license_grant`), tasto destro, "Already owned".
 6. Documenti (`KUBEJS.md` riscritto con i nomi inglesi dei file del pack, README, PAGINA,
    CHANGELOG, TEST), prova completa in concept-dev, revisione.
 

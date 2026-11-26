@@ -10,6 +10,8 @@ tabelle vanno controllate nell'anteprima.
 |---|---|
 | Nome | Farmers' Exchange |
 | Slug | `farmers-exchange` |
+| Sorgenti | https://github.com/darionegri1210-arch/farmers-exchange |
+| Segnalazioni | https://github.com/darionegri1210-arch/farmers-exchange/issues |
 | Canale | **Beta** (Modrinth: "Beta"; CurseForge: "Beta") |
 | Riassunto (EN) | A seasonal market for farming modpacks: prices drop when you flood the market, recover over time and rise out of season. Pays Farming for Blockheads in any coins. |
 | Riassunto (IT) | Un mercato stagionale per modpack agricoli: i prezzi scendono se inondi il mercato, risalgono col tempo e salgono fuori stagione. Farming for Blockheads si paga con qualunque moneta. |
@@ -91,7 +93,7 @@ Item data maps, by item or tag, in any data pack (KubeJS can generate them):
 Licenses are player tags, so KubeJS stages (and FTB Quests stage rewards through KubeJS)
 work out of the box; `/tag <player> add license_farmer` works too. A fifth data map,
 `aging`, prices wine of *[Let's Do] Vinery* by its age. Full format, config and API: see
-the README in the source repository.
+the README in the [source repository](https://github.com/darionegri1210-arch/farmers-exchange).
 
 ### Commands
 
@@ -125,7 +127,7 @@ version of those mods changes it, the game still starts, that feature goes back 
 original behaviour and the log says so.
 
 If something looks wrong on the market or in the bin while Farmers' Exchange is installed,
-please report it here first, not to the authors of those mods.
+please [report it here](https://github.com/darionegri1210-arch/farmers-exchange/issues) first, not to the authors of those mods.
 
 This is a beta: it has automatic tests and has been played in one pack, on one machine.
 
@@ -202,7 +204,7 @@ da KubeJS):
 Le licenze sono tag del giocatore: gli stage di KubeJS (e i premi "stage" di FTB Quests
 tramite KubeJS) funzionano subito, e anche `/tag <giocatore> add license_farmer`. Una
 quinta data map, `aging`, dà al vino di *[Let's Do] Vinery* il prezzo per la sua età.
-Formato completo, config e API: README nel repository dei sorgenti.
+Formato completo, config e API: README nel [repository dei sorgenti](https://github.com/darionegri1210-arch/farmers-exchange).
 
 ### Comandi
 
@@ -234,8 +236,8 @@ del prezzo del mercato. Prima di applicarli controlla che quel punto sia come se
 se una versione futura di quelle mod lo cambia, il gioco parte lo stesso, quella funzione
 torna come in origine e il log lo dice.
 
-Se con Farmers' Exchange installata qualcosa non va nel mercato o nella cassa, segnalalo
-prima qui, non agli autori di quelle mod.
+Se con Farmers' Exchange installata qualcosa non va nel mercato o nella cassa,
+[segnalalo prima qui](https://github.com/darionegri1210-arch/farmers-exchange/issues), non agli autori di quelle mod.
 
 È una beta: ha test automatici ed è stata giocata in un pack solo, su un solo computer.
 
@@ -249,8 +251,7 @@ loro autori.
 ## Prima di pubblicare
 
 - Caricare l'icona `docs/icona-512.png` e gli screenshot.
-- Aggiungere il link al repository dei sorgenti, se diventa pubblico (README, formato dei
-  dati, API).
+- Sorgenti e segnalazioni: https://github.com/darionegri1210-arch/farmers-exchange (nei campi "Source" e "Issues" dei due siti).
 - Farming for Blockheads è "All Rights Reserved" e la sua pagina dei permessi non parla di
   mixin. Farmers' Exchange non ne contiene il codice e ne cambia quattro metodi mentre il gioco
   gira. Serve un sì esplicito dell'autore (BlayTheNinth): la domanda è pronta in

@@ -70,7 +70,7 @@ Non cambiano: i campi delle data map, i nomi dei metodi (`getSeasonName()`, `get
 | `kubejs/server_scripts/fs_licenses.js` | 84 | testo del log: `FarmSim Core` → `Farmers' Exchange` (la stringa è tra apici inversi, l'apostrofo non dà problemi) |
 | `kubejs/server_scripts/fs_market.js` | 252 | come sopra |
 | commenti | | `fs_licenses.js` 5, 8, 9, 14, 55; `fs_market.js` 6, 11, 27, 28, 151, 190, 193, 220, 234; `fs_season.js` 6, 7, 8, 15; `fs_shop.js` 22, 23, 106, 112; `fs_table.js` 42, 43, 137, 144, 235, 278; `startup_scripts/fs_blocks.js` 41, 42 |
-| `mods.md` | 38 | nome e jar |
+| `mods.md` | 38 | nome, jar e cartella dei sorgenti (`modpacks/farmers-exchange/`) |
 | `quests/PROPOSTA-QUEST.md` | 72 | `/farmsim market` → `/exchange market` |
 
 `CHANGELOG.md`, `PIANO-USCITA.md`, `note/`, `contratti/` e `archivio/` raccontano il passato:
@@ -79,8 +79,9 @@ si possono lasciare.
 Sostituzioni pronte, nell'ordine (sui file di `kubejs/`, `tools/build_quests.py` e
 `tools/check_english.py`): `it.g4l1le07.farmsim.` → `it.g4l1le07.farmersexchange.`;
 `farmsim_core` → `farmers_exchange`; `FarmSim Core` → `Farmers' Exchange`; `FarmSim.` →
-`FarmersExchange.`; `/farmsim ` → `/exchange `. `farmsim-core` (la cartella dei sorgenti) e
-`farmingsim` (il namespace del pack) non si toccano. Attenzione in `build_quests.py`: il testo
+`FarmersExchange.`; `/farmsim ` → `/exchange `; nei commenti `farmsim-core/` →
+`farmers-exchange/` (la cartella dei sorgenti ha cambiato nome il 26 nov). `farmingsim` (il
+namespace del pack) non si tocca. Attenzione in `build_quests.py`: il testo
 della riga 236 è tra apici semplici, ma `/exchange market` non ne contiene.
 
 ### Nelle istanze e nei mondi già esistenti

@@ -13,6 +13,8 @@ licenza alcuni suoi articoli.
 Nata per un modpack agricolo, funziona in qualunque pack: prezzi e parametri vengono dai
 datapack, la mod non ne contiene. Versione 1.0.0, canale Beta.
 
+Sorgenti: https://github.com/darionegri1210-arch/farmers-exchange. Problemi e richieste: https://github.com/darionegri1210-arch/farmers-exchange/issues.
+
 ![Tooltip con Shift: prezzo, stagione, calo del mercato](docs/immagini/tooltip-vino-shift.png)
 
 ## Cosa fa
