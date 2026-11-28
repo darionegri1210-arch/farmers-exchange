@@ -1,10 +1,27 @@
-# Bozza della issue per Farming for Blockheads
+# Domanda all'autore di Farming for Blockheads
 
-Da incollare in https://github.com/TwelveIterations/FarmingForBlockheads/issues (indirizzo
-preso dal jar di FFB 21.1.14). Non è stata inviata. Contiene il link ai sorgenti e alla cartella
-dei mixin sul mercato, che l'autore vorrà guardare.
+**Inviata il 28 nov 2026:** https://github.com/TwelveIterations/FarmingForBlockheads/issues/267
+(account darionegri1210-arch, modello "Request a Feature", etichetta "Feature"). In attesa di
+risposta.
 
 Finché non arriva un sì, la mod non si pubblica (vedi [RILASCIO.md](RILASCIO.md)).
+
+## Prima dell'invio (28 nov 2026)
+
+- Link controllati: repository, cartella `mixin/ffb`, i quattro mixin, `MarketLockOverlay.java`
+  e `LICENSE` rispondono. I metodi della tabella corrispondono al codice e al jar di FFB 21.1.14.
+- Issue simili nel repository di FFB: nessuna chiede il permesso per un add-on o per i mixin.
+  Vicine alla nostra:
+  - [#148](https://github.com/TwelveIterations/FarmingForBlockheads/issues/148) (monete di
+    un'altra mod, chiusa "not planned"): l'autore preferisce che l'integrazione stia nella mod
+    delle monete e ha aggiunto `MarketPlaceRecipeEvent` e `MarketClearRecipeEvent`, dalla 26.1;
+  - [#233](https://github.com/TwelveIterations/FarmingForBlockheads/issues/233) (predicati):
+    campo `predicate` per giocatore, dalla 26.1.
+- Modelli: quelli comuni dell'organizzazione TwelveIterations; issue libere disattivate, solo
+  "Report a Bug" o "Request a Feature" (che avverte: funzioni nuove solo nell'ultima versione di
+  Minecraft). Nessun file di regole per i contributi.
+- Bozza adattata: cita #148 e #233, dice che dalla 26.1 la mod userà quegli eventi e
+  `predicate`; il backport alla 1.21.1 è un'opzione, non una richiesta di lavoro.
 
 ## Titolo
 
@@ -12,7 +29,7 @@ Finché non arriva un sì, la mod non si pubblica (vedi [RILASCIO.md](RILASCIO.m
 Is it OK for an add-on to mixin into the market? (1.21.1, NeoForge)
 ```
 
-## Testo
+## Testo pubblicato
 
 ```markdown
 Hi Blay,
@@ -37,7 +54,9 @@ The padlocks are drawn from NeoForge's container screen event. Offers that aren'
 
 The mod contains no FFB code or assets and doesn't bundle your jar; I compile against it from Modrinth Maven. Before applying a hook it checks that the method still looks the way it expects. If it doesn't, the hook stays out, the market works as usual and the log says it's my mod that needs an update. The mod page says clearly that it changes the market when FFB is installed, and asks people to report problems to me first.
 
-Are you OK with me publishing this? If you would rather not have mixins on the market, tell me and I'll ship without those hooks. And if you would ever consider an event or API for "can this player buy this offer" and "the player paid for this offer", I'd gladly switch to it and test it.
+I saw #148 and #233. On 26.1+ your `MarketPlaceRecipeEvent`, `MarketClearRecipeEvent` and the `predicate` field cover most of what these hooks do, so when I port the mod to 26.1+ I'll use them instead of mixins. 1.21.1 doesn't have them, which is why I'm asking about mixins there.
+
+So the question is only about 1.21.1: are you OK with me publishing it with these mixins? If you would rather not have mixins on the market, tell me and I'll ship without those hooks. And if you ever backport those events to 1.21.1, I'd switch right away.
 
 Thanks for the mod!
 
@@ -47,7 +66,7 @@ G4l1le07
 ## Perché è scritta così
 
 - Dice cosa tocca la mod, metodo per metodo: è quello che l'autore deve valutare.
-- La domanda è una sola e chiara, con un'uscita facile (togliere gli agganci) e una proposta
-  (un evento nelle sue API).
+- La domanda è una sola e chiara (i mixin sulla 1.21.1), con un'uscita facile (togliere gli
+  agganci). Dalla 26.1 la mod userà le sue API, come lui stesso suggerisce nella #148.
 - Se la risposta è no: si toglie il pacchetto `mixin/ffb` e `compat/ffb` dalla configurazione
   dei mixin; il resto della mod (saturazione, stagioni, tooltip, cassa) non ne dipende.

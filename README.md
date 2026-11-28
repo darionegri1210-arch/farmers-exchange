@@ -345,7 +345,7 @@ con la mod:
 
 - [CHANGELOG.md](CHANGELOG.md): cosa cambia a ogni versione.
 - [docs/KUBEJS.md](docs/KUBEJS.md): le righe di KubeJS del pack per cui è nata la mod.
-- [docs/ISSUE-FFB.md](docs/ISSUE-FFB.md): domanda all'autore di Farming for Blockheads (bozza).
+- [docs/ISSUE-FFB.md](docs/ISSUE-FFB.md): domanda all'autore di Farming for Blockheads (inviata, issue #267).
 - [docs/RILASCIO.md](docs/RILASCIO.md): checklist di rilascio; [docs/TEST.md](docs/TEST.md): prove.
 - [docs/PAGINA.md](docs/PAGINA.md): descrizione per Modrinth e CurseForge.
 - [docs/RICERCA.md](docs/RICERCA.md), [docs/PIANO.md](docs/PIANO.md),

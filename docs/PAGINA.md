@@ -254,8 +254,9 @@ loro autori.
 - Sorgenti e segnalazioni: https://github.com/darionegri1210-arch/farmers-exchange (nei campi "Source" e "Issues" dei due siti).
 - Farming for Blockheads è "All Rights Reserved" e la sua pagina dei permessi non parla di
   mixin. Farmers' Exchange non ne contiene il codice e ne cambia quattro metodi mentre il gioco
-  gira. Serve un sì esplicito dell'autore (BlayTheNinth): la domanda è pronta in
-  [ISSUE-FFB.md](ISSUE-FFB.md).
+  gira. Serve un sì esplicito dell'autore (BlayTheNinth): domanda inviata il 28 nov 2026,
+  [issue #267](https://github.com/TwelveIterations/FarmingForBlockheads/issues/267) (testo in
+  [ISSUE-FFB.md](ISSUE-FFB.md)).
 - Le dipendenze sulle due piattaforme: Serene Seasons "required"; Selling Bin, Farming for
   Blockheads, Numismatics, Vinery e KubeJS "optional".
 - Canale: caricare il file come **Beta**, non come Release.

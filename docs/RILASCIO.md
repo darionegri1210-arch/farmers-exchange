@@ -44,7 +44,7 @@ tecnici fatti durante lo sviluppo.
   quello vecchio.
 - [ ] Un sì esplicito dall'autore di Farming for Blockheads per i mixin sul suo mercato
   (licenza "All Rights Reserved", vedi `docs/RICERCA.md` cap. 6). La domanda è pronta in
-  `docs/ISSUE-FFB.md`, non ancora inviata. **Senza, non si pubblica.**
+  `docs/ISSUE-FFB.md`, inviata il 28 nov 2026 (issue #267 di FFB). **Senza, non si pubblica.**
 - [ ] Controllare che il nome e lo slug siano liberi sui due siti.
 - [ ] Su Modrinth e CurseForge, canale **Beta**: testo, icona e immagini da `docs/PAGINA.md`;
   dipendenze Serene Seasons "required", le altre "optional".

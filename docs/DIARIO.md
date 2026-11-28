@@ -774,3 +774,22 @@ Scelte dell'utente: mod id `farmers_exchange`, comando `/exchange`, oggetto Kube
   rilascia se il sistema non dice che è premuto); serve agganciare lo stato della tastiera del
   solo thread del gioco.
 - concept-dev rimessa com'era (jar e script vecchi): il pack deve ancora applicare la rinomina.
+
+## 28 nov 2026 - domanda a BlayTheNinth inviata
+
+Issue aperta dall'account darionegri1210-arch:
+https://github.com/TwelveIterations/FarmingForBlockheads/issues/267
+
+### Fatto
+- Controllo della bozza: link del repository e dei file citati validi, metodi uguali al codice
+  e al jar di FFB 21.1.14.
+- Issue simili in FFB: nessuna sul permesso per add-on o mixin. Vicine: #148 (monete di altre
+  mod; l'autore ha aggiunto `MarketPlaceRecipeEvent` e `MarketClearRecipeEvent` dalla 26.1) e
+  #233 (campo `predicate` per giocatore, dalla 26.1).
+- Bozza adattata con l'utente: cita #148 e #233; dalla 26.1 la mod userà quegli eventi e
+  `predicate` invece dei mixin; il backport alla 1.21.1 resta un'opzione. Inviata con il
+  modello "Request a Feature" (le issue libere sono disattivate). Testo in `ISSUE-FFB.md`.
+
+### Note
+- `gh` non è installato: issue creata dal browser, con la sessione GitHub dell'utente.
+- La mod non si pubblica finché l'autore non risponde.
