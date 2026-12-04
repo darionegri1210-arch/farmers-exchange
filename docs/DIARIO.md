@@ -848,5 +848,5 @@ crescita da sole. Piano approvato: agganci sui chiamanti più l'evento `Bonemeal
 Domanda per Meadow in `ISSUE-LETSDO.md`. Let's Do non accetta issue di questo tipo (solo
 "Bug Report" e "Suggestion"; "for anything else" l'email hello@lets-do.ch): l'utente ha scelto
 l'email, da inviare lui. Se la risposta è no si tolgono i due mixin di Meadow (log 5/5).
-- Email inviata dall'utente il 4 dic 2026 alle 20:51 (firmata G4l1le07, senza nome e senza
+- Email inviata dall'utente il 4 dic 2026 alle 20:51 da g4l1le07@gmail.com (firmata G4l1le07, senza nome e senza
   link al repository). In attesa di risposta.
