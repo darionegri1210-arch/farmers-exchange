@@ -835,3 +835,16 @@ crescita da sole. Piano approvato: agganci sui chiamanti più l'evento `Bonemeal
   giocatore); il dispenser no.
 - concept-dev: jar nuovo lasciato installato; script di prova tolti, `pauseOnLostFocus` di
   nuovo `true`, mondo chiuso dalla finestra (salvato).
+
+## 4 dic 2026 - licenze delle mod agganciate per la crescita fuori stagione
+
+| Mod | Licenza (ramo 1.21) | Chiedere |
+|---|---|---|
+| Farm & Charm | codice MIT, `resources` All Rights Reserved | no |
+| Meadow | All Rights Reserved su tutto: niente copie, modifiche, ridistribuzione senza permesso scritto | sì |
+| Farmer's Delight | MIT | no |
+| Slice & Dice | codice MIT, `assets` All Rights Reserved (il `LICENSE.md` citato nel jar dà 404; quello vero è in `neoforge/1.21.x/`) | no |
+
+Domanda per Meadow in `ISSUE-LETSDO.md`. Let's Do non accetta issue di questo tipo (solo
+"Bug Report" e "Suggestion"; "for anything else" l'email hello@lets-do.ch): l'utente ha scelto
+l'email, da inviare lui. Se la risposta è no si tolgono i due mixin di Meadow (log 5/5).
