@@ -16,6 +16,7 @@ Senza queste righe la mod funziona lo stesso: usa i valori di riserva della conf
 | 4 | Mercato di FFB pagato a valore | niente da cambiare |
 | 5 | Licenze come articoli del mercato | fatto il 17 nov |
 | 6 | Tè e caffè da bere | fatto il 17 nov |
+| 7 | Crescita fuori stagione da macchine e altre mod | niente da scrivere; nota per le mod nuove |
 
 ## Rinomina (25 nov 2026): da FarmSim Core a Farmers' Exchange
 
@@ -332,6 +333,37 @@ jar di concept-dev):
 - Bountiful Fares: `bountifulfares:green_tea_bottle`, `black_tea_bottle`,
   `chamomile_tea_bottle`, `bellflower_tea_bottle`, `honeysuckle_tea_bottle`,
   `torchflower_tea_bottle`.
+
+## 7. Crescita fuori stagione da macchine e altre mod (4 dic 2026)
+
+Il pack ha `out_of_season_crop_behavior = 1` in `config/sereneseasons/fertility.toml` (dal 1
+dic): fuori stagione le colture non crescono e la farina d'ossa del giocatore non funziona.
+Dalla 1.0.0 del 4 dic la mod applica la stessa regola anche alla crescita che parte da
+altre mod, che prima la aggiravano:
+- dispenser e deployer di Create con farina d'ossa (passano da `BonemealEvent`);
+- Fertilizer, Fertilized Farmland e Fertilized Soil di Farm & Charm;
+- Watering Can di Meadow;
+- Rich Soil e Rich Soil Farmland di Farmer's Delight;
+- irrigatore di Slice & Dice con concime liquido.
+
+Il pack non deve scrivere niente: la regola è quella di Serene Seasons, quindi valgono i tag
+`sereneseasons:*_crops` del pack (`kubejs/data/sereneseasons/tags/block/`) e il Greenhouse
+Glass (`fs_greenhouse.js`). Il concime di Farming for Blockheads funziona come prima (rende
+la farmland concimata, che accelera i tick casuali, già fermati da Serene Seasons fuori
+stagione); il concime per frutteti di `fs_fertilizer.js` controlla già la stagione da solo.
+Per spegnere la regola: `season.out_of_season_growth_guard = false` nella config del server.
+
+Nel log, all'avvio del server: "Out-of-season growth guard: 7/7 hooks active". Se dopo
+l'aggiornamento di una di queste mod il numero scende, la riga dice quale aggancio manca
+("unsupported version") e quella mod torna ad aggirare la stagione finché la mod non si
+aggiorna.
+
+**Se nel pack si aggiunge una mod che fa crescere le colture** (concimi, annaffiatoi,
+terricci, irrigatori, macchine): va controllato che non aggiri la stagione. Prova: in una
+stagione in cui una coltura è fuori stagione, usare la mod su quella coltura (fuori dalla
+serra). Se cresce, la mod chiama la crescita da sola: va aggiunto un aggancio in Farmers'
+Exchange (o tolta la mod). Se usa la farina d'ossa normale (come dispenser e deployer) è già
+coperta.
 
 ## Usare la mod dagli script
 

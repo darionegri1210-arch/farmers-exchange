@@ -46,6 +46,10 @@ from data packs, the mod ships none.
   default). Sleeping counts, a frozen daylight cycle freezes the market too.
 - **Seasonal prices**: out of its season a product sells for more (a multiplier per
   product, or one for all), from the moment the season changes: no `/reload`.
+- **No out-of-season shortcuts**: when Serene Seasons stops crops out of season
+  (`out_of_season_crop_behavior = 1`), dispensers, Create deployers and the fertilizers,
+  watering cans, rich soils and sprinklers of other mods cannot grow them either. Same rule
+  as Serene Seasons: greenhouses and untagged crops work as before. Can be switched off.
 - **Price in every tooltip**: one line with the price per piece (a whole number with the
   coin icon of *Numismatics*), *in season* / *out of season* or the age of a wine, and how
   saturated the market is. Hold Shift for at most three more: full price and recovery, what
@@ -122,7 +126,10 @@ padlocks.
 Farmers' Exchange changes the *Farming for Blockheads* market and the *wd's Selling Bin* when
 they are installed, with six small mixins, each on one spot: the sell loop and the stored
 value tooltip of the bin; the purchase check, the payment, the click and the price text of
-the market. Before applying them it checks that the spot looks as expected: if a future
+the market. Seven more wrap the one growth call of *Farm & Charm* (Fertilizer, Fertilized
+Farmland, Fertilized Soil), *Meadow* (Watering Can), *Farmer's Delight* (Rich Soil) and
+*Slice & Dice* (Sprinkler), so that they respect the seasons; the server log says how many
+are active ("Out-of-season growth guard: 7/7 hooks active"). Before applying them it checks that the spot looks as expected: if a future
 version of those mods changes it, the game still starts, that feature goes back to the
 original behaviour and the log says so.
 
@@ -156,6 +163,10 @@ vengono dai datapack, la mod non ne contiene.
   di default). Dormire conta; se il ciclo del giorno è fermo, si ferma anche il mercato.
 - **Prezzi di stagione**: fuori stagione un prodotto vale di più (un moltiplicatore per
   prodotto, o uno per tutti), da quando cambia la stagione: niente `/reload`.
+- **Niente scorciatoie fuori stagione**: se Serene Seasons ferma le colture fuori stagione
+  (`out_of_season_crop_behavior = 1`), non le fanno crescere nemmeno dispenser, deployer di
+  Create e concimi, annaffiatoi, terricci e irrigatori di altre mod. Stessa regola di Serene
+  Seasons: serre e colture senza tag come prima. Si può spegnere.
 - **Prezzo in ogni tooltip**: una riga con il prezzo al pezzo (un numero intero con l'icona
   della moneta di *Numismatics*), *di stagione* / *fuori stagione* o l'età del vino, e
   quanto è saturo il mercato. Con Shift al massimo altre tre: prezzo pieno e recupero,
@@ -232,7 +243,11 @@ stesso: compra e vende con le stesse regole, solo non vede prezzi nei tooltip n�
 Farmers' Exchange cambia il mercato di *Farming for Blockheads* e la cassa di *wd's Selling
 Bin* quando ci sono, con sei piccoli mixin, ognuno su un solo punto: il ciclo di vendita e il
 tooltip del valore della cassa; il controllo dell'acquisto, il pagamento, il clic e il testo
-del prezzo del mercato. Prima di applicarli controlla che quel punto sia come se lo aspetta:
+del prezzo del mercato. Altri sette avvolgono l'unica chiamata di crescita di *Farm & Charm*
+(Fertilizer, Fertilized Farmland, Fertilized Soil), *Meadow* (Watering Can), *Farmer's
+Delight* (Rich Soil) e *Slice & Dice* (irrigatore), perché rispettino le stagioni; il log del
+server dice quanti sono attivi ("Out-of-season growth guard: 7/7 hooks active"). Prima di
+applicarli controlla che quel punto sia come se lo aspetta:
 se una versione futura di quelle mod lo cambia, il gioco parte lo stesso, quella funzione
 torna come in origine e il log lo dice.
 

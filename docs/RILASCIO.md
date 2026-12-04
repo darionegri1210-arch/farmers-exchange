@@ -53,7 +53,7 @@ tecnici fatti durante lo sviluppo.
 
 - [ ] Primo avvio del pack con il jar nuovo: nel log "wd's Selling Bin found", "Farming for
   Blockheads found", "Numismatics found" e, con le righe di KubeJS, "Market licenses: 11 items
-  need one of 3 licenses"; nessun "Could not hook".
+  need one of 3 licenses"; "Out-of-season growth guard: 7/7 hooks active"; nessun "Could not hook".
 - [ ] `/exchange market minecraft:wheat`: prezzo base e stagione giusti.
 - [ ] Qualche vendita al Selling Bin: il prezzo scende; il giorno dopo risale.
 
@@ -65,6 +65,8 @@ tecnici fatti durante lo sviluppo.
 - Prezzi sbagliati: vendite pagate 0, o prezzi che non risalgono.
 - Monete sbagliate al mercato: si può spegnere la sola banca con
   `market.pay_from_bank = false`.
+- Colture che non crescono quando dovrebbero (di stagione o sotto serra): si spegne la sola
+  regola con `season.out_of_season_growth_guard = false`.
 
 Come: rimettere il jar della versione precedente. Il salvataggio del mercato è
 `data/farmers_exchange_market.dat` nel mondo; prima della rinomina del 25 nov 2026 era

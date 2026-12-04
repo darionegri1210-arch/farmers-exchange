@@ -793,3 +793,45 @@ https://github.com/TwelveIterations/FarmingForBlockheads/issues/267
 ### Note
 - `gh` non è installato: issue creata dal browser, con la sessione GitHub dell'utente.
 - La mod non si pubblica finché l'autore non risponde.
+
+## 4 dic 2026 - niente crescita fuori stagione da macchine e altre mod
+
+Richiesta: con Serene Seasons su `out_of_season_crop_behavior = 1` la farina d'ossa del
+giocatore è bloccata fuori stagione, ma altre mod fanno crescere le colture chiamando la
+crescita da sole. Piano approvato: agganci sui chiamanti più l'evento `BonemealEvent`.
+
+### Ricerca (javap sui jar di concept-dev)
+- Serene Seasons 10.1.0.9 non ha un'API: la regola è in `ModFertility.isCrop`,
+  `isCropFertile` e nel privato `SeasonalCropGrowthHandler.isGlassAboveBlock`. La mod li
+  chiama per riflessione (`SereneSeasonsFertility`); se mancano, la regola resta spenta e il
+  log lo dice.
+- Una sola chiamata a `performBonemeal` in: `FertilizerItem.useOn`,
+  `FertilizedFarmlandBlock.applyBonemealEffect`, lambda di `FertilizedSoilBlock` (Farm &
+  Charm 1.1.29); `WateringCanItem.useOnFertilizable` e `useOnGround` (Meadow 1.4.10);
+  `RichSoilBlock.boostPlant` (Farmer's Delight 1.3.4); lambda di `FertilizerAction$Type.consume`
+  (Slice & Dice 4.3.4).
+- Dispenser: `BoneMealItem.growCrop` → `applyBonemeal` → `BonemealEvent`. Create 6.0.10: il
+  deployer non chiama `performBonemeal`; usa l'oggetto con un giocatore finto e prima lancia
+  `RightClickBlock`.
+
+### Fatto
+- `OutOfSeasonGrowth`: rifiuta `BonemealEvent` e dice ai mixin se la crescita può avvenire.
+  Solo con behavior 1 e con `season.out_of_season_growth_guard` accesa (default).
+- Sette mixin `@WrapOperation` sulla chiamata, protetti dal controllo del metodo come gli
+  altri (`CallWrapHook` in `HookInspector`).
+- Riga all'avvio del server: "Out-of-season growth guard: N/7 hooks active", con le mod che
+  mancano o non sono supportate.
+- Test: vedi `TEST.md`, ultima sezione. Code review: solo commenti dei mixin e il nome
+  dell'aggancio "Meadow watering can (under water)" (`useOnGround` lavora sott'acqua, non su
+  un'area di campo).
+- Documenti: CHANGELOG, README (config e agganci), `KUBEJS.md` sezione 7 (con la nota sulle
+  mod nuove), PAGINA, RILASCIO.
+
+### Note
+- Il primo giro in concept-dev non provava tre casi: l'annaffiatoio "ad area" vuole acqua,
+  la Rich Soil Farmland fa crescere solo con umidità 7, l'irrigatore ha bisogno di più tempo.
+  Secondo giro con quei tre sistemati.
+- Fuori stagione il deployer perde la farina (lo decide Serene Seasons, come per il
+  giocatore); il dispenser no.
+- concept-dev: jar nuovo lasciato installato; script di prova tolti, `pauseOnLostFocus` di
+  nuovo `true`, mondo chiuso dalla finestra (salvato).

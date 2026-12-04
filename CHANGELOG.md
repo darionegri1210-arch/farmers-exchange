@@ -18,6 +18,14 @@ più nuova. Durante lo sviluppo la mod si chiamava FarmSim Core (id `farmsim_cor
 - Data map `farmers_exchange:seasons`: stagioni di ogni prodotto e
   `out_of_season_multiplier`. Fuori stagione il prezzo sale, dal momento in cui cambia la
   stagione, senza `/reload`. Riserva nella config: `season.out_of_season_multiplier` (1,5).
+- Con Serene Seasons su `out_of_season_crop_behavior = 1` ("Can't grow") una coltura fuori
+  stagione non cresce nemmeno con la farina d'ossa di macchine e altre mod: dispenser,
+  deployer di Create, Fertilizer, Fertilized Farmland e Fertilized Soil di Farm & Charm,
+  Watering Can di Meadow, Rich Soil e Rich Soil Farmland di Farmer's Delight, irrigatore di
+  Slice & Dice con concime liquido. La regola è quella di Serene Seasons (tag dei blocchi,
+  biomi, Greenhouse Glass): le colture di stagione, sotto serra o senza tag crescono come
+  prima. Config `season.out_of_season_growth_guard` (accesa); all'avvio il log dice quanti
+  agganci sono attivi ("Out-of-season growth guard: 7/7 hooks active").
 
 **Vino** ([Let's Do] Vinery, facoltativa)
 - Data map `farmers_exchange:aging`: un moltiplicatore del prezzo per ogni anno intero,
@@ -48,8 +56,9 @@ più nuova. Durante lo sviluppo la mod si chiamava FarmSim Core (id `farmsim_cor
   `FarmSeasonChangedEvent`.
 
 **Solidità**
-- Sei agganci ad altre mod, controllati prima di applicarli: se una mod cambia, il gioco
-  parte, quella funzione torna com'era in origine e il log lo dice.
+- Tredici agganci ad altre mod (sei a Selling Bin e FFB, sette alle mod che fanno crescere
+  le colture), controllati prima di applicarli: se una mod cambia, il gioco parte, quella
+  funzione torna com'era in origine e il log lo dice.
 - Funziona con e senza le mod facoltative; un client senza la mod entra in un server che ce
   l'ha. Build riproducibile (stesso jar byte per byte da `gradlew build`). Testi in inglese.
   Licenza MIT.
@@ -69,6 +78,7 @@ Le voci qui sotto usano i nomi di allora: FarmSim Core, `farmsim_core`, `/farmsi
   (ripete solo con le monete nel riquadro); il client non mostra più per un attimo
   l'inventario pieno; la banca di Numismatics si cerca all'avvio del server e non mentre le
   mod si caricano; un client su un server senza la mod non applica il prezzo fuori stagione.
+- 4 dic: niente crescita fuori stagione con la farina d'ossa di macchine e altre mod.
 
 ### Fase 4 - licenze sul mercato di Farming for Blockheads (12 nov 2026, versione 0.4.0)
 - Nuova data map `farmsim_core:market_license` (item o tag → `stage` e `name`): dice quale

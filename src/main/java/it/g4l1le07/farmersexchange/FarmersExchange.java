@@ -15,6 +15,7 @@ import it.g4l1le07.farmersexchange.network.LicenseSyncPayload;
 import it.g4l1le07.farmersexchange.network.MarketSyncPayload;
 import it.g4l1le07.farmersexchange.network.SyncedLicenses;
 import it.g4l1le07.farmersexchange.network.SyncedMarket;
+import it.g4l1le07.farmersexchange.season.OutOfSeasonGrowth;
 import it.g4l1le07.farmersexchange.season.SeasonTracker;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
@@ -61,6 +62,8 @@ public final class FarmersExchange {
 
         // License items work without the market too: a right click gives the license.
         LicenseItems.init();
+        // Bone meal from machines and other mods follows the season rule of Serene Seasons.
+        OutOfSeasonGrowth.init();
 
         // Classes under compat.* touch optional mods: only reach them when the mod is there.
         if (ModList.get().isLoaded(SellingBinCompat.MOD_ID)) {

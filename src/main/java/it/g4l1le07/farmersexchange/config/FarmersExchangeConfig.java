@@ -19,6 +19,7 @@ public final class FarmersExchangeConfig {
     private static final double DEFAULT_MIN = 0.5;
     private static final double DEFAULT_RECOVERY_PER_DAY = 0.25;
     private static final boolean DEFAULT_PAY_FROM_BANK = true;
+    private static final boolean DEFAULT_GROWTH_GUARD = true;
 
     public static final ModConfigSpec SERVER_SPEC;
     private static final ModConfigSpec.IntValue SEASON_CHECK_INTERVAL;
@@ -31,6 +32,7 @@ public final class FarmersExchangeConfig {
     private static final ModConfigSpec.DoubleValue MIN;
     private static final ModConfigSpec.DoubleValue RECOVERY_PER_DAY;
     private static final ModConfigSpec.BooleanValue PAY_FROM_BANK;
+    private static final ModConfigSpec.BooleanValue GROWTH_GUARD;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -45,6 +47,14 @@ public final class FarmersExchangeConfig {
                         "An entry of the data map can set its own with out_of_season_multiplier. 1 = no change.")
                 .translation("farmers_exchange.configuration.season.out_of_season_multiplier")
                 .defineInRange("out_of_season_multiplier", DEFAULT_OUT_OF_SEASON, 0.01, 100);
+        GROWTH_GUARD = builder
+                .comment("When Serene Seasons is set to out_of_season_crop_behavior = 1 (\"Can't grow\"), crops out of season",
+                        "do not grow from bone meal used by machines and other mods either (dispensers, fertilizers,",
+                        "watering cans, rich soil, sprinklers): the same rule Serene Seasons applies to players.",
+                        "Crops in season, crops under greenhouse glass and crops without a season tag are not affected.",
+                        "false: only Serene Seasons decides, as without this mod.")
+                .translation("farmers_exchange.configuration.season.out_of_season_growth_guard")
+                .define("out_of_season_growth_guard", DEFAULT_GROWTH_GUARD);
         builder.pop();
 
         builder.comment("Market saturation: selling a lot of the same product lowers its price, time brings it back.")
@@ -116,6 +126,14 @@ public final class FarmersExchangeConfig {
         return SERVER_SPEC.isLoaded() ? OUT_OF_SEASON.get() : DEFAULT_OUT_OF_SEASON;
     }
 
+    /**
+     * Whether bone meal from machines and other mods is held to the season rule. False on a client
+     * connected to a server without this mod.
+     */
+    public static boolean outOfSeasonGrowthGuard() {
+        return SERVER_SPEC.isLoaded() && GROWTH_GUARD.get();
+    }
+
     public static boolean payFromBank() {
         return SERVER_SPEC.isLoaded() ? PAY_FROM_BANK.get() : DEFAULT_PAY_FROM_BANK;
     }
@@ -170,5 +188,10 @@ public final class FarmersExchangeConfig {
     /** Switches saturation on or off for the running game. The config file is not rewritten. */
     public static void setSaturationEnabled(boolean enabled) {
         SATURATION_ENABLED.set(enabled);
+    }
+
+    /** Switches the out-of-season growth guard for the running game. The config file is not rewritten. */
+    public static void setOutOfSeasonGrowthGuard(boolean on) {
+        GROWTH_GUARD.set(on);
     }
 }

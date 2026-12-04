@@ -3,6 +3,7 @@ package it.g4l1le07.farmersexchange.bootstrap;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import it.g4l1le07.farmersexchange.bootstrap.HookInspector.CallWrapHook;
 import it.g4l1le07.farmersexchange.bootstrap.HookInspector.FieldWriteHook;
 import it.g4l1le07.farmersexchange.bootstrap.HookInspector.Member;
 import it.g4l1le07.farmersexchange.bootstrap.HookInspector.ReturnValueHook;
@@ -55,14 +56,14 @@ class HookInspectorTest {
         // the name MixinExtras 0.5.5 gave it in a real run (see docs/DIARIO.md)
         MethodNode handler = new MethodNode(Opcodes.ACC_PRIVATE, "wrapOperation$zzk000$farmers_exchange$farmersexchange$applySaturation",
                 "(L" + BIN + ";ILcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)V", null, null);
-        assertTrue(HookInspector.handlerMerged(binWith(method("sell", "(Z)V", 1), handler), HOOK));
+        assertTrue(HookInspector.handlerMerged(binWith(method("sell", "(Z)V", 1), handler), HOOK.handlerName()));
     }
 
     @Test
     void noHandlerNoHook() {
-        assertFalse(HookInspector.handlerMerged(binWith(method("sell", "(Z)V", 1)), HOOK), "untouched class");
+        assertFalse(HookInspector.handlerMerged(binWith(method("sell", "(Z)V", 1)), HOOK.handlerName()), "untouched class");
         MethodNode stranger = new MethodNode(Opcodes.ACC_PRIVATE, "wrapOperation$zzk000$othermod$applyDiscount", "()V", null, null);
-        assertFalse(HookInspector.handlerMerged(binWith(method("sell", "(Z)V", 1), stranger), HOOK), "another mod's handler");
+        assertFalse(HookInspector.handlerMerged(binWith(method("sell", "(Z)V", 1), stranger), HOOK.handlerName()), "another mod's handler");
     }
 
     // ------------------------------------------------------------ return value hook (market)
@@ -140,6 +141,51 @@ class HookInspectorTest {
         MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC, "isReadyToBuy", "()Z", null, null);
         method.instructions.add(new InsnNode(Opcodes.ICONST_1));
         method.instructions.add(new InsnNode(Opcodes.IRETURN));
+        return method;
+    }
+
+    // ------------------------------------------------------------ call wrap hook (growth out of season)
+
+    private static final String CROP = "net/minecraft/world/level/block/BonemealableBlock";
+    private static final String GROW = "(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/util/RandomSource;"
+            + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V";
+    private static final CallWrapHook FERTILIZE = new CallWrapHook("test", "useOn", "(I)V", CROP, "performBonemeal", GROW,
+            "farmersexchange$guardGrowth");
+
+    @Test
+    void exactlyOneGrowthCallMatches() {
+        assertTrue(HookInspector.matches(binWith(fertilizer("useOn", "(I)V", 1)), FERTILIZE));
+    }
+
+    @Test
+    void aChangedFertilizerDoesNotMatch() {
+        assertFalse(HookInspector.matches(binWith(fertilizer("useOn", "(I)V", 0)), FERTILIZE), "no growth call");
+        assertFalse(HookInspector.matches(binWith(fertilizer("useOn", "(I)V", 2)), FERTILIZE), "two calls: the wrap would change both");
+        assertFalse(HookInspector.matches(binWith(fertilizer("useOn", "()V", 1)), FERTILIZE), "other parameters");
+        assertFalse(HookInspector.matches(binWith(fertilizer("use", "(I)V", 1)), FERTILIZE), "renamed");
+
+        MethodNode otherCall = fertilizer("useOn", "(I)V", 0);
+        otherCall.instructions.insert(new MethodInsnNode(Opcodes.INVOKEINTERFACE, CROP, "isBonemealSuccess", GROW, true));
+        otherCall.instructions.insert(new MethodInsnNode(Opcodes.INVOKEINTERFACE, CROP, "performBonemeal", "()V", true));
+        assertFalse(HookInspector.matches(binWith(otherCall), FERTILIZE), "other methods or another signature");
+    }
+
+    @Test
+    void theGrowthHandlerIsFoundByItsOwnName() {
+        MethodNode handler = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC,
+                "wrapOperation$zzk000$farmers_exchange$farmersexchange$guardGrowth", "()V", null, null);
+        assertTrue(HookInspector.handlerMerged(binWith(fertilizer("useOn", "(I)V", 1), handler), FERTILIZE.handlerName()));
+        assertFalse(HookInspector.handlerMerged(binWith(fertilizer("useOn", "(I)V", 1), handler), HOOK.handlerName()),
+                "the growth handler is not the saturation one");
+    }
+
+    /** A method that calls {@code performBonemeal} the given number of times. */
+    private static MethodNode fertilizer(String name, String descriptor, int calls) {
+        MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC, name, descriptor, null, null);
+        for (int i = 0; i < calls; i++) {
+            method.instructions.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, CROP, "performBonemeal", GROW, true));
+        }
+        method.instructions.add(new InsnNode(Opcodes.RETURN));
         return method;
     }
 

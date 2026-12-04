@@ -5,12 +5,19 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "it.g4l1le07.farmersexchange.bootstrap.FarmersExchangeMixinPlugin",
   "mixins": [
+    "farmandcharm.FertilizedFarmlandBlockMixin",
+    "farmandcharm.FertilizedSoilBlockMixin",
+    "farmandcharm.FertilizerItemMixin",
+    "farmersdelight.RichSoilBlockMixin",
     "ffb.FarmingForBlockheadsMixin",
     "ffb.MarketMenuClickMixin",
     "ffb.MarketMenuMixin",
     "ffb.MarketMenuPaymentMixin",
+    "meadow.WateringCanAreaMixin",
+    "meadow.WateringCanCropMixin",
     "sellingbin.CurrencyMixin",
-    "sellingbin.SellingBinBlockEntityMixin"
+    "sellingbin.SellingBinBlockEntityMixin",
+    "sliceanddice.FertilizerActionMixin"
   ],
   "client": [],
   "injectors": {

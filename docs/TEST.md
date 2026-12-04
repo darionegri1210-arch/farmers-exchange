@@ -304,3 +304,46 @@ Script del pack con le sole sostituzioni di `KUBEJS.md`, "Rinomina":
 
 Delle prove a mano del 17 nov restano da guardare a schermo solo il tasto destro su una
 licenza avuta da una quest e il lancio a terra (Q) di una licenza appena comprata.
+
+## Crescita fuori stagione da macchine e altre mod (4 dic 2026)
+
+### Unità (`HookInspectorTest`)
+- Il controllo dei sette agganci di crescita: una sola chiamata a
+  `BonemealableBlock.performBonemeal` nel metodo giusto; nessuna, due, un'altra firma, un
+  altro metodo o un metodo rinominato fanno restare fuori il mixin. Il metodo unito si trova
+  col suo nome (`farmersexchange$guardGrowth`), distinto da quello della cassa.
+
+### Integrazione (`GrowthGuardGameTests`, Serene Seasons vera, un batch per test)
+Farina d'ossa senza giocatore (`BoneMealItem.growCrop`, come il dispenser) su carote, che per
+Serene Seasons sono di primavera e autunno:
+- la regola di Serene Seasons si trova (classi, campi, `isGlassAboveBlock`);
+- estate, behavior 1: rifiutata, età 0, farina non consumata; `mayGrow` dice no;
+- primavera: cresce; estate con vetro sopra: cresce; erba corta (senza tag) in estate: cresce;
+- estate con behavior 0 o con la regola spenta in config: cresce.
+
+Risultati: JUnit 133/133; GameTest 61/61 con tutte le mod, 58/58 senza Vinery, 33/33 senza
+le facoltative (lì il log dice 0/7 agganci, "mod not installed").
+
+### Gioco vero (concept-dev, `out_of_season_crop_behavior = 1` del pack)
+Jar prima della code review (`c3205479…`); quello finale (`2aa471a2…`, build riproducibile)
+cambia solo commenti e un nome nel log, ed è quello installato in concept-dev.
+Script KubeJS temporaneo, area vuota accanto al giocatore (in creativa), due giri: estate
+(carote fuori stagione) e primavera; alla fine blocchi, stagione e mano del giocatore come prima.
+- Log: "Out-of-season growth guard: 7/7 hooks active".
+- Estate: carote ferme (età 0) con dispenser (la farina resta nel dispenser), deployer di
+  Create, Fertilizer, Fertilized Farmland (300 tick casuali), Fertilized Soil (8 colpi di
+  forcone), annaffiatoio su coltura, Rich Soil Farmland bagnata (300 tick), irrigatore con
+  concime liquido (9 carote, 700 tick, il serbatoio si svuota). Sotto il Greenhouse Glass del
+  pack: cresce (età 7).
+- Primavera: le stesse prove portano le carote a età 6-7; carota di controllo ferma.
+- Deployer: in primavera passa da `BonemealEvent` (giocatore `DeployerFakePlayer`). In estate
+  lo ferma già Serene Seasons: Create lancia `RightClickBlock` per il suo giocatore finto e il
+  gestore di Serene Seasons rifiuta e consuma la farina, come per un giocatore (3 usate).
+- Annaffiatoio sull'acqua (`useOnGround`): fa crescere alghe, che non hanno tag: crescono in
+  entrambe le stagioni, come deve essere.
+- Concime di Farming for Blockheads sulla farmland: diventa `fertilized_farmland_rich` in
+  entrambe le stagioni, come prima.
+- Nessuna riga nuova di avviso o errore della mod nel log.
+
+Resta scoperto: le colture di mod con una crescita propria non in elenco (vedi `KUBEJS.md`,
+sezione 7); l'irrigatore montato su una contraption di Create (stesso metodo, non provato).

@@ -73,6 +73,7 @@
   "farmers_exchange.configuration.season": "Season",
   "farmers_exchange.configuration.season.check_interval_ticks": "Season check interval (ticks)",
   "farmers_exchange.configuration.season.out_of_season_multiplier": "Out of season price multiplier",
+  "farmers_exchange.configuration.season.out_of_season_growth_guard": "No bone meal growth out of season",
   "farmers_exchange.configuration.saturation": "Market saturation",
   "farmers_exchange.configuration.saturation.enabled": "Saturation enabled",
   "farmers_exchange.configuration.saturation.global_min_multiplier": "Lowest multiplier allowed",

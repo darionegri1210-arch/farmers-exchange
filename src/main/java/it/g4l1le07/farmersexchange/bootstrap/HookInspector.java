@@ -12,7 +12,7 @@ import org.objectweb.asm.tree.MethodNode;
 /** Looks at the bytecode of a hook target. Only ASM types: usable before the game loads. */
 final class HookInspector {
     /** A spot in a class of another mod that one of our mixins hooks. */
-    sealed interface Hook permits FieldWriteHook, ReturnValueHook {
+    sealed interface Hook permits FieldWriteHook, ReturnValueHook, CallWrapHook {
         /** Key in {@link HookStatus}. */
         String id();
     }
@@ -47,6 +47,21 @@ final class HookInspector {
     record ReturnValueHook(String id, String method, String descriptor, List<Member> shadows, String handlerName) implements Hook {
     }
 
+    /**
+     * A hook that wraps the one call of a method inside another method.
+     *
+     * @param id          key in {@link HookStatus}
+     * @param method      name of the method that contains the call
+     * @param descriptor  descriptor of that method
+     * @param callOwner   internal name of the class or interface of the called method
+     * @param callName    name of the called method
+     * @param callType    descriptor of the called method
+     * @param handlerName name of the mixin handler, kept by Mixin inside the merged name
+     */
+    record CallWrapHook(String id, String method, String descriptor, String callOwner, String callName, String callType,
+                        String handlerName) implements Hook {
+    }
+
     /** A field or a method the target must declare. */
     record Member(boolean field, String name, String descriptor) {
         static Member field(String name, String descriptor) {
@@ -77,6 +92,22 @@ final class HookInspector {
         return writes == 1;
     }
 
+    /** True when the untouched target has exactly the one call the hook wraps. */
+    static boolean matches(ClassNode target, CallWrapHook hook) {
+        MethodNode method = find(target, hook.method(), hook.descriptor());
+        if (method == null) {
+            return false;
+        }
+        int calls = 0;
+        for (AbstractInsnNode instruction : method.instructions) {
+            if (instruction instanceof MethodInsnNode call && call.owner.equals(hook.callOwner())
+                    && call.name.equals(hook.callName()) && call.desc.equals(hook.callType())) {
+                calls++;
+            }
+        }
+        return calls == 1;
+    }
+
     /** True when the untouched target has the method, with a body, and everything the mixin uses. */
     static boolean matches(ClassNode target, ReturnValueHook hook) {
         MethodNode method = find(target, hook.method(), hook.descriptor());
@@ -93,9 +124,9 @@ final class HookInspector {
      * MixinExtras inserts {@code @WrapOperation}s in a late phase, after the mixin configs are done
      * with the class, so that several wraps of the same operation can nest.
      */
-    static boolean handlerMerged(ClassNode target, FieldWriteHook hook) {
+    static boolean handlerMerged(ClassNode target, String handlerName) {
         for (MethodNode method : target.methods) {
-            if (method.name.contains(hook.handlerName())) {
+            if (method.name.contains(handlerName)) {
                 return true;
             }
         }

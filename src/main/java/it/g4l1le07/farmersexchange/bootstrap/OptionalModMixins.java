@@ -11,7 +11,11 @@ import org.jetbrains.annotations.Nullable;
 final class OptionalModMixins {
     private static final Map<String, String> MOD_BY_SUB_PACKAGE = Map.of(
             "sellingbin", "selling_bin",
-            "ffb", "farmingforblockheads");
+            "ffb", "farmingforblockheads",
+            "farmandcharm", "farm_and_charm",
+            "meadow", "meadow",
+            "farmersdelight", "farmersdelight",
+            "sliceanddice", "sliceanddice");
 
     private OptionalModMixins() {
     }

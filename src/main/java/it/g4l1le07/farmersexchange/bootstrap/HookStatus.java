@@ -21,6 +21,22 @@ public final class HookStatus {
     /** Where a click on the market of Farming for Blockheads starts and ends (clicked). */
     public static final String FFB_CLICK = "farmingforblockheads.click";
 
+    // Bone meal growth of other mods, held to the season rule (season.OutOfSeasonGrowth).
+    /** Fertilizer item of Farm & Charm. */
+    public static final String GROWTH_FERTILIZER = "farm_and_charm.fertilizer";
+    /** Fertilized Farmland of Farm & Charm. */
+    public static final String GROWTH_FERTILIZED_FARMLAND = "farm_and_charm.fertilized_farmland";
+    /** Fertilized Soil of Farm & Charm. */
+    public static final String GROWTH_FERTILIZED_SOIL = "farm_and_charm.fertilized_soil";
+    /** Watering Can of Meadow, used on a crop. */
+    public static final String GROWTH_WATERING_CAN = "meadow.watering_can";
+    /** Watering Can of Meadow, used on the ground around crops. */
+    public static final String GROWTH_WATERING_CAN_AREA = "meadow.watering_can_area";
+    /** Rich Soil and Rich Soil Farmland of Farmer's Delight. */
+    public static final String GROWTH_RICH_SOIL = "farmersdelight.rich_soil";
+    /** Sprinkler of Slice & Dice with fertilizer. */
+    public static final String GROWTH_SPRINKLER = "sliceanddice.sprinkler_fertilizer";
+
     public enum State {
         /** The target mod is not installed, or its class was never looked at. */
         ABSENT,
