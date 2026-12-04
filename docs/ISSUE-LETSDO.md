@@ -1,6 +1,7 @@
 # Domanda agli autori di Let's Do (Meadow, Farm & Charm)
 
-**Email da inviare (dall'utente) a hello@lets-do.ch.** Non è una issue: il repository delle
+**Email inviata il 4 dic 2026 alle 20:51 a hello@lets-do.ch** (dall'utente, dall'indirizzo del
+nick, firmata G4l1le07). In attesa di risposta. Non è una issue: il repository delle
 issue di Let's Do (https://github.com/Let-s-Do-Collection/Let-s-Do-Collection/issues/new/choose)
 ha solo i modelli "Bug Report" e "Suggestion", manda le domande sul Discord e indica
 quell'email "for anything else". Controllo del 4 dic 2026: nessuna issue che chieda permessi
@@ -26,27 +27,26 @@ trasparenza, perché gli autori sono gli stessi e la licenza di Meadow è divent
 Permission question: Farmers' Exchange add-on mixins into Meadow (1.21.1, NeoForge)
 ```
 
-## Testo
+## Testo (email in testo semplice)
 
-```markdown
+Testo inviato, uguale a questo. Firmato G4l1le07. Senza il link al
+repository: l'utente di GitHub contiene nome e cognome.
+
+```text
 Hi satisfy and the Let's Do team,
 
 I'm writing by email because this isn't a bug report or a suggestion.
 
-I wrote a small NeoForge 1.21.1 mod called Farmers' Exchange (MIT, source at https://github.com/darionegri1210-arch/farmers-exchange, not released yet). Meadow's license is All Rights Reserved and says the code may not be modified without written permission, so I'd like to ask before I release anything.
+I wrote a small NeoForge 1.21.1 mod called Farmers' Exchange (MIT license, not released yet). Meadow's license is All Rights Reserved and says the code may not be modified without written permission, so I'd like to ask before I release anything.
 
-One feature of the mod: when Serene Seasons is set to "Can't grow" (`out_of_season_crop_behavior = 1`), crops out of season don't grow from bone meal used by machines and other mods either, not only from the player's bone meal. Meadow and Farm & Charm are optional; when installed, the mod wraps the single `BonemealableBlock.performBonemeal` call in these methods (MixinExtras `@WrapOperation`) and skips it only for a crop that Serene Seasons considers out of season and not under greenhouse glass:
+One feature of the mod: when Serene Seasons is set to "Can't grow" (out_of_season_crop_behavior = 1), crops out of season don't grow from bone meal used by machines and other mods either, not only from the player's bone meal. Meadow and Farm & Charm are optional dependencies. When they are installed, the mod wraps the single BonemealableBlock.performBonemeal call in these methods (MixinExtras @WrapOperation) and skips it only for a crop that Serene Seasons considers out of season and not under greenhouse glass:
 
-| Mod | Target |
-|---|---|
-| Meadow | `WateringCanItem.useOnFertilizable`, `WateringCanItem.useOnGround` |
-| Farm & Charm | `FertilizerItem.useOn`, `FertilizedFarmlandBlock.applyBonemealEffect`, the lambda in `FertilizedSoilBlock.applyBoneMealEffect` |
+- Meadow: WateringCanItem.useOnFertilizable and WateringCanItem.useOnGround
+- Farm & Charm: FertilizerItem.useOn, FertilizedFarmlandBlock.applyBonemealEffect and the lambda in FertilizedSoilBlock.applyBoneMealEffect
 
-Code: https://github.com/darionegri1210-arch/farmers-exchange/tree/main/src/main/java/it/g4l1le07/farmersexchange/mixin
+Nothing else changes: in season, under glass or for untagged plants the call runs as usual. The mod contains no Let's Do code or assets and doesn't bundle your jars. Before applying a hook it checks that the method still has exactly that one call; if not, the hook stays out and the log says so. The whole feature can be turned off in the config. I'm happy to send the source of these mixins if you'd like to look at them.
 
-Nothing else changes: in season, under glass or for untagged plants the call runs as usual. The mod contains no Let's Do code or assets and doesn't bundle your jars. Before applying a hook it checks that the method still has exactly that one call; if not, the hook stays out and the log says so. The whole feature can be turned off in the config.
-
-Farm & Charm's code is MIT, so I believe those hooks are fine, but I list them so you know about them. The question is about Meadow: are you OK with me publishing the mod with these two mixins? If you'd rather not, tell me and I'll ship without them.
+Farm & Charm's code is MIT, so I believe those hooks are fine, but I list them so you know about them. The question is about Meadow: are you OK with me publishing the mod with these two mixins? If you'd rather not, just tell me and I'll ship without them.
 
 Thanks for the mods!
 
